@@ -326,14 +326,19 @@ c
             BMAG = omgc(i,j) * (xm / q)
                
             bratio = bmod_mid(i,j) / bmod(i,j)
-
-            if (bratio .gt. 1.0) bratio = 1.0
+            if (bratio .gt. 1.0) then
+!               if (myid==0)write(*,*)'warning bratio reset to 1',bratio
+               bratio = 1.0
+            end if
             
             duperp = (uperp(nuper) - uperp(1)) / (nuper - 1)
             dupara = (upara(nupar) - upara(1)) / (nupar - 1)
             
-            psic = 1.0 / bratio
-
+            if (bratio /= 0.) then
+               psic = 1.0 / bratio !bounce avg factor
+            else
+               psic = 1.e10
+            end if
 !           -----------------------------------------------------
 !           get CQL3D distribution function on the midplane:
 !           used for Wdot only - not the quasilinear coefficients

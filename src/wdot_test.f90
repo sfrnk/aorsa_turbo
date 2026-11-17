@@ -319,8 +319,11 @@
             
             duperp = (uperp(nuper) - uperp(1)) / (nuper - 1)
             dupara = (upara(nupar) - upara(1)) / (nupar - 1)
-            
-            psic = 1.0 / bratio
+            if (bratio /= 0.) then
+               psic = 1.0 / bratio !bounce avg factor
+            else
+               psic = 1.e10
+            end if
 
 !           -----------------------------------------------------
 !           get CQL3D distribution function on the midplane:

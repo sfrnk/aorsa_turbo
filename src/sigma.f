@@ -3342,7 +3342,7 @@ c***************************************************************************
 c
 
       subroutine midplane(igiven, jgiven, f, fmid, rho,
-     .   nxdim, nydim, nnodex, nnodey, capr, r0, f0, jmid)
+     &   nxdim, nydim, nnodex, nnodey, capr, r0, f0, jmid)
 
       implicit none
 
@@ -3357,9 +3357,6 @@ c
       fmid =  0.0
       if (rhoij .gt. 1.0) return
 
-c      jmid  = nnodey / 2
-
-c      write(6, *)"jmid = ", jmid
 
 c     DLG: find the first R coord past the axis R=r0
       do i = 1, nnodex

@@ -1494,7 +1494,7 @@ c      jequat  = nnodey / 2
          write (6, *) "rant    = ", rant
          write (6, *) "antang    = ", antang
 
-         write (6, *) "yant    = ", yant
+         write (6, *) "yant    = ", yant(1:nant)
          write (6, *)
          write (6, *) "delta0  = ", delta0
          write (6, *) "xnuome  = ", xnuome
@@ -3129,7 +3129,7 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
          do j = 1, nnodey
             call midplane(i, j, capr_bpol, capr_bpol_mid2(i,j),
      &          rho, nxmx, nymx, nnodex, nnodey, capr, rt, 0.0, jmid)
-           end do
+         end do
       end do
 
       call polavg(capr_bpol_mid2, capr_bpol_mid, rho, nxmx, nymx,
@@ -3191,7 +3191,9 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
          do j = 1, nnodey
             call midplane(i, j, bmod, bmod_mid(i,j), rho,
      &                nxmx, nymx, nnodex, nnodey, capr, rt, b0, jmid)
-           end do
+!         if(myid==0) write(*,*)'bratio',i,j,rho(i,j),
+!     &          bmod_mid(i,j),bmod(i,j),rt,b0,jmid
+         end do
       end do
 
       call polavg(bmod_mid, bmod_midavg, rho, nxmx, nymx,
@@ -3199,37 +3201,19 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
 
 
-c      if (myid==0)then
+      if (myid==0)then
 
-c         write(15, *)
-c         write(15, *) "     n        bmod_midavg"
+         write(6, *)
+         write(15, *)
 
-c         write(6, *)
-c         write(6, *)  "     n        bmod_midavg"
-
-
-c         do n = 1, nnoderho
-c            write(6,  1312)n, bmod_midavg(n)
-c            write(15, 1312)n, bmod_midavg(n)
-c         end do
-
-c      end if
-
-
-
-c      if (myid==0)then
-
-c         write(6, *)
-c         write(15, *)
-
-c         do i = 1, nnodex
-c            do j = 1, nnodey
-c              if(j .eq. jequat) then
-c                 write(6,  1312)i, x(i), bmod(i, j), bmod_mid(i, j)
-c                 write(15, 1312)i, x(i), bmod(i, j), bmod_mid(i, j)
-c              end if
-c            end do
-c         end do
+         do i = 1, nnodex
+            do j = 1, nnodey
+              if(j .eq. jequat) then
+                 write(6,  1312)i, x(i), bmod(i, j), bmod_mid(i, j)
+                 write(15, 1312)i, x(i), bmod(i, j), bmod_mid(i, j)
+              end if
+            end do
+         end do
 
 c         do i = 1, nnodex
 c            do j = 1, nnodey
@@ -3242,7 +3226,7 @@ c               end if
 c            end do
 c         end do
 
-c      end if
+      end if
 
 
 
@@ -3388,7 +3372,7 @@ c                  antlc = pi / (xk0 * antlen)
       end if
 
 ! Set k_phi = n_phi/R_ant where Rant is the location of the current peak
-      write(*,*) 'current location',i_cur_max,j_cur_max,
+      if (myid==0) write(*,*) 'current location',i_cur_max,j_cur_max,
      &   cur_mod_max,capr(i_cur_max),y(j_cur_max)
       xkphia = nphi / capr(i_cur_max)
       npar = xkphia / xk0
