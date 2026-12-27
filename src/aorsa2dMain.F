@@ -55,7 +55,7 @@
 
       CHARACTER(LEN=60) :: rowfmt
 
-      real :: zetai_max, zetai_min, zetai_step, zetai, phil,
+      real :: zetai_max, zetai_min, zetai_step,zetai,phil,zetai_absmax,
      &    dKdL_max, dKdL_min, dKdL_step, modEln, modEln2, cosarg, sinarg
 
       real :: zetai_max_table, zetai_min_table,
@@ -133,8 +133,8 @@
       integer ::  nrhomax, nthetamax, ndim
 
       integer, parameter ::
-     &     ntable    = 1000,
-     &     mtable    = 1000,
+     &     ntable    = 2000,
+     &     mtable    = 2000,
      &     norb_dim  = 4000,
      &     norb_dim2 = norb_dim*2
       real :: capr_xp(norb_dim), capz_xp(norb_dim), phin_xp(norb_dim)
@@ -149,10 +149,10 @@
       real, external :: ispline
 
 
-      complex z0_table1(ntable, mtable)
-      complex z1_table1(ntable, mtable)
-      complex z2_table1(ntable, mtable)
-      real :: zetai_table(ntable), dKdL_table(mtable)
+      complex :: z0_table1(ntable, mtable)
+      complex :: z1_table1(ntable, mtable)
+      complex :: z2_table1(ntable, mtable)
+      real    :: zetai_table(ntable), dKdL_table(mtable)
 
       parameter (n_theta_max = 200)
       parameter (n_psi_max = 200)
@@ -1407,8 +1407,8 @@ c      jequat  = nnodey / 2
       xlnlam = 20.0
 
       if (nphi==0) then
-         xkphi0 = 1.0e-5
-         xkphia = 1.0e-5
+         xkphi0 = 1.0e-10
+         xkphia = 1.0e-10
       else
          xkphi0 = nphi / (rt_init+1.e-5)  !JCW fix better. cylindrical equations at the origin
          xkphia = nphi / (rant+1e-5)
@@ -1895,7 +1895,8 @@ c         write(15, 7017)rhoi10
          else
             xkphi0 = nphi / rt
          end if
-         if(xkphi0 .eq. 0.0)xkphi0 = 1.0e-05
+         if(xkphi0 .eq. 0.0)xkphi0 = 1.0e-10
+         if(xkphia .eq. 0.0)xkphia = 1.0e-10
 
          vphase = omgrf / xkphi0
 
@@ -5206,7 +5207,7 @@ c           call flush
 *     --------------------------------------------------
       zetai_max = 0.0
       zetai_min = 0.0
-
+      zetai_absmax = 100.0
       dKdL_max = 0.0
       dKdL_min = 0.0
 
@@ -5247,6 +5248,7 @@ c           call flush
                      alpha1 = sqrt(2.0 * xkti(i,j) / xmi1)
 
                      if(zetai .gt. zetai_max) zetai_max = zetai
+                     if(abs(zetai)<zetai_absmax) zetai_absmax = abs(zetai)
                      if(zetai .lt. zetai_min) zetai_min = zetai
 
                      if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
@@ -5339,7 +5341,7 @@ c           call flush
 
          end do
       end do
-
+!create z table here using znew_integral1 fn
       if (myid==0) then
 
          write(15, *) "xjx_max = ", xjx_max
@@ -5361,9 +5363,11 @@ c           call flush
          write(6,  *) "dKdL_max = ", dKdL_max
 
          write(15, *) "zetai_min = ", zetai_min
+         write(15, *) "zetai_absmin = ", zetai_absmin
          write(15, *) "zetai_max = ", zetai_max
 
          write(6, *) "zetai_min = ", zetai_min
+         write(6, *) "zetai_absmin = ", zetai_absmin
          write(6, *) "zetai_max = ", zetai_max
 
       end if

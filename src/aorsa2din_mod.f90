@@ -3,7 +3,7 @@
       implicit none
       
       logical :: write_for_azzam = .false. ! write out matrix for Azzam
-      logical :: use_new_z2                                               
+      logical :: use_new_z2 !set true if z2_electron==1
       logical :: use_fourier_z2       
       integer,parameter :: nphimx=200, nphasemx=12, maxant=8
 
@@ -351,7 +351,7 @@
       integer :: nabs = 2               !-----nabs:  not used
       integer :: isigma = 1             !-----if(isigma.eq.0) cold plasma conductivity is used.
                                         !-----if(isigma.eq.1) hot  plasma conductivity is used (default)
-      integer :: nzfun = 1              !-----nzfun:  if(nzfun.eq.0) Simple Z function is used from ZFUN 
+      integer :: nzfun = 1              !-----nzfun:  if(nzfun.eq.0) Simple Z function is used from ZFUN (ions)
                                         !-----        if(nzfun.eq.1) Generalized Z function of Brambilla is used (default) or
                                         !-----                       Berry table if z2_electron=1
                                         !-----        if(nzfun.eq.2) Z function of Smithe is used by doing numerical integrals.
@@ -363,8 +363,8 @@
       integer :: nkzm = 1               !-----nkzm not used
       integer :: idens = 0              !-----idens not used
       integer :: ibackground = 1        !-----ibackground is not used
-      integer :: idiag = 5
-      integer :: jdiag = 4
+      integer :: idiag = 5              !----- not used as input
+      integer :: jdiag = 4              !----- not used as input
       integer :: ndiste = 0             !-----ndist:  if (ndist .eq. 0) Maxwellian is used in sigmad_stix
                                         !-----        if (ndist .eq. 1) non-Maxwellian is used in sigmad_stix
       integer :: ndisti1 = 0

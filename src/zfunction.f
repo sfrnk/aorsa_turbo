@@ -11,48 +11,63 @@
       
       parameter (nmaxdim = 10000) 
          
-      real z(nmaxdim), dKdL, zetai, mult
-      complex z0, z1, z2, zi, f2(nmaxdim), beta, cexpx
-      complex f1(nmaxdim), f0(nmaxdim)
+      real z, dKdL, zetai, mult
+      complex z0, z1, z2, zi, beta, cexpx
+      complex f1, f0, f2
 
       zi = cmplx(0.,1.)
 
       npts = nmaxdim
-c      zmax = 10000.
-c      dz = zmax / (npts - 1)
-      dz = 0.0628            
-      if(dz .gt. 1.0 / (5. * abs(zetai))) dz = 1.0 / (5. * abs(zetai))            
-      mult = 1.0     
+      dz = 0.0628
+      if (zetai /= 0.0) then
+         if(dz > 1.0 / (5. * abs(zetai))) dz = 1.0 / (5. * abs(zetai))
+      end if
+         
+      mult = 1.0
 
-*     --------------------
-*     calculate Z0, Z1, Z2
-*     --------------------
+!     --------------------
+!     calculate Z0, Z1, Z2
+!     --------------------
       j_filt = npts / 2
+
+      !trapezoidal rule
+      z = 0.
+      beta = 1.
+      cexpx = 1.*mult
+      f0 = (zi * zetai * beta * cexpx)/2.
+         
+      f1 = (0.5 * zetai**2 * beta**3 * z * cexpx)/2.
+         
+      f2 = (0.5 * zi * zetai * beta**3
+     &      * (1.0 -  0.5 * (beta * zetai * z)**2) * cexpx)/2.
       
-      f0 = 0.0
-      f1 = 0.0
-      f2 = 0.0           
-      
-      do  j = 1, npts
-         z(j) = (j - 1) * dz     
-         beta = 1. / sqrt(1. - 0.5 * zi * dKdL * z(j)**2 )
+      do  j = 2, npts
+         z = (j - 1) * dz     
+         beta = 1. / sqrt(1. - 0.5 * zi * dKdL * z**2 )
          if (j .ge. npts - j_filt) then
              mult = cos((float(j - j_filt) / float(j_filt))
-     .            * 2.0 * atan(1.0))   
+     &            * 2.0 * atan(1.0))
          end if             
-         cexpx = exp(zi * z(j) - 0.25 * (z(j) * beta * zetai)**2) * mult         
-         f0(j) = zi * zetai * beta * cexpx
+         cexpx = exp(zi * z - 0.25 * (z * beta * zetai)**2) * mult         
+         f0 = f0 + zi * zetai * beta * cexpx
          
-         f1(j) = 0.5 * zetai**2 * beta**3 * z(j) * cexpx
+         f1 = f1 + 0.5 * zetai**2 * beta**3 * z * cexpx
          
-         f2(j) = 0.5 * zi * zetai * beta**3
-     .      * (1.0 -  0.5 * (beta * zetai * z(j))**2) * cexpx              
+         f2 = f2 + 0.5 * zi * zetai * beta**3
+     &      * (1.0 -  0.5 * (beta * zetai * z)**2) * cexpx              
      
-      end do      
+      end do
+      !end pt correction
+      f0 = f0-(zi * zetai * beta * cexpx)/2.
+         
+      f1 = f1-(0.5 * zetai**2 * beta**3 * z * cexpx)/2.
+         
+      f2 = f2-(0.5 * zi * zetai * beta**3
+     &      * (1.0 -  0.5 * (beta * zetai * z)**2) * cexpx)/2.
 
-      z0 = sum(f0) * dz
-      z1 = sum(f1) * dz
-      z2 = sum(f2) * dz             
+      z0 = f0 * dz
+      z1 = f1 * dz
+      z2 = f2 * dz             
 
       return
       end
