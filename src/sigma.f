@@ -22,6 +22,7 @@
      .   nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
      .   i_sav, j_sav, upshift, damping, xk_cutoff, rt, 
      .   nkx2, nky2)
+      use zfun_mod
         
 *     ---------------------------------------------------------
 *     This routine uses the modified Z functions Z0, Z1, Z2
@@ -658,6 +659,7 @@ c
      .   xkalp, xkbet, 
      .   z0_table, z1_table, z2_table, zetai_table, dKdL_table, 
      .   dKdL_giv, nmax, mmax,  use_new_z2, ntable, mtable)
+      use zfun_mod
 
 
 *     ---------------------------------------------------------
@@ -936,6 +938,7 @@ c
      .   nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
      .   i_sav, j_sav, upshift, damping, xk_cutoff, 
      .   rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+      use zfun_mod
 
 
 *     ---------------------------------------------------------
@@ -1498,6 +1501,7 @@ c     .                           - uperp(ni) * dfdupar(ni, mi)
      .   xkalp, xkbet, 
      .   z0_table, z1_table, z2_table, zetai_table, dKdL_table, 
      .   dKdL_giv, nmax, mmax,  use_new_z2, ntable, mtable, sige3_new)
+      use zfun_mod
 
 
 
@@ -2098,6 +2102,7 @@ c
      .   dKdL_table, 
      .   dKdL_giv, nmax, mmax, use_new_z2, ntable, 
      .   mtable)     
+      use zfun_mod
 
 
 *     ---------------------------------------------------------
@@ -2702,6 +2707,7 @@ c
      .   nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
      .   i_sav, j_sav, upshift, damping, xk_cutoff, rt, nkx2, nky2,
      .   xkprl, xkperp, xkalp, xkbet)
+      use zfun_mod
 
 
 *     ---------------------------------------------------------

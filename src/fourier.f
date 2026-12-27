@@ -75,6 +75,7 @@ c
      &   omgpe2, omgpi2, xme, upshift, nphi, rt, ip, capr, capz, jmid,
      &   n_ono, m_ono, xkperp2_slow_a, xkperp2_fast_a, xkprl_a, P_a, 
      &   xk_cutoff)
+      use zfun_mod
 
 
       implicit none
@@ -351,6 +352,7 @@ c
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
      &   z, xkte, xkti, xmi, omgrf, omgci, omgce, xkphi,
      &   omgpe2, omgpi2, xme)
+      use zfun_mod
 
 
       implicit none

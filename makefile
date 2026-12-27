@@ -30,6 +30,7 @@ OBJ_FILES = \
  $(OBJ_DIR)/precision_mod.o \
  $(OBJ_DIR)/profile_mod.o \
  $(OBJ_DIR)/z_erfc_mod.o \
+ $(OBJ_DIR)/zfun_mod.o \
  $(OBJ_DIR)/types_mod.o \
  $(OBJ_DIR)/zfun_hilbert_mod.o \
  $(OBJ_DIR)/qlsum.o \
@@ -200,6 +201,9 @@ $(EXEC):  make_directories $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP)
 	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP) $(LOADFLAGS) $(LIBS) 
 
 # Dependencies
+# module dependencies (fortran module files are not tracked by the pattern rules)
+$(OBJ_DIR)/sigma.o $(OBJ_DIR)/zfunction.o $(OBJ_DIR)/fourier.o $(OBJ_DIR)/wdot_sum.o: $(OBJ_DIR)/zfun_mod.o
+
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.f90
 	${COMPILE90} -c $< -o $@ ${INCLUDE_DIRS} ${WARNING_FLAGS}

@@ -1,4 +1,5 @@
 module wdot_sum_mod
+  use zfun_mod, only : z_approx
   private
   public:: wdot_new_maxwellian_sum
   

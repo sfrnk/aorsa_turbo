@@ -82,6 +82,7 @@ c
      .   z0, z1, z2, zetai_table, 
      .   dKdL_table, z0_table, z1_table, z2_table, 
      .   dKdL_giv, nmax, mmax, ntable, mtable)
+      use zfun_mod
      
       use z_erfc
 c      use zfun_hilbert
@@ -182,6 +183,7 @@ c        call zfun_hil(zetat, zfunct, flag)
      .   z0, z1, z2, zetai_table, 
      .   dKdL_table, z0_table, z1_table, z2_table, 
      .   dKdL_giv, nmax, mmax, ntable, mtable)
+      use zfun_mod
      
       use z_erfc
 c      use zfun_hilbert
@@ -445,81 +447,9 @@ c     .      - gamma / (2.0 * zi) * zfunc(4)
       return
 
       end subroutine z_exact
-
-
 c
-c***************************************************************************
+c  z_approx now lives in zfun_mod (src/zfun_mod.f90)
 c
-
-      subroutine z_approx(sgn_kprl, zeta, gamma, z0, z1, z2)
-      use z_erfc
-c      use zfun_hilbert
-      implicit none
-
-*     ------------------
-*     Finite k_parallel:
-*     ------------------
-      real gamma, fgam, y0, y, sgn_kprl, descrim
-      complex zeta, z0, z1, z2, zfunct, zetat, fzeta
-      logical :: flag
-      integer :: ieer ! fft error flag 
-           
-
-      
-      y0 = 1.5
-      y = y0            
-
-
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-
-         if(gamma .gt. 1.0e-05)then
-            y = y0
-            fgam = (sqrt(1. +  4. * gamma * y) - 1.)
-     .         / (2. * gamma * y)
-         endif
-
-         zetat = fgam * zeta
-         
-c        zfunct = fzeta(zetat)
-         call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
-c        call zfun_hil(zetat, zfunct, flag)
-         
-         
-         z0 = fgam * zfunct
-         z1 = fgam * (1.0 + fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 + fgam * zeta * zfunct)
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-
-         if(gamma .gt. 1.0e-05)then
-            descrim = 1. - 4. * gamma * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gamma * y) )
-     .         / (2. * gamma * y)
-         endif
-
-
-         zetat = - fgam * zeta
-         
-c         zfunct = fzeta( zetat)
-         call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
-c        call zfun_hil(zetat, zfunct, flag)      
-                 
-         z0 = - fgam * zfunct
-         z1 = y / abs(y) * fgam * (1.0 - fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 - fgam * zeta * zfunct)
-      end if
-
-
-      return
-      end
 
 c
 c***************************************************************************
