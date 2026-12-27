@@ -1,0 +1,65 @@
+#!/bin/bash
+# Shared driver for the regression cases in test/<case>/.
+#
+# usage: run_case.sh <case-dir> [-n nprocs] [-r rtol] [-a atol] [--] file ...
+#
+# Runs xaorsa2d in a scratch directory <case-dir>/run (recreated each time,
+# git-ignored) so the tracked inputs and gold files are never touched, then
+# compares each listed output file against <case-dir>/gold-<file> using
+# test/compare.py. Exits nonzero if the run fails or any comparison fails.
+#
+# env: XAORSA  path to the executable (default: <repo>/xaorsa2d)
+#      MPIRUN  launcher (default: mpirun)
+
+set -u
+here=$(cd "$(dirname "$0")" && pwd)
+repo=$(dirname "$here")
+xaorsa=${XAORSA:-$repo/xaorsa2d}
+mpirun=${MPIRUN:-mpirun}
+
+casedir=$(cd "$1" && pwd) || exit 2
+shift
+nprocs=1; rtol=1e-6; atol=1e-12
+while [ $# -gt 0 ]; do
+  case $1 in
+    -n) nprocs=$2; shift 2 ;;
+    -r) rtol=$2;   shift 2 ;;
+    -a) atol=$2;   shift 2 ;;
+    --) shift; break ;;
+    *)  break ;;
+  esac
+done
+outputs=("$@")
+[ ${#outputs[@]} -gt 0 ] || { echo "run_case: no output files to compare" >&2; exit 2; }
+[ -x "$xaorsa" ] || { echo "run_case: $xaorsa not found, run make first" >&2; exit 2; }
+
+name=$(basename "$casedir")
+run=$casedir/run
+rm -rf "$run" && mkdir "$run" || exit 2
+
+# inputs: the namelist, tables, font file and any eqdsk (gNNNNNN.NNNNN)
+for f in "$casedir"/aorsa2d.in "$casedir"/ZTABLE.TXT "$casedir"/Ztable \
+         "$casedir"/grfont.dat "$casedir"/g[0-9]*; do
+  [ -e "$f" ] && cp "$f" "$run"/
+done
+
+echo "== $name: $nprocs proc(s) in $run"
+( cd "$run" && "$mpirun" -n "$nprocs" "$xaorsa" > logfile 2>&1 )
+status=$?
+if [ $status -ne 0 ]; then
+  echo "FAIL $name: xaorsa2d exited with status $status; tail of $run/logfile:"
+  tail -n 15 "$run/logfile"
+  exit 1
+fi
+
+fail=0
+for out in "${outputs[@]}"; do
+  if [ ! -f "$run/$out" ]; then
+    echo "FAIL $name: $out was not produced"; fail=1; continue
+  fi
+  python3 "$here/compare.py" --rtol "$rtol" --atol "$atol" \
+      "$run/$out" "$casedir/gold-$out" || fail=1
+done
+
+[ $fail -eq 0 ] && echo "PASS $name" || echo "FAIL $name"
+exit $fail

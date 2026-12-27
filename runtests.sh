@@ -1,15 +1,8 @@
 #!/bin/bash
-cd test/DIIID-whistler
-resultA=$(bash -c '(./test.sh); exit $?' 2>&1)
-exitA=$?
-echo codes $resultA $exitA
-cd -
-
-pwd
-cd test/DIIID-helicon
-resultA=$(bash -c '(./test.sh); exit $?' 2>&1)
-exitA=$?
-echo codes $resultA $exitA
-cd -
-
-
+# Run the regression cases; exit nonzero if any case fails.
+top=$(cd "$(dirname "$0")" && pwd)
+rc=0
+for t in DIIID-whistler DIIID-helicon; do
+  "$top/test/$t/test.sh" || rc=1
+done
+exit $rc

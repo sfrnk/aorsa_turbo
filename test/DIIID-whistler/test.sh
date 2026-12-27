@@ -1,7 +1,3 @@
 #!/bin/bash
-
-mpirun -n 1 ../../xaorsa2d &> logfile
-diff out38 gold-out38
-diff out138 gold-out138
-diff rho gold-rho
-
+# DIIID whistler regression: serial run, outputs compared with gold files.
+cd "$(dirname "$0")" && exec ../run_case.sh . -n 1 -- out138 out38 rho

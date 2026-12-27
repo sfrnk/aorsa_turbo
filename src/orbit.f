@@ -312,17 +312,17 @@ c*** ceez.f arrays:
          x_extint = xprimex + xwleft
          y_extint = yprimex + ybottom       
                
-*        --------------------------------------------
+*        ----------------------------------------------
 *        Save arrays of R, Z, phi as funtions of length
-*        --------------------------------------------
+*        ----------------------------------------------
          len_x(n_len) = len
          phin_x(n_len) = phi
          capr_x(n_len) = x_extint + rt
          capz_x(n_len) = y_extint
          modb_x(n_len) = modb
 
-#ifdef DEBUG                         
-         write(6, 2213) n_len, len_x(n_len), 
+#ifdef DEBUG
+         write(6, 2213) 'n_len',n_len, len_x(n_len), 
      &     capr_x(n_len), capz_x(n_len), phin_x(n_len), 
      &     fcount, h0
 #endif

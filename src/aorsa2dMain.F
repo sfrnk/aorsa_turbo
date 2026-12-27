@@ -56,7 +56,8 @@
       CHARACTER(LEN=60) :: rowfmt
 
       real :: zetai_max, zetai_min, zetai_step,zetai,phil,zetai_absmax,
-     &    dKdL_max, dKdL_min, dKdL_step, modEln, modEln2, cosarg, sinarg
+     &     zetai_absmin, dKdL_max, dKdL_min, dKdL_step, modEln, modEln2,
+     &     cosarg, sinarg
 
       real :: zetai_max_table, zetai_min_table,
      &    dKdL_max_table, dKdL_min_table, psiorb, sin_antang, cos_antang
@@ -118,7 +119,7 @@
       real :: flimiter, parabola, dfdx, dfdy, caprmax, caprmin, rmax
       real :: caprl, xprimel, yprimel, zprimel
 
-      real :: ttotal, time0, time, dummy, second1
+      real :: ttotal, time0, time, dummy=0., second1
 
       real :: tmin, gflops, gflopsp, ops, teev, t1ev, t2ev, t3ev
       real :: t4ev, t5ev, t6ev
@@ -310,7 +311,7 @@
       real :: xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2),
      &     xkperp, xketa, xkperp2, cs, xkperp2_eicw, diff,
      &     ptot, ptot_core, ptot_edge, pcito2, pcrto2, powtot, pscale,
-     &     cosalp, sinalp, t1, gaussian, psimax, fedge, fcore,
+     &     cosalp, sinalp, t1=0., gaussian, psimax, fedge, fcore,
      &     xnprl, rhoant, gaussantx, shapey,
      &     dthetant, gaussantth, gaussiant, gaussthetap,
      &     constantth, abstheta0, xnustar, thetamax, dtheta
@@ -3030,9 +3031,11 @@ c           if(myid==0)write(6,*)n, m, capr_flux(n,m), xj
       sin_antang = sin(antang_rad)
       cos_antang = cos(antang_rad)
 
-c--note curden is in Amps per meter of toroidal length (2.*pi*rt).
+c--   note curden is in Amps per meter of toroidal length (2.*pi*rt).
+! assumes thickness of strap is in major radial (x) direction
+! really acts as a scale factor anyway to just keep it consistent      
       xjantx = curdnx / dx
-      xjanty = curdny / dy
+      xjanty = curdny / dx
       xjantz = curdnz / dx
 
       xjant=sqrt(xjantx**2 + xjanty**2 + xjantz**2) !not used
@@ -5248,7 +5251,8 @@ c           call flush
                      alpha1 = sqrt(2.0 * xkti(i,j) / xmi1)
 
                      if(zetai .gt. zetai_max) zetai_max = zetai
-                     if(abs(zetai)<zetai_absmax) zetai_absmax = abs(zetai)
+                     if(abs(zetai)<zetai_absmin) zetai_absmin=abs(zetai)
+                     if(abs(zetai)>zetai_absmax) zetai_absmax=abs(zetai)
                      if(zetai .lt. zetai_min) zetai_min = zetai
 
                      if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
@@ -7751,7 +7755,7 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
          end do
       end do
-      write(*,*) '*********** Checkpt 0'
+!      write(*,*) '*********** Checkpt 0'
 !*     -------------------------------------------
 !*     Calculate total plasma current in Lab frame
 !*     -------------------------------------------
@@ -7805,7 +7809,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 
          end do
       end do
-      write(*,*) '*********** Checkpt 1'
+!      write(*,*) '*********** Checkpt 1'
 
 !*     -------------------------------------------------
 !*     Calculate charge density (rho_ant) on the antenna:
@@ -7824,7 +7828,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
          end do
       end do
 
-      write(*,*) '*********** Checkpt 2'
+!      write(*,*) '*********** Checkpt 2'
 
       t1 = second1(dummy)
 
@@ -7953,7 +7957,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nkperp, lmaxdim, nzeta_wdote, theta_,
      &   n_theta_max, n_psi_max, i_psi_eq, n_theta_, dldbavg,
      &   n_bin, upshift, i_write, xk_cutoff)
-      write(*,*) '*********** Checkpt 3'
+!      write(*,*) '*********** Checkpt 3'
 
 
       if (use_new_wdot .eqv. .true.) then
@@ -7984,7 +7988,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   z2_table1, ntable, mtable, zetai_table, dKdL_table,
      &   nmax, mmax)
       end if
-      write(*,*) '*********** Checkpt 4'
+!      write(*,*) '*********** Checkpt 4'
 
 
       tmin = (second1(dummy) - t1e) / 60.
@@ -11657,7 +11661,10 @@ c      write(6,*) "finished plots; starting deallocation"
       call blacs_barrier(icontxt, 'All')
 
       call blacs_gridexit( icontxt )
-!      call blacs_exit(0)
+*     mpi_init was called above, so tell blacs not to finalize mpi
+*     and finalize it here to give a clean exit status
+      call blacs_exit(1)
+      call mpi_finalize( info )
       end
 
 !

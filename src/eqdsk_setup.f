@@ -805,7 +805,7 @@ c--   x(i) : -xmax / 2.0   to   xmax / 2.0
       dx = xmax / nnodex
       
       diffmin = 1.0e+05         !start with large value and reduce at each step
-      if (myid==0) write(6, *)"i, i0, xprime(i), x(i), capr(i),diff"
+      !if (myid==0) write(6, *)"i, i0, xprime(i), x(i), capr(i),diff"
       do i = 1, nnodex
          xprime(i) = (i - 1) * dx
      &      + dx / 2.0
@@ -1168,6 +1168,9 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
 
       n_theta_check = 75
      
+c     default: if the midplane scan never crosses psilim_ (grid ends
+c     inside the separatrix), use the last scanned point.
+      i_max = nnodex - 1
 
       do i = i0, nnodex - 1     !i0 is location of smallest diff
          do j = j0, j0          !search only midplane
@@ -3791,6 +3794,9 @@ c         write(6, 1312)n, rhon(n)
 
       n_theta_check = 2
       
+c     default: if the midplane scan never crosses psilim_ (grid ends
+c     inside the separatrix), use the last scanned point.
+      i_max = nnodex - 1
 
 c      do i = 2, nnodex - 1
         do i = i0, nnodex - 1
