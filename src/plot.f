@@ -2234,7 +2234,7 @@ c
      &   nrmax, nlevel, nthmax, ncollab, ncolion, nlevmax, ncollin,
      &    ncolelec, iflag
 
-      real:: tr(6), dx, dy
+      real:: tr(6), dx, dy, fcmin, fcmax
 
       dimension r(nrmax),theta(nthmax)
       dimension f(nrmax, nthmax)
@@ -2340,21 +2340,11 @@ c--Advance graphics frame and get ready to plot
       call pgsci(nblack)
       call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
-c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
-
-      if(nlevlt .gt. 0) then
-
-         call pgsci(nyellow)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel(ilevlt),
-     &       nlevlt, tr)
-      endif
-
-      if(nlevgt .gt. 0) then
-
-         call pgsci(nblue)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel(ilevgt),
-     &       nlevgt, tr)
-      endif
+c Contours coloured by level, with a colour bar.
+      fcmin = fmin
+      fcmax = fmax
+      call pgcontc_g(f, nrmax, nthmax, nr, nth, flevel, nlevel, tr,
+     &     fcmin, fcmax, ' ')
 
       call pgsci(nblack)
       call pglab(titx, tity, title)

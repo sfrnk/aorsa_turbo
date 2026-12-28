@@ -5193,7 +5193,7 @@ c
       real:: fmin,ymax,df, fmax, eps,xtick, ytick, xpmax, xpmin, ypmax,
      &   ypmin, theta, r, flevel, f, xmin, ymin, xmax
 
-      real:: tr(6), dx, dy
+      real:: tr(6), dx, dy, fcmin, fcmax
 
       dimension r(nrmax),theta(nthmax)
       dimension f(nrmax, nthmax)
@@ -5330,32 +5330,16 @@ c--Advance graphics frame and get ready to plot
       call pgsci(nblack)
       call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
-c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
-
-      if(nlevlt .gt. 0) then
-         
-         call pgsci(nmagenta)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, 
-     &        flevel(ilevlt:ilevlt+nlevlt-1), nlevlt, tr)
-!         call pgconl(f, nrmax, nthmax, 1, nr, 1, nth, flevel(ilevlt),
-!              nlevlt, tr)
+c Contours coloured by level, with a colour bar.  The colour range is
+c the data range, or the span of the levels when they are fixed.
+      fcmin = fmin
+      fcmax = fmax
+      if (nlevel==4 .or. nlevel==15) then
+         fcmin = flevel(1)
+         fcmax = flevel(nlevel)
       end if
-
-      if(nlevgt .gt. 0) then
-#ifdef PDEBUG         
-         CALL PGSFS(1)
-         DO I=1, Nlevel-1
-            RCOL = int(0.5+0.5*REAL(I-1)/REAL(NLEVEL-1))
-            CALL PGSCR(I+10, RCOL, RCOL, RCOL)
-            CALL PGSCI(I+10)
-            CALL PGCONF(f, nrmax, nthmax, 1, nr, 1, nth,
-     &        flevel(I),flevel(I+1),TR)
-         END DO
-#endif
-         call pgsci(nblue)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, 
-     &       flevel(ilevgt:ilevgt+nlevgt-1), nlevgt, tr)
-      endif
+      call pgcontc_g(f, nrmax, nthmax, nr, nth, flevel, nlevel, tr,
+     &     fcmin, fcmax, ' ')
 
       call pgsci(nblack)
       if (scalex/=1.0) then      
@@ -5572,7 +5556,7 @@ c
       real:: fmin,ymax,df, fmax, eps,xtick, ytick, xpmax, xpmin, ypmax,
      &   ypmin, theta, r, flevel, f, xmin, ymin, xmax
 
-      real:: tr(6), dx, dy
+      real:: tr(6), dx, dy, fcmin, fcmax
 
       dimension r(nrmax),theta(nthmax)
       dimension f(nrmax, nthmax)
@@ -5699,21 +5683,11 @@ c--Advance graphics frame and get ready to plot
       call pgsci(nblack)
       call pgenv_g(xmin, xmax, ymin, ymax, 0, 0)
 
-c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
-
-      if(nlevlt .gt. 0) then
-
-         call pgsci(nyellow)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel(ilevlt),
-     &       nlevlt, tr)
-      endif
-
-      if(nlevgt .gt. 0) then
-
-         call pgsci(nblue)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel(ilevgt),
-     &       nlevgt, tr)
-      endif
+c Contours coloured by level, with a colour bar.
+      fcmin = fmin
+      fcmax = fmax
+      call pgcontc_g(f, nrmax, nthmax, nr, nth, flevel, nlevel, tr,
+     &     fcmin, fcmax, ' ')
 
       call pgsci(nblack)
       call pglab(titx, tity, title)
@@ -7181,7 +7155,7 @@ c
      &   nrmax, nlevel, nthmax, ncollab, ncolion, nlevmax, ncollin,
      &    ncolelec, iflag, nlevel0
 
-      real:: tr(6), dx, dy
+      real:: tr(6), dx, dy, fcmin, fcmax
 
       dimension r(nrmax),theta(nthmax)
       dimension f(nrmax, nthmax)
@@ -7340,24 +7314,11 @@ c--Advance graphics frame and get ready to plot
       call pgswin_g(xmin, xmax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)      
 
-c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
-
-      if(nlevlt .gt. 0) then
-         write(*,*)'neg plotting levels',nlevlt,
-     &       flevel(ilevlt:ilevlt+nlevlt-1)
-         call pgsci(nyellow)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, 
-     &       flevel(ilevlt:nlevlt+ilevlt-1),nlevlt, tr)
-      endif
-
-      if(nlevgt .gt. 0) then
-
-         call pgsci(nblue)
-         write(*,*)'plotting levels',nlevgt,
-     &       flevel(ilevgt:ilevgt+nlevgt-1)
-         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, 
-     &       flevel(ilevgt:ilevgt+nlevgt-1),nlevgt, tr)
-      endif
+c Contours coloured by level, with a colour bar.
+      fcmin = fmin
+      fcmax = fmax
+      call pgcontc_g(f, nrmax, nthmax, nr, nth, flevel, nlevel, tr,
+     &     fcmin, fcmax, ' ')
 
       call pgsci(nblack)
       call pglab(titx, tity, title)
@@ -8511,6 +8472,111 @@ c
       end do
 
       call pglegend_g(7, lab, ic, ils)
+
+      return
+      end
+
+c
+c*********************************************************************
+c
+c Colour-mapped contours with a colour bar.
+c
+c Defines a block of nlev colour indices starting at icbase (default
+c 20; the standard 16 pgplot colours are left alone) and draws each
+c contour level flevel(i) in its own colour with PGCONT.  If the data
+c change sign the map is diverging (blue -> light grey -> red, with
+c zero at the centre); otherwise it is sequential (dark blue -> cyan ->
+c yellow -> red).  A PGWEDG colour bar is drawn to the right of the
+c plot.  The viewport, window, colour and line style are restored.
+c
+c   f(nrmax,nthmax)  field, plotted on 1:nr, 1:nth with transform tr
+c   flevel(1:nlevel) contour levels, ascending
+c   fmin, fmax       data range the colour bar spans
+c   barlab           label for the colour bar
+c
+      subroutine pgcontc_g(f, nrmax, nthmax, nr, nth, flevel, nlevel,
+     &   tr, fmin, fmax, barlab)
+
+      implicit none
+
+      integer, parameter:: icbase = 20, ncol = 64
+      integer:: nrmax, nthmax, nr, nth, nlevel
+      real:: f(nrmax, nthmax), flevel(nlevel), tr(6), fmin, fmax
+      character(*):: barlab
+
+      integer:: i, ic0, ls0, icl, ilo, ihi
+      real:: wlo, whi, t, fa, fb, lev(1)
+      real:: cl(5), cr(5), cg(5), cb(5), dl(3), dr(3), dg(3), db(3)
+      real:: vx1, vx2, vy1, vy2, wx1, wx2, wy1, wy2
+
+c sequential: dark blue, cyan, green, yellow, red
+      data cl / 0.0, 0.25, 0.5, 0.75, 1.0 /
+      data cr / 0.05, 0.0, 0.2, 1.0, 0.85 /
+      data cg / 0.1, 0.7, 0.8, 0.85, 0.05 /
+      data cb / 0.55, 0.85, 0.2, 0.0, 0.0 /
+c diverging: blue, light grey, red
+      data dl / 0.0, 0.5, 1.0 /
+      data dr / 0.1, 0.92, 0.75 /
+      data dg / 0.25, 0.92, 0.1 /
+      data db / 0.8, 0.92, 0.1 /
+
+      if (nlevel .le. 0 .or. nr .lt. 2 .or. nth .lt. 2) return
+      if (fmax .le. fmin) return
+
+      call pgqci(ic0)
+      call pgqls(ls0)
+      call pgqvp(0, vx1, vx2, vy1, vy2)
+      call pgqwin(wx1, wx2, wy1, wy2)
+
+c colour map: diverging if the range straddles zero, else sequential
+      if (fmin .lt. 0.0 .and. fmax .gt. 0.0) then
+         wlo = -max(abs(fmin), abs(fmax))
+         whi = -wlo
+      else
+         wlo = fmin
+         whi = fmax
+      end if
+
+c define the block of colour indices; leave pgplot's defaults alone
+      call pgqcir(ilo, ihi)
+      call pgscir(icbase, icbase + ncol - 1)
+      if (fmin .lt. 0.0 .and. fmax .gt. 0.0) then
+         call pgctab(dl, dr, dg, db, 3, 1.0, 0.5)
+      else
+         call pgctab(cl, cr, cg, cb, 5, 1.0, 0.5)
+      end if
+
+      call pgsls(1)
+      if (nlevel .le. 1) then
+c        a single contour (e.g. a cutoff): bright fixed colour, no bar
+         call pgsci(7)
+         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel, 1, tr)
+         call pgscir(ilo, ihi)
+         call pgsci(ic0)
+         call pgsls(ls0)
+         return
+      end if
+      do i = 1, nlevel
+         t = (flevel(i) - wlo) / (whi - wlo)
+         t = min(max(t, 0.0), 1.0)
+         icl = icbase + nint(t * (ncol - 1))
+         call pgsci(icl)
+         lev(1) = flevel(i)
+         call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, lev, 1, tr)
+      end do
+
+c colour bar to the right of the plot
+      call pgsci(1)
+      call pgscir(icbase, icbase + ncol - 1)
+      fa = wlo
+      fb = whi
+      call pgwedg('RI', 1.0, 4.0, fa, fb, barlab)
+
+      call pgscir(ilo, ihi)
+      call pgsvp(vx1, vx2, vy1, vy2)
+      call pgswin(wx1, wx2, wy1, wy2)
+      call pgsci(ic0)
+      call pgsls(ls0)
 
       return
       end
