@@ -8,7 +8,9 @@
 # compares each listed output file against <case-dir>/gold-<file> using
 # test/compare.py. Exits nonzero if the run fails or any comparison fails.
 #
+# options: -i file   extra input file to copy from <case-dir> (repeatable)
 # env: XAORSA  path to the executable (default: <repo>/xaorsa2d)
+#      RUNDIR  scratch directory name inside <case-dir> (default: run)
 #      MPIRUN  launcher (default: mpirun)
 
 set -u
@@ -19,12 +21,13 @@ mpirun=${MPIRUN:-mpirun}
 
 casedir=$(cd "$1" && pwd) || exit 2
 shift
-nprocs=1; rtol=1e-6; atol=1e-12
+nprocs=1; rtol=1e-6; atol=1e-12; extra=()
 while [ $# -gt 0 ]; do
   case $1 in
     -n) nprocs=$2; shift 2 ;;
     -r) rtol=$2;   shift 2 ;;
     -a) atol=$2;   shift 2 ;;
+    -i) extra+=("$2"); shift 2 ;;
     --) shift; break ;;
     *)  break ;;
   esac
@@ -34,13 +37,17 @@ outputs=("$@")
 [ -x "$xaorsa" ] || { echo "run_case: $xaorsa not found, run make first" >&2; exit 2; }
 
 name=$(basename "$casedir")
-run=$casedir/run
+run=$casedir/${RUNDIR:-run}
 rm -rf "$run" && mkdir "$run" || exit 2
 
 # inputs: the namelist, tables, font file and any eqdsk (gNNNNNN.NNNNN)
 for f in "$casedir"/aorsa2d.in "$casedir"/ZTABLE.TXT "$casedir"/Ztable \
          "$casedir"/grfont.dat "$casedir"/g[0-9]*; do
   [ -e "$f" ] && cp "$f" "$run"/
+done
+for f in ${extra[@]+"${extra[@]}"}; do
+  [ -e "$casedir/$f" ] || { echo "run_case: missing input $casedir/$f" >&2; exit 2; }
+  cp "$casedir/$f" "$run"/
 done
 
 echo "== $name: $nprocs proc(s) in $run"
