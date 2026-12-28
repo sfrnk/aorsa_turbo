@@ -5301,6 +5301,27 @@ c        call flush
          call zgsum2d(icontxt, 'All', ' ', nmax, mmax, z2_table1,
      &      ntable, -1, -1)
 
+*        ---------------------------------------------------------------
+*        write the computed table in the same format as the 'Ztable'
+*        input file, so a later run can read it with read_ztable = .true.
+*        (copy or rename it to 'Ztable'; it is not written to 'Ztable'
+*        itself so that an existing input table is never overwritten)
+*        ---------------------------------------------------------------
+         if (myid==0) then
+            open(unit=196,file='Ztable_computed',status='unknown',
+     &           form='formatted')
+            write(196, 3409) nmax, mmax
+            write(196, 3410) (zetai_table(n), n = 1, nmax)
+            write(196, 3410) (dKdL_table(m), m = 1, mmax)
+            write(196, 3410) ((z0_table1(n,m), n = 1, nmax),
+     &                                          m = 1, mmax)
+            write(196, 3410) ((z1_table1(n,m), n = 1, nmax),
+     &                                          m = 1, mmax)
+            write(196, 3410) ((z2_table1(n,m), n = 1, nmax),
+     &                                          m = 1, mmax)
+            close(196)
+         end if
+
          time = second1(dummy) - t1
          tmin = time / 60.
          if (myid==0) then
