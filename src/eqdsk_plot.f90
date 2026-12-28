@@ -298,6 +298,8 @@
       integer:: nnoderho, iflag, nnoderho_half, nnoderho2_half
 
       integer:: pgopen, pgbeg, ier
+      character(12):: lgq(3)
+      integer:: icq(3), ilq(3)
 
       integer, parameter::  nlevmax = 101, nxmx = nmodesmax, &
            nymx = mmodesmax,      nrhomax = nxmx, &
@@ -949,6 +951,12 @@
       call pgline(nnodex, capr, bpmid)
       call PGMTXT ('r', 2.0, 0.5, 0.5, 'btau')
 
+      ! legend: q and iota = 1/q on the left axis, btau on the right axis
+      lgq = (/ 'q          ', 'iota = 1/q ', 'btau       ' /)
+      icq = (/ nred, nblue, ngreen /)
+      ilq = (/ 1, 2, 3 /)
+      call pglegend_g(3, lgq, icq, ilq)
+
       CALL PGSCI(nblack)
       call pgsls(1)
 
@@ -1328,7 +1336,7 @@
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1

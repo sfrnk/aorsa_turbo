@@ -4,8 +4,8 @@
       use aorsa2din_mod, only: eqtype, nzeta_wdoti, plot_only
       
       implicit none
-      character(8):: lgp(3)
-      integer:: icp(3), ilp(3)
+      character(12):: lgp(4), lgq(3)
+      integer:: icp(4), ilp(4), icq(3), ilq(3), nlgp
 
       character(32):: title
       character(32):: titll
@@ -1027,13 +1027,6 @@ c
       call pgsls(3)
       call pgline(nnodex, capr, xktimid)
 
-      lgp(1) = 'n'
-      lgp(2) = 'Te'
-      lgp(3) = 'Ti'
-      icp = (/ nblue, nred, ngreen /)
-      ilp = (/ 1, 2, 3 /)
-      call pglegend_g(3, lgp, icp, ilp)
-
       call a1mnmx(xjxmid, nxmx, nnodex, xjxmin, xjxmax)
       call a1mnmx(xjymid, nxmx, nnodex, xjymin, xjymax)
       call a1mnmx(xjzmid, nxmx, nnodex, xjzmin, xjzmax)
@@ -1044,6 +1037,26 @@ c
          CALL PGSWIN_g(caprmin, caprmax, xjymin, xjymax)
          call pgline(nnodex, capr, xjymid)
       end if
+
+c legend: n (left axis), Te and Ti (right axis), and the midplane
+c current density Jy when it is non-zero (own scale, no axis)
+      lgp(1) = 'n'
+      lgp(2) = 'Te'
+      lgp(3) = 'Ti'
+      icp(1) = nblue
+      icp(2) = nred
+      icp(3) = ngreen
+      ilp(1) = 1
+      ilp(2) = 2
+      ilp(3) = 3
+      nlgp = 3
+      if (xjymax .gt. xjymin) then
+         nlgp = 4
+         lgp(4) = 'Jy (scaled)'
+         icp(4) = nblack
+         ilp(4) = 1
+      end if
+      call pglegend_g(nlgp, lgp, icp, ilp)
 
       CALL PGSCI(nblack)
       call pgsls(1)
@@ -1684,6 +1697,18 @@ c
       call pgsls(3)
       call pgline(nnodex, capr, bpmid)
       call PGMTXT ('r', 2.0, 0.5, 0.5, 'btau')
+
+c legend: q and iota = 1/q on the left axis, btau on the right axis
+      lgq(1) = 'q'
+      lgq(2) = 'iota = 1/q'
+      lgq(3) = 'btau'
+      icq(1) = nred
+      icq(2) = nblue
+      icq(3) = ngreen
+      ilq(1) = 1
+      ilq(2) = 2
+      ilq(3) = 3
+      call pglegend_g(3, lgq, icq, ilq)
 
       CALL PGSCI(nblack)
       call pgsls(1)
@@ -3406,6 +3431,7 @@ c         write(6, 1312)n, rhon(n), rhon_half(n)
       titlr='       '
       titlb= 'rho'
 
+      call pgleg2_set('electrons', 'ions')
       call ezplot2p(title, titll, titlr, titlb, rhon_half, redotjeavg,
      &   redotjiavg, nnoderho2_half, nrhomax)
 
@@ -3691,6 +3717,7 @@ c      end do
             write(*,*) 'Wperp',
      &           rhon_half(1:nnoderho_half),
      &           wperp1_cql, wpar1_cql, nnoderho_half, nrhomax
+            call pgleg2_set('Wperp', 'Wpar')
             call ezplot2q(title, titll, titlr, titlb, 
      &           rhon_half(1:nnoderho_half),
      &           wperp1_cql, wpar1_cql, nnoderho_half, nrhomax)
@@ -3703,6 +3730,7 @@ c      end do
             titlr='       '
             titlb = 'rho'
 
+            call pgleg2_set('Wperp', 'Wpar')
             call ezplot2q(title, titll, titlr, titlb, rhon_half,
      &           wperp2_cql, wpar2_cql, nnoderho_half, nrhomax)
          end if
@@ -6230,6 +6258,8 @@ c
       !plot two 1D curves, black and  green
 
       implicit none
+
+      character(8):: yopt1
       character(32):: lg2(2)
       integer:: ic2(2), il2(2)
 
@@ -6268,8 +6298,10 @@ c
          return
       end if
       call a1mnmx(y2, nrmax, nr, y2min, y2max)
-      y2min = y2min * 1.1
-      y2max = y2max * 1.1      
+c pad outward by 10 % of the magnitude (a plain *1.1 moves a
+c negative maximum or a positive minimum into the data)
+      y2min = y2min - 0.1 * abs(y2min)
+      y2max = y2max + 0.1 * abs(y2max)
       ymax = max(y1max, y2max)
       ymin = min(y1min, y2min)
 
@@ -6278,10 +6310,11 @@ c
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
-      if (ymin .le. 0.0) ymin = ymin * 1.1
+      ymin = ymin - 0.1 * abs(ymin)
+      if (y1min .gt. 0.0) ymin = y1min
       if (abs(ymin-ymax) .lt. 1e-3) ymax=ymin+1.e-3
 #ifdef DEBUG
       write(*,*) 'ezplot2:  title: ', title, ymin,ymax,rhomin,rhomax
@@ -6289,7 +6322,11 @@ c
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
       CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
-      CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
+c the right edge normally comes from the second box (right axis);
+c with no second curve draw it here
+      yopt1 = 'BNST'
+      if (y2max==0.0 .and. y2min==0.0) yopt1 = 'BCNST'
+      CALL PGBOX  ('BCNST', 0.0, 0, yopt1, 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
       call pgmtxt('t', 2.0, 0.5, 0.5, title)
 
@@ -6306,7 +6343,10 @@ c
       il2 = 1
       call pglegend_g(2, lg2, ic2, il2)
 
-      if(y2max==0.0 .and. y2min==0.0)return
+      if(y2max==0.0 .and. y2min==0.0) then
+         CALL PGSCI(nblack)
+         return
+      end if
       CALL PGSWIN_g(rhomin, rhomax, y2min, y2max)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
@@ -6371,7 +6411,7 @@ c
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       CALL PGPAGE
@@ -6389,8 +6429,7 @@ c
       CALL PGSCI(nblue)
       call pgline(nr, x1, y2)
 
-      lg2(1) = titll
-      lg2(2) = titlr
+      call pgleg2_get(titll, titlr, lg2)
       ic2 = (/ nred, nblue /)
       il2 = 1
       call pglegend_g(2, lg2, ic2, il2)
@@ -6459,7 +6498,7 @@ c
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 #ifdef DEBUG
       write(*,*) 'DEBUG ranges ezplot2q: ', rhomin,rhomax,ymin,ymax
@@ -6484,8 +6523,7 @@ c
       CALL PGSCI(nred)
       call pgline(nr, x1, y2)
 
-      lg2(1) = titll
-      lg2(2) = titlr
+      call pgleg2_get(titll, titlr, lg2)
       ic2 = (/ nblue, nred /)
       il2 = 1
       call pglegend_g(2, lg2, ic2, il2)
@@ -6539,7 +6577,7 @@ c
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin * 1.1
 
 
@@ -6749,7 +6787,7 @@ c
       write(*, *) "rhomin = ", rhomin, "rhomax = ", rhomax
 #endif
       
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -6815,7 +6853,7 @@ c
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -6882,7 +6920,7 @@ c
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       ymin = 0.0
@@ -7021,7 +7059,7 @@ c
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -7101,7 +7139,7 @@ c
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -7852,6 +7890,9 @@ c
 
       implicit none
 
+      character(12):: lgz(4)
+      integer:: icz(4), ilz(4), nlgz
+
       integer:: nr,nrmax
 
       real:: xzmax, xzmin, xnmin, xnmax, rhomin, rhomax
@@ -7929,15 +7970,35 @@ c Plot the line graph.
       call pgsls(3)
       call pgline(nr, x1, y3)
 
-      CALL PGSWIN_g(rhomin, rhomax, y4min, y4max)
-      CALL PGSCI(nblack)
+c the fourth curve (midplane Jy) is drawn only if it is not all zero
+      if (y4max .gt. y4min) then
+         CALL PGSWIN_g(rhomin, rhomax, y4min, y4max)
+         CALL PGSCI(nblack)
 
 
-      call pgsci(nblack)
-      call pgsls(1)
-      call pgline(nr, x1, y4)
+         call pgsci(nblack)
+         call pgsls(1)
+         call pgline(nr, x1, y4)
+      end if
 
-
+c legend: the one caller passes density, Te, Ti and the midplane Jy
+      lgz(1) = 'n'
+      lgz(2) = 'Te'
+      lgz(3) = 'Ti'
+      icz(1) = nblue
+      icz(2) = nred
+      icz(3) = ngreen
+      ilz(1) = 1
+      ilz(2) = 1
+      ilz(3) = 3
+      nlgz = 3
+      if (y4max .gt. y4min) then
+         nlgz = 4
+         lgz(4) = 'Jy'
+         icz(4) = nblack
+         ilz(4) = 1
+      end if
+      call pglegend_g(nlgz, lgz, icz, ilz)
 
       call pgsci(nblack)
       call pgsls(1)
@@ -8577,6 +8638,92 @@ c colour bar to the right of the plot
       call pgswin(wx1, wx2, wy1, wy2)
       call pgsci(ic0)
       call pgsls(ls0)
+
+      return
+      end
+
+c
+c*********************************************************************
+c
+c Optional legend names for the next two-curve plot.  A caller that
+c knows what the two curves are but has only a shared axis label (so
+c titlr is blank) calls pgleg2_set just before ezplot2p / ezplot2q; the
+c names are used once and then cleared.
+c
+      subroutine pgleg2_set(a, b)
+
+      implicit none
+
+      character(*):: a, b
+      character(32):: lgs(2)
+      common /pgleg2c/ lgs
+
+      lgs(1) = a
+      lgs(2) = b
+
+      return
+      end
+
+      subroutine pgleg2_get(titll, titlr, lg)
+
+      implicit none
+
+      character(*):: titll, titlr
+      character(32):: lg(2)
+      character(32):: lgs(2)
+      common /pgleg2c/ lgs
+
+      lg(1) = titll
+      lg(2) = titlr
+      if (lgs(1)(1:1) .gt. ' ') then
+         lg(1) = lgs(1)
+         lg(2) = lgs(2)
+      end if
+      lgs(1) = ' '
+      lgs(2) = ' '
+
+      return
+      end
+
+c
+c*********************************************************************
+c
+c Legend names for the six-curve summary plots (ezplot6 in plot.f).
+c The callers pass the curves in different orders, so each call sets
+c the names just before ezplot6; they are used once and then cleared.
+c
+      subroutine pgleg6_set(a1, a2, a3, a4, a5, a6)
+
+      implicit none
+
+      character(*):: a1, a2, a3, a4, a5, a6
+      character(12):: l6(6)
+      common /pgleg6c/ l6
+
+      l6(1) = a1
+      l6(2) = a2
+      l6(3) = a3
+      l6(4) = a4
+      l6(5) = a5
+      l6(6) = a6
+
+      return
+      end
+
+      subroutine pgleg6_get(lg)
+
+      implicit none
+
+      character(12):: lg(6)
+      character(12):: l6(6)
+      integer:: i
+      common /pgleg6c/ l6
+
+      do i = 1, 6
+         lg(i) = ' '
+         if (l6(i)(1:1) .gt. ' ') lg(i) = l6(i)
+         l6(i) = ' '
+      end do
 
       return
       end

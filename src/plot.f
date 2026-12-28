@@ -918,6 +918,8 @@ c               write(6,*)i_upara, i_uperp, cqlsum_i2_2d(i_upara,i_uperp)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, redotj2sum,
      &    redotjesum, redotj1sum, redotj3sum, redotj4sum, redotj5sum,
      &    nnoderho, nrhomax)
@@ -938,6 +940,8 @@ c               write(6,*)i_upara, i_uperp, cqlsum_i2_2d(i_upara,i_uperp)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, redotji2_int,
      &    redotje_int, redotji1_int, redotji3_int, redotji4_int,
      &    redotji5_int, nnoderho, nrhomax)
@@ -1012,6 +1016,8 @@ c      end do
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, wdot2sum,
      &    wdotesum, wdot1sum, wdot3sum, wdot4sum, wdot5sum,
      &    nnoderho, nrhomax)
@@ -1022,6 +1028,8 @@ c      end do
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, wdoti2_int,
      &    wdote_int, wdoti1_int, wdoti3_int, wdoti4_int, wdoti5_int,
      &    nnoderho, nrhomax)
@@ -1032,6 +1040,8 @@ c      end do
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, wdot2sum_ql,
      &    wdotesum_ql, wdot1sum_ql, wdot3sum_ql, wdot4sum_ql,
      &    wdot5sum_ql, nnoderho, nrhomax)
@@ -1420,6 +1430,8 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, redotji2_int,
      &    redotje_int, redotji1_int, redotji3_int, redotji4_int,
      &    redotji5_int, nnoderho, nrhomax)
@@ -1429,6 +1441,8 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('minority', 'electrons', 'majority',
+     &   'species 3', 'species 4', 'species 5')
       call ezplot6(title, titll, titlr, titlb, rhon, wdoti2_int,
      &    wdote_int, wdoti1_int, wdoti3_int, wdoti4_int, wdoti5_int,
      &    nnoderho, nrhomax)
@@ -1439,6 +1453,8 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('majority', 'minority', 'species 3',
+     &   'species 4', 'species 5', 'electrons')
       call ezplot6(title, titll, titlr, titlb, rhon, redotj1_dvol,
      &   redotj2_dvol, redotj3_dvol, redotj4_dvol,
      &    redotj5_dvol, redotje_dvol, nnoderho, nrhomax)
@@ -1449,6 +1465,8 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
       titlr= '       '
       titlb= 'rho'
 
+      call pgleg6_set('majority', 'minority', 'species 3',
+     &   'species 4', 'species 5', 'electrons')
       call ezplot6(title, titll, titlr, titlb, rhon,
      &    wdoti1_dvol, wdoti2_dvol, wdoti3_dvol, wdoti4_dvol,
      &    wdoti5_dvol, wdote_dvol, nnoderho, nrhomax)
@@ -1860,6 +1878,9 @@ c
 
       implicit none
 
+      character(12):: lg6(6)
+      integer:: ic6(6), il6(6)
+
       integer:: nr,nrmax
 
       real:: xzmax,xzmin,xnmin,xnmax,rhomin,rhomax
@@ -1904,7 +1925,7 @@ c      ymin=0.0
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax=ymax*1.1
+      ymax = ymax + 0.1 * abs(ymax)
 
 c      ymax = 2.8e+06
 
@@ -1939,6 +1960,12 @@ c Plot the line graph.
 
       call pgsci(nmagenta)
       call pgline(nr, x1, y6)
+
+c legend: the caller names the curves (pgleg6_set); colours as drawn
+      call pgleg6_get(lg6)
+      ic6 = (/ nblue, nred, ncyan, ngreen, nyellow, nmagenta /)
+      il6 = 1
+      call pglegend_g(6, lg6, ic6, il6)
 
       call pgsci(nblack)
 
@@ -1996,7 +2023,7 @@ c
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -2082,7 +2109,7 @@ c
 
       rhomax = x1(nr)
       rhomin = x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = 0.0
 
       if (ymin .le. 0.0) ymin = ymin * 1.1
@@ -2127,6 +2154,9 @@ c
 
       implicit none
 
+      character(32):: lg2(2)
+      integer:: ic2(2), il2(2)
+
       integer:: nr, nrmax, n
 
       real:: xzmax,xzmin,xnmin,xnmax,rhomin,rhomax
@@ -2165,7 +2195,7 @@ c      write(6, 300) y2min, y2max
 
       rhomax=x1(nr)
       rhomin=x1(1)
-      ymax = ymax * 1.1
+      ymax = ymax + 0.1 * abs(ymax)
       ymin = ymin
 
 c      write(*,*)"ymin = ", ymin
@@ -2205,6 +2235,13 @@ c      write(*,*) "y2 = ", y2
       CALL PGSCI(ngreen)
       call pgline(nr, x1, y2)
       call PGMTXT ('r', 2.0, 0.5, 0.5, titlr)
+
+c legend from the left and right axis labels, in the curve colours
+      lg2(1) = titll
+      lg2(2) = titlr
+      ic2 = (/ nblue, ngreen /)
+      il2 = 1
+      call pglegend_g(2, lg2, ic2, il2)
 
       CALL PGSCI(nblack)
 
