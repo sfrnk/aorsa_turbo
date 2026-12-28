@@ -201,8 +201,52 @@ $(EXEC):  make_directories $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP)
 	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP) $(LOADFLAGS) $(LIBS) 
 
 # Dependencies
-# module dependencies (fortran module files are not tracked by the pattern rules)
-$(OBJ_DIR)/sigma.o $(OBJ_DIR)/zfunction.o $(OBJ_DIR)/fourier.o $(OBJ_DIR)/wdot_sum.o: $(OBJ_DIR)/zfun_mod.o
+#
+# Fortran module (.mod) files are produced as a side effect of compiling the
+# file that defines the module, and the pattern rules below do not know which
+# files `use` which modules.  The lines here make each object wait for the
+# objects that define the modules it uses, so `make -j` compiles in a valid
+# order.  Only direct dependencies are listed; make follows the chain.
+# Keep in sync with the `use` statements (a module's file is the one with
+# `module <name>`; netcdf and mpi come from the compiler/wrapper).
+
+# obj/ and mod/ must exist before anything compiles (order-only: their
+# timestamps never trigger a rebuild)
+$(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
+
+# module-defining files that use other modules
+$(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
+$(OBJ_DIR)/zfun_hilbert_mod.o: $(OBJ_DIR)/types_mod.o
+$(OBJ_DIR)/ql_myra.o:          $(OBJ_DIR)/qlsum.o
+$(OBJ_DIR)/wdot_sum.o:         $(OBJ_DIR)/zfun_mod.o
+$(OBJ_DIR)/wdot_test.o:        $(OBJ_DIR)/qlsum.o $(OBJ_DIR)/wdot_sum.o
+
+# users of aorsa2din_mod and size_mod
+$(OBJ_DIR)/aorsa2dSum.o \
+$(OBJ_DIR)/current.o \
+$(OBJ_DIR)/eqdsk_plot.o \
+$(OBJ_DIR)/eqdsk_setup.o \
+$(OBJ_DIR)/fieldws.o \
+$(OBJ_DIR)/scale.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/orbit.o \
+$(OBJ_DIR)/plot.o \
+$(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
+
+# conductivity / Z-function routines
+$(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/cbessel_mod.o \
+                               $(OBJ_DIR)/zfun_mod.o
+$(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/z_erfc_mod.o $(OBJ_DIR)/zfun_mod.o
+$(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
+
+# main program
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod.o \
+                               $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \
+                               $(OBJ_DIR)/wdot_test.o
+
+# CQL3D setup
+$(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
+$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/read_cql3d.o $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/f_expanded_m.o:     $(OBJ_DIR)/basis_functions_m.o $(OBJ_DIR)/global_data_m.o
 
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.f90
