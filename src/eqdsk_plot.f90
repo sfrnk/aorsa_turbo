@@ -924,7 +924,7 @@
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (caprmin, caprmax, qmin, qmax)
+      CALL PGSWIN_g(caprmin, caprmax, qmin, qmax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, 'R (m)')
       call pgmtxt('t', 2.0, 0.5, 0.5, 'q profile in midplane')
@@ -940,7 +940,7 @@
       call a1mnmx(bpmid, nxmx, nnodex, bpmin, bpmax)
       bpmin = 0.0
 
-      CALL PGSWIN (caprmin, caprmax, bpmin, bpmax)
+      CALL PGSWIN_g(caprmin, caprmax, bpmin, bpmax)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
@@ -1341,7 +1341,7 @@
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 

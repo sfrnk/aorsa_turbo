@@ -1820,7 +1820,7 @@ c-- get ready to plot
       call pgsci(nblack)
 c      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
       CALL PGVSTD
-      CALL PGWNAD (xmin, xmax, ymin, ymax)
+      CALL PGWNAD_g(xmin, xmax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
@@ -1913,7 +1913,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 c Label the axes (note use of \u and \d for raising exponent).
@@ -2007,7 +2007,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -2093,7 +2093,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -2175,7 +2175,7 @@ c      write(*,*)"ymin = ", ymin
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
       call pgmtxt('t', 2.0, 0.5, 0.5, title)
@@ -2196,7 +2196,7 @@ c      write(6, *) y2min, y2max
 c      call exit
 
       if (abs(y2min-y2max) .lt. 1e-3) y2max=y2min+1.e-3
-      CALL PGSWIN (rhomin, rhomax, y2min, y2max)
+      CALL PGSWIN_g(rhomin, rhomax, y2min, y2max)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
@@ -2338,7 +2338,7 @@ c--Make a bit larger so the boundary doesn't get clipped
 c--Advance graphics frame and get ready to plot
 
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
 

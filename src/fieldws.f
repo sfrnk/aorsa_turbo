@@ -4,6 +4,8 @@
       use aorsa2din_mod, only: eqtype, nzeta_wdoti, plot_only
       
       implicit none
+      character(8):: lgp(3)
+      integer:: icp(3), ilp(3)
 
       character(32):: title
       character(32):: titll
@@ -998,13 +1000,13 @@ c
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (caprmin, caprmax, xnmin, xnmax)
+      CALL PGSWIN_g(caprmin, caprmax, xnmin, xnmax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, 'R (m)')
       call pgmtxt('t', 2.0, 0.5, 0.5, 'Plasma profiles')
 
       CALL PGSCI(nblue)
-      call pgmtxt('l', 2.0, 0.5, 0.5, ' n [m^{-3}]')
+      call pgmtxt('l', 3.5, 0.5, 0.5, ' n [m^{-3}]')
       call pgline(nnodex, capr, xnmid)
 
       call a1mnmx(xktemid, nxmx, nnodex, temin, temax)
@@ -1012,27 +1014,36 @@ c
       tmax = max(timax, temax)
       tmin = 0.0
 
-      CALL PGSWIN (caprmin, caprmax, tmin, tmax)
+      CALL PGSWIN_g(caprmin, caprmax, tmin, tmax)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
       CALL PGSCI(nred)
       call pgsls(2)
       call pgline(nnodex, capr, xktemid)
-      call PGMTXT ('r', 2.0, 0.5, 0.5, 'T (eV)')
+      call PGMTXT ('r', 3.5, 0.5, 0.5, 'T (eV)')
 
       CALL PGSCI(ngreen)
       call pgsls(3)
       call pgline(nnodex, capr, xktimid)
 
+      lgp(1) = 'n'
+      lgp(2) = 'Te'
+      lgp(3) = 'Ti'
+      icp = (/ nblue, nred, ngreen /)
+      ilp = (/ 1, 2, 3 /)
+      call pglegend_g(3, lgp, icp, ilp)
+
       call a1mnmx(xjxmid, nxmx, nnodex, xjxmin, xjxmax)
       call a1mnmx(xjymid, nxmx, nnodex, xjymin, xjymax)
       call a1mnmx(xjzmid, nxmx, nnodex, xjzmin, xjzmax)
 
-      CALL PGSWIN (caprmin, caprmax, xjymin, xjymax)
       CALL PGSCI(nblack)
       call pgsls(1)
-      call pgline(nnodex, capr, xjymid)
+      if (xjymax .gt. xjymin) then
+         CALL PGSWIN_g(caprmin, caprmax, xjymin, xjymax)
+         call pgline(nnodex, capr, xjymid)
+      end if
 
       CALL PGSCI(nblack)
       call pgsls(1)
@@ -1649,7 +1660,7 @@ c
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (caprmin, caprmax, qmin, qmax)
+      CALL PGSWIN_g(caprmin, caprmax, qmin, qmax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, 'R (m)')
       call pgmtxt('t', 2.0, 0.5, 0.5, 'q profile in midplane')
@@ -1665,7 +1676,7 @@ c
       call a1mnmx(bpmid, nxmx, nnodex, bpmin, bpmax)
       bpmin = 0.0
 
-      CALL PGSWIN (caprmin, caprmax, bpmin, bpmax)
+      CALL PGSWIN_g(caprmin, caprmax, bpmin, bpmax)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
@@ -5317,7 +5328,7 @@ c--Make a bit larger so the boundary doesn't get clipped
 
 c--Advance graphics frame and get ready to plot
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
 
@@ -5507,7 +5518,7 @@ c--Make a bit larger so the boundary doesn't get clipped
 c--Advance graphics frame and get ready to plot
 
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
 
@@ -5686,7 +5697,7 @@ c--Make a bit larger so the boundary doesn't get clipped
 c--Advance graphics frame and get ready to plot
 
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 0, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 0, 0)
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
 
@@ -5791,7 +5802,7 @@ c--Plot boundary
       call pgsls(1)
 
       CALL PGVSTD
-      CALL PGWNAD (xmin, xmax, ymin, ymax)
+      CALL PGWNAD_g(xmin, xmax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
       call pgcont(f, nrmax, nthmax, 1, nr, 1, nth, flevel(1),
@@ -6011,6 +6022,8 @@ c
      &   nr, nrmax)
 
       implicit none
+      integer:: ic7(7)
+      real:: ymn7(7), ymx7(7)
 
       integer:: nr,nrmax
 
@@ -6073,7 +6086,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 c Label the axes (note use of \u and \d for raising exponent).
@@ -6103,6 +6116,11 @@ c Plot the line graph.
       call pgsci(nyellow)
       call pgline(nr, x1, y6)
 
+      ic7 = (/ nred, ncyan, nblue, ngreen, nmagenta, norange, nyellow /)
+      ymn7 = (/ yemin, y1min, y2min, y3min, y4min, y5min, y6min /)
+      ymx7 = (/ yemax, y1max, y2max, y3max, y4max, y5max, y6max /)
+      call pglegend_sp(ic7, ymn7, ymx7)
+
       call pgsci(nblack)
 
   300 format (1p,9e11.3)
@@ -6119,6 +6137,8 @@ c
      &   nr, nrmax)
       ! plot seven lines set min to 0
       implicit none
+      integer:: ic7(7)
+      real:: ymn7(7), ymx7(7)
 
       integer:: nr,nrmax
 
@@ -6186,7 +6206,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 c Label the axes (note use of \u and \d for raising exponent).
@@ -6216,6 +6236,11 @@ c Plot the line graph.
       call pgsci(norange)
       call pgline(nr, x1, y6)
 
+      ic7 = (/ nred, ncyan, nblue, ngreen, nyellow, nmagenta, norange /)
+      ymn7 = (/ yemin, y1min, y2min, y3min, y4min, y5min, y6min /)
+      ymx7 = (/ yemax, y1max, y2max, y3max, y4max, y5max, y6max /)
+      call pglegend_sp(ic7, ymn7, ymx7)
+
       call pgsci(nblack)
 
   300 format (1p,9e11.3)
@@ -6231,6 +6256,8 @@ c
       !plot two 1D curves, black and  green
 
       implicit none
+      character(32):: lg2(2)
+      integer:: ic2(2), il2(2)
 
       integer:: nr, nrmax, n
 
@@ -6287,7 +6314,7 @@ c
 #endif
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
       call pgmtxt('t', 2.0, 0.5, 0.5, title)
@@ -6298,8 +6325,15 @@ c
 
       call pgline(nr, x1, y1)
 
+      lg2(1) = titll
+      lg2(2) = titlr
+      if(y2max==0.0 .and. y2min==0.0) lg2(2) = ' '
+      ic2 = (/ nblue, ngreen /)
+      il2 = 1
+      call pglegend_g(2, lg2, ic2, il2)
+
       if(y2max==0.0 .and. y2min==0.0)return
-      CALL PGSWIN (rhomin, rhomax, y2min, y2max)
+      CALL PGSWIN_g(rhomin, rhomax, y2min, y2max)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
@@ -6321,6 +6355,8 @@ c
      &                                       x1, y1, y2, nr, nrmax)
 
       implicit none
+      character(32):: lg2(2)
+      integer:: ic2(2), il2(2)
 
       integer:: nr, nrmax, n
 
@@ -6366,7 +6402,7 @@ c
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
@@ -6378,6 +6414,12 @@ c
 
       CALL PGSCI(nblue)
       call pgline(nr, x1, y2)
+
+      lg2(1) = titll
+      lg2(2) = titlr
+      ic2 = (/ nred, nblue /)
+      il2 = 1
+      call pglegend_g(2, lg2, ic2, il2)
 
       CALL PGSCI(nblack)
 
@@ -6393,6 +6435,8 @@ c
      &                                       x1, y1, y2, nr, nrmax)
 
       implicit none
+      character(32):: lg2(2)
+      integer:: ic2(2), il2(2)
 
       integer:: nr, nrmax, n
 
@@ -6452,7 +6496,7 @@ c
 #endif
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
@@ -6465,6 +6509,12 @@ c
 
       CALL PGSCI(nred)
       call pgline(nr, x1, y2)
+
+      lg2(1) = titll
+      lg2(2) = titlr
+      ic2 = (/ nblue, nred /)
+      il2 = 1
+      call pglegend_g(2, lg2, ic2, il2)
 
       CALL PGSCI(nblack)
 
@@ -6736,7 +6786,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -6802,7 +6852,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -6871,7 +6921,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -6939,7 +6989,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -7018,7 +7068,7 @@ c Advance plotter to a new page, define coordinate range of graph and draw axes
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -7287,7 +7337,7 @@ c--Advance graphics frame and get ready to plot
       call pgpage
       call pgsci(nblack)
 !     call pgenv(xmin, xmax, ymin, ymax, 1, 0)
-      call pgswin(xmin, xmax, ymin, ymax)
+      call pgswin_g(xmin, xmax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)      
 
 c Call plotter once for f < 0 (dashed), once for f > 0 (solid lines).
@@ -7356,7 +7406,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
 
       CALL PGBOX  ('BCNST', 0.0, 0, 'LBCNST', 0.0, 0)
 
@@ -7441,7 +7491,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
 
       CALL PGBOX  ('BCNST', 0.0, 0, 'LBCNST', 0.0, 0)
 
@@ -7592,7 +7642,7 @@ c      call plcol(ncolbox)
 c      call plenv(xmin, xmax, ymin, ymax, 0, 0)
 
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
 
 c--Scale window to user coordinates
 c--Make a bit larger so the boundary doesn't get clipped
@@ -7727,7 +7777,7 @@ c         write(6, *)"fmin = ", fmin
 c--Advance graphics frame and get ready to plot
 
       call pgsci(nblack)
-      call pgenv(xmin, xmax, ymin, ymax, 1, 0)
+      call pgenv_g(xmin, xmax, ymin, ymax, 1, 0)
       CALL PGSVP (0.15,0.85,0.85,0.95)
       call pgscir(1, nlevel)
       call palett(2, 1., 0.5)
@@ -7796,7 +7846,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
@@ -7890,7 +7940,7 @@ c      call pgenv(rhomin, rhomax, ymin, ymax, 0, 0)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BNST', 0.0, 0)
       call pgmtxt('b', 3.2, 0.5, 0.5, titlb)
       call pgmtxt('t', 2.0, 0.5, 0.5, title)
@@ -7905,7 +7955,7 @@ c Plot the line graph.
       tmax = max(y2max, y3max) * 0.5
       tmin = 0.0
 
-      CALL PGSWIN (rhomin, rhomax, tmin, tmax)
+      CALL PGSWIN_g(rhomin, rhomax, tmin, tmax)
       CALL PGSCI(nblack)
       CALL PGBOX  (' ', 0.0, 0, 'CMST', 0.0, 0)
 
@@ -7918,7 +7968,7 @@ c Plot the line graph.
       call pgsls(3)
       call pgline(nr, x1, y3)
 
-      CALL PGSWIN (rhomin, rhomax, y4min, y4max)
+      CALL PGSWIN_g(rhomin, rhomax, y4min, y4max)
       CALL PGSCI(nblack)
 
 
@@ -8270,3 +8320,197 @@ C        -- AIPS
          CALL PGCTAB(AL, AR, AG, AB, 20, CONTRA, BRIGHT)
       END IF
       END
+
+c
+c*********************************************************************
+c
+c Guarded versions of PGSWIN / PGWNAD / PGENV.  giza rejects a window
+c with x1 == x2 or y1 == y2 (and non-finite limits) and falls back to
+c its default 0-1 window, which silently ruins the plot.  These
+c wrappers widen a degenerate range about its centre and replace
+c non-finite limits before calling pgplot.
+c
+      subroutine pgrange_g(a1, a2, tag)
+
+      implicit none
+
+      real:: a1, a2, d
+      character(*):: tag
+
+      if (a1 .ne. a1 .or. a2 .ne. a2 .or.
+     &    abs(a1) .gt. huge(a1) .or. abs(a2) .gt. huge(a2)) then
+         write(6, '(2a)') ' pgplot: non-finite window limit in ', tag
+         a1 = 0.0
+         a2 = 1.0
+         return
+      end if
+
+      d = max(abs(a1), abs(a2))
+      if (abs(a2 - a1) .le. 1.0e-6 * d .or. a1 .eq. a2) then
+         if (d .eq. 0.0) d = 1.0
+         a1 = a1 - 0.05 * d
+         a2 = a2 + 0.05 * d
+      end if
+
+      return
+      end
+
+      subroutine pgswin_g(x1, x2, y1, y2)
+
+      implicit none
+
+      real:: x1, x2, y1, y2
+      real:: xa, xb, ya, yb
+
+      xa = x1
+      xb = x2
+      ya = y1
+      yb = y2
+      call pgrange_g(xa, xb, 'pgswin x')
+      call pgrange_g(ya, yb, 'pgswin y')
+      call pgswin(xa, xb, ya, yb)
+
+      return
+      end
+
+      subroutine pgwnad_g(x1, x2, y1, y2)
+
+      implicit none
+
+      real:: x1, x2, y1, y2
+      real:: xa, xb, ya, yb
+
+      xa = x1
+      xb = x2
+      ya = y1
+      yb = y2
+      call pgrange_g(xa, xb, 'pgwnad x')
+      call pgrange_g(ya, yb, 'pgwnad y')
+      call pgwnad(xa, xb, ya, yb)
+
+      return
+      end
+
+      subroutine pgenv_g(x1, x2, y1, y2, just, axis)
+
+      implicit none
+
+      real:: x1, x2, y1, y2
+      real:: xa, xb, ya, yb
+      integer:: just, axis
+
+      xa = x1
+      xb = x2
+      ya = y1
+      yb = y2
+      call pgrange_g(xa, xb, 'pgenv x')
+      call pgrange_g(ya, yb, 'pgenv y')
+      call pgenv(xa, xb, ya, yb, just, axis)
+
+      return
+      end
+
+c
+c*********************************************************************
+c
+c Draw a one-row legend above the plot box (between the box and the
+c title).  Entry i is drawn as a short line segment with colour
+c index ici(i) and line style ils(i), followed by label lab(i).
+c Entries with an empty label are skipped.  Viewport, window, colour,
+c line style and character height are restored on return.
+c
+      subroutine pglegend_g(n, lab, ici, ils)
+
+      implicit none
+
+      integer:: n, ici(n), ils(n)
+      character(*):: lab(n)
+
+      integer:: i, ic0, ls0, nact
+      real:: vx1, vx2, vy1, vy2, wx1, wx2, wy1, wy2, ch0
+      real:: seg, gap, tw, th, total, x, y, xl, xr
+
+      if (n .le. 0) return
+
+      call pgqvp(0, vx1, vx2, vy1, vy2)
+      call pgqwin(wx1, wx2, wy1, wy2)
+      call pgqci(ic0)
+      call pgqls(ls0)
+      call pgqch(ch0)
+
+      seg = 0.04
+      gap = 0.02
+      call pgsch(0.7)
+      call pgsvp(0.0, 1.0, 0.0, 1.0)
+      call pgswin(0.0, 1.0, 0.0, 1.0)
+
+      total = 0.0
+      nact = 0
+      do i = 1, n
+         if (len_trim(lab(i)) .gt. 0) then
+            call pglen(0, lab(i)(1:len_trim(lab(i))), tw, th)
+            total = total + seg + 0.3*gap + tw
+            nact = nact + 1
+         end if
+      end do
+      if (nact .eq. 0) go to 900
+      total = total + gap * (nact - 1)
+
+      y = vy2 + 0.022
+      xl = vx1
+      x = 0.5 * (vx1 + vx2) - 0.5 * total
+      if (x .lt. 0.01) x = 0.01
+
+      do i = 1, n
+         if (len_trim(lab(i)) .gt. 0) then
+            call pgsci(ici(i))
+            call pgsls(ils(i))
+            call pgmove(x, y)
+            call pgdraw(x + seg, y)
+            call pgsls(1)
+            call pgsci(1)
+            call pglen(0, lab(i)(1:len_trim(lab(i))), tw, th)
+            call pgtext(x + seg + 0.3*gap, y - 0.008,
+     &                  lab(i)(1:len_trim(lab(i))))
+            x = x + seg + 0.3*gap + tw + gap
+         end if
+      end do
+
+  900 continue
+      call pgsch(ch0)
+      call pgsvp(vx1, vx2, vy1, vy2)
+      call pgswin(wx1, wx2, wy1, wy2)
+      call pgsci(ic0)
+      call pgsls(ls0)
+
+      return
+      end
+
+c
+c*********************************************************************
+c
+c Legend for the seven-curve species plots (ezplot7, ezplot70).  Only
+c curves that are not identically zero are listed.  ic(1:7) are the
+c colour indices of electrons and ion species 1..6.
+c
+      subroutine pglegend_sp(ic, ymn, ymx)
+
+      implicit none
+
+      integer:: ic(7), ils(7), i
+      real:: ymn(7), ymx(7)
+      character(12):: lab(7), nm(7)
+
+      data nm / 'electrons', 'majority', 'minority', 'species 3',
+     &          'species 4', 'species 5', 'species 6' /
+
+      do i = 1, 7
+         ils(i) = 1
+         lab(i) = ' '
+         if (ymn(i) .ne. 0.0 .or. ymx(i) .ne. 0.0) lab(i) = nm(i)
+      end do
+
+      call pglegend_g(7, lab, ic, ils)
+
+      return
+      end

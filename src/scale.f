@@ -340,7 +340,7 @@ c     &   npoints, nmax, ymax, ymin, xmin, xmax, nred)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX   ('BCNST', 0.0, 0,  'BCNST', 0.0, 0)
 
       CALL PGSCI(nblack)
@@ -414,7 +414,7 @@ c     &   npoints, nmax, ymax, ymin, xmin, xmax, nred)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -491,7 +491,7 @@ c     &   npoints, nmax, ymax, ymin, xmin, xmax, nred)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
@@ -570,7 +570,7 @@ c     &   npoints, nmax, ymax, ymin, xmin, xmax, nred)
 
       CALL PGPAGE
       CALL PGSVP (0.15,0.85,0.15,0.85)
-      CALL PGSWIN (rhomin, rhomax, ymin, ymax)
+      CALL PGSWIN_g(rhomin, rhomax, ymin, ymax)
       CALL PGBOX  ('BCNST', 0.0, 0, 'BCNST', 0.0, 0)
 
 
