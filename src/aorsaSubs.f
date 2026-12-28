@@ -771,8 +771,10 @@ c
          dx = (xmax - xmin) / (nx - 1)
          dy = (ymax - ymin) / (ny - 1)
 
-         n = int((x - xmin) / dx) + 1
-         m = int((y - ymin) / dy) + 1
+c        clamp so that n+1 and m+1 stay inside the table when x or y
+c        falls exactly on the upper edge
+         n = min(int((x - xmin) / dx) + 1, nx - 1)
+         m = min(int((y - ymin) / dy) + 1, ny - 1)
                
          zeta = (x - (xmin + (n - 1) * dx)) / dx
          eta  = (y - (ymin + (m - 1) * dy)) / dy

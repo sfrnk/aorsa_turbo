@@ -59,6 +59,11 @@
      &     zetai_absmin, dKdL_max, dKdL_min, dKdL_step, modEln, modEln2,
      &     cosarg, sinarg
 
+*     computed Z table: target grid spacings and cap on dKdL points
+      real, parameter :: dzeta_tab = 0.01, ddKdL_tab = 0.002
+      integer, parameter :: mtable_max = 101
+      real :: zt_span, zt_lo, zt_hi, dk_span, dk_lo, dk_hi
+      integer :: iztab
       real :: zetai_max_table, zetai_min_table,
      &    dKdL_max_table, dKdL_min_table, psiorb, sin_antang, cos_antang
       real :: antang_rad,xn00,xn10,xn20,xn30, xn40, xn50, xn60, xn_slo0
@@ -5049,162 +5054,6 @@ c        call flush
       end if
   386 format('time to call eqdsk_setup = ',f9.3, " min")
 
-*     -----------------------------------------------------------------
-*     Read 2D lookup table for Lee Berrys new Z function (xnuomge = 0)
-*     -----------------------------------------------------------------
-      open(unit=195,file='Ztable',status='unknown',form='formatted')
-      read (195, 3409)  nmax, mmax
-      read (195, 3410) (zetai_table(n),n = 1,nmax)
-      read (195, 3410) (dKdL_table(m), m = 1,mmax)
-      read (195, 3410) ((z0_table1(n,m), n = 1,nmax), m = 1,mmax)
-      read (195, 3410) ((z1_table1(n,m), n = 1,nmax), m = 1,mmax)
-      read (195, 3410) ((z2_table1(n,m), n = 1,nmax), m = 1,mmax)
-      close (195)
-
-
- 3409 format (2i10)
- 3410 format(1p,8e22.14)
-
-      zetai_max_table = zetai_table(nmax)
-      zetai_min_table = zetai_table(1)
-
-      dKdL_max_table = dKdL_table(mmax)
-      dKdL_min_table = dKdL_table(1)
-
-      if (myid==0) then
-         write(15, *) "dKdL_min_table = ", dKdL_min_table
-         write(15, *) "dKdL_max_table = ", dKdL_max_table
-
-         write(6,  *) "dKdL_min_table = ", dKdL_min_table
-         write(6,  *) "dKdL_max_table = ", dKdL_max_table
-
-         write(15, *) "zetai_min_table = ", zetai_min_table
-         write(15, *) "zetai_max_table = ", zetai_max_table
-
-         write(6, *) "zetai_min_table = ", zetai_min_table
-         write(6, *) "zetai_max_table = ", zetai_max_table
-      end if
-
-
-      if (read_solution .eqv. .true.) then
-         t1 = second1(dummy)
-!        ---------------------------------------------
-!        read solution in Fourier space to all processors
-!        ---------------------------------------------
-         read(54, 309) nkx1, nkx2, nky1, nky2
-         read(54, 8310)((ealphak(n, m), n = nkx1, nkx2), m = nky1,nky2)
-         read(54, 8310)((ebetak(n, m), n = nkx1, nkx2), m = nky1, nky2)
-         read(54, 8310)((ebk(n, m), n = nkx1, nkx2), m = nky1, nky2)
-         read(54, 8310)(xkxsav(n), n = nkx1, nkx2)
-         read(54, 8310)(xkysav(m), m = nky1, nky2)
-
-         time = second1(dummy) - t1
-         tmin = time / 60.
-         if(myid==0)then
-            write(6, 6386)tmin
-            write(15, 6386) tmin
-c           call flush
-         end if
- 6386    format('time to read solution = ',f9.3, " min")
-
-         go to 6000
-      end if
-
-
-
-
-
-      t1=second1(dummy)
-
-*     ------------------------------------------
-*     define scalapack array descriptor for amat
-*     ------------------------------------------
-      mb = 3*64  !33 is a magic number, so is 3 for the number of E components
-      nb = mb    !try 64=8*8 assuming 8 is minimum modesx
-
-      nrow = 3 * nnodex * nnodey
-      ncol = nrow
-      norder = nrow
-
-      nrow_local = max(1,numroc( nrow,mb,myrow,0,nprow ))
-      ncol_local = max(1,numroc( ncol,nb,mycol,0,npcol ))
-      lld = max(1,nrow_local)
-
-      p_amat_dim = nrow_local * ncol_local + 1
-      p_amat_size = p_amat_dim * (16. / 1000000.)
-
-      if (isolve .ne. 0) then
-
-
-        if (myid.eq.0) then
-           write (6, 6839) p_amat_dim, p_amat_size
-           write (15,6839) p_amat_dim, p_amat_size
-        end if
- 6839   format('p_amat_dim = ', i10, ' words,   ',
-     &       'p_amat_size = ', i5, ' MBytes')
-
-*     ----------------------------------------
-*     allocate storage for scalapack matrices
-*     ----------------------------------------
-
-      allocate(p_amat(p_amat_dim))
-      p_amat(:) = cmplx(0.0,0.0)
-
-      if(write_for_azzam)then
-        allocate(p_amat_copy(p_amat_dim))
-        p_amat_copy(:) = cmplx(0.0,0.0)
-      end if
-
-      p_brhs_dim = nrow
-      p_ipiv_dim = nrow
-      allocate( p_brhs(p_brhs_dim), p_ipiv(p_ipiv_dim) )
-      if(write_for_azzam)then
-        allocate( p_brhs_copy(p_brhs_dim) )
-      end if
-      p_brhs(:) = cmplx(0.0,0.0)
-      p_ipiv(:) = 0
-
-      call descinit( desc_amat, nrow,ncol, mb,nb, 0,0, icontxt,
-     &         lld, info )
-      
-      if (myid==0) then
-        write(6,*) '** descinit for amat returns info = ', info
-        write(6,*) 'lld = ', lld
-        write(15,*) '** descinit for amat returns info = ', info
-        write(15,*) 'lld = ', lld
-        write(6,*) 'nrow,mb: ',nrow,mb
-        !        stop '** error ** '
-      end if
-
-      
-      call pzgecon('1', nrow, p_amat, 1, 1, desc_amat, anorm, rcond,
-     &          sworkn, -1, srwork, -1, info)
-
-      lwork = int(sworkn(1))
-      lrwork = int(srwork(1)) !jcw temp
-
-      allocate (workn(lwork))
-      allocate (rwork(lrwork))
-
-      do irnc=1,nrow_local*ncol_local
-        p_amat(irnc) = cmplx(0., 0.)
-      enddo
-
-      if (lld .gt. p_brhs_dim) then
-        write(6,*) 'increase p_brhs_dim to ', lld+1
-        write(15,*) 'increase p_brhs_dim to ', lld+1
-        stop '** error ** '
-      endif
-
-
-      call descinit( desc_brhs, nrow, 1, mb,nb, 0,0, icontxt,
-     &         lld, info )
-      if (info.ne.0) then
-        write(6,*) '** descinit for brhs returns info ', info
-        write(15,*) '** descinit for brhs returns info ', info
-        stop '** error ** '
-      endif
-
 *     --------------------------------------------------
 *     Calculate minimum and maximum of zetai and dKdL
 *     --------------------------------------------------
@@ -5345,7 +5194,6 @@ c           call flush
 
          end do
       end do
-!create z table here using znew_integral1 fn
       if (myid==0) then
 
          write(15, *) "xjx_max = ", xjx_max
@@ -5375,6 +5223,245 @@ c           call flush
          write(6, *) "zetai_max = ", zetai_max
 
       end if
+
+*     ------------------------------------------------------------------
+*     Z2 table for electrons: z0, z1, z2 as functions of zetai and dKdL
+*     (used when z2_electron .ne. 0)
+*       read_ztable = .true. : read the 2D table from file 'Ztable'
+*       read_ztable = .false.: calculate the table with znew_integral1
+*         over the range of zetai and dKdL found in the scan above, with
+*         a 30% buffer on each end of the zetai range (default)
+*     ------------------------------------------------------------------
+      nmax = 0
+      mmax = 0
+
+      if (read_ztable .eqv. .true.) then
+
+         open(unit=195,file='Ztable',status='unknown',form='formatted')
+         read (195, 3409)  nmax, mmax
+         read (195, 3410) (zetai_table(n),n = 1,nmax)
+         read (195, 3410) (dKdL_table(m), m = 1,mmax)
+         read (195, 3410) ((z0_table1(n,m), n = 1,nmax), m = 1,mmax)
+         read (195, 3410) ((z1_table1(n,m), n = 1,nmax), m = 1,mmax)
+         read (195, 3410) ((z2_table1(n,m), n = 1,nmax), m = 1,mmax)
+         close (195)
+
+      else if (z2_electron .ne. 0) then
+
+         t1 = second1(dummy)
+
+*        ---------------------------------------------------------------
+*        ranges; keep a minimum width so that the grid spacing is never
+*        zero (zetai and dKdL start at 0 and are only ever extended)
+*        ---------------------------------------------------------------
+         zt_span = max(zetai_max - zetai_min, 1.0e-02)
+         zt_lo = zetai_min - 0.3 * zt_span
+         zt_hi = zetai_max + 0.3 * zt_span
+
+         dk_span = max(dKdL_max - dKdL_min, 1.0e-06)
+         dk_lo = dKdL_min
+         dk_hi = dKdL_min + dk_span
+
+         nmax = min(ntable,
+     &         max(21, nint((zt_hi - zt_lo) / dzeta_tab) + 1))
+         mmax = min(mtable_max,
+     &         max(5, nint(dk_span / ddKdL_tab) + 1))
+
+         do n = 1, nmax
+            zetai_table(n) = zt_lo
+     &                     + (n - 1) * (zt_hi - zt_lo) / (nmax - 1)
+         end do
+         zetai_table(nmax) = zt_hi
+
+         do m = 1, mmax
+            dKdL_table(m) = dk_lo
+     &                     + (m - 1) * (dk_hi - dk_lo) / (mmax - 1)
+         end do
+         dKdL_table(mmax) = dk_hi
+
+*        ---------------------------------------------------------------
+*        table points are shared among processors, then summed so that
+*        every processor has the whole table
+*        ---------------------------------------------------------------
+         z0_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
+         z1_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
+         z2_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
+
+         do iztab = myid, nmax * mmax - 1, nproc
+            n = mod(iztab, nmax) + 1
+            m = iztab / nmax + 1
+            call znew_integral1(zetai_table(n), dKdL_table(m),
+     &           z0_table1(n,m), z1_table1(n,m), z2_table1(n,m))
+         end do
+
+         call zgsum2d(icontxt, 'All', ' ', nmax, mmax, z0_table1,
+     &      ntable, -1, -1)
+         call zgsum2d(icontxt, 'All', ' ', nmax, mmax, z1_table1,
+     &      ntable, -1, -1)
+         call zgsum2d(icontxt, 'All', ' ', nmax, mmax, z2_table1,
+     &      ntable, -1, -1)
+
+         time = second1(dummy) - t1
+         tmin = time / 60.
+         if (myid==0) then
+            write(6 , 387) nmax, mmax, tmin
+            write(15, 387) nmax, mmax, tmin
+         end if
+  387    format('time to calculate Z table (',i5,' x',i5,') = ',f9.3,
+     &          ' min')
+
+      end if
+
+ 3409 format (2i10)
+ 3410 format(1p,8e22.14)
+
+      if (nmax .gt. 0 .and. mmax .gt. 0) then
+
+         zetai_max_table = zetai_table(nmax)
+         zetai_min_table = zetai_table(1)
+
+         dKdL_max_table = dKdL_table(mmax)
+         dKdL_min_table = dKdL_table(1)
+
+         if (myid==0) then
+            write(15, *) "read_ztable = ", read_ztable
+            write(6 , *) "read_ztable = ", read_ztable
+
+            write(15, *) "dKdL_min_table = ", dKdL_min_table
+            write(15, *) "dKdL_max_table = ", dKdL_max_table
+
+            write(6,  *) "dKdL_min_table = ", dKdL_min_table
+            write(6,  *) "dKdL_max_table = ", dKdL_max_table
+
+            write(15, *) "zetai_min_table = ", zetai_min_table
+            write(15, *) "zetai_max_table = ", zetai_max_table
+
+            write(6, *) "zetai_min_table = ", zetai_min_table
+            write(6, *) "zetai_max_table = ", zetai_max_table
+         end if
+
+      end if
+
+
+      if (read_solution .eqv. .true.) then
+         t1 = second1(dummy)
+!        ---------------------------------------------
+!        read solution in Fourier space to all processors
+!        ---------------------------------------------
+         read(54, 309) nkx1, nkx2, nky1, nky2
+         read(54, 8310)((ealphak(n, m), n = nkx1, nkx2), m = nky1,nky2)
+         read(54, 8310)((ebetak(n, m), n = nkx1, nkx2), m = nky1, nky2)
+         read(54, 8310)((ebk(n, m), n = nkx1, nkx2), m = nky1, nky2)
+         read(54, 8310)(xkxsav(n), n = nkx1, nkx2)
+         read(54, 8310)(xkysav(m), m = nky1, nky2)
+
+         time = second1(dummy) - t1
+         tmin = time / 60.
+         if(myid==0)then
+            write(6, 6386)tmin
+            write(15, 6386) tmin
+c           call flush
+         end if
+ 6386    format('time to read solution = ',f9.3, " min")
+
+         go to 6000
+      end if
+
+
+
+
+
+      t1=second1(dummy)
+
+*     ------------------------------------------
+*     define scalapack array descriptor for amat
+*     ------------------------------------------
+      mb = 3*64  !33 is a magic number, so is 3 for the number of E components
+      nb = mb    !try 64=8*8 assuming 8 is minimum modesx
+
+      nrow = 3 * nnodex * nnodey
+      ncol = nrow
+      norder = nrow
+
+      nrow_local = max(1,numroc( nrow,mb,myrow,0,nprow ))
+      ncol_local = max(1,numroc( ncol,nb,mycol,0,npcol ))
+      lld = max(1,nrow_local)
+
+      p_amat_dim = nrow_local * ncol_local + 1
+      p_amat_size = p_amat_dim * (16. / 1000000.)
+
+      if (isolve .ne. 0) then
+
+
+        if (myid.eq.0) then
+           write (6, 6839) p_amat_dim, p_amat_size
+           write (15,6839) p_amat_dim, p_amat_size
+        end if
+ 6839   format('p_amat_dim = ', i10, ' words,   ',
+     &       'p_amat_size = ', i5, ' MBytes')
+
+*     ----------------------------------------
+*     allocate storage for scalapack matrices
+*     ----------------------------------------
+
+      allocate(p_amat(p_amat_dim))
+      p_amat(:) = cmplx(0.0,0.0)
+
+      if(write_for_azzam)then
+        allocate(p_amat_copy(p_amat_dim))
+        p_amat_copy(:) = cmplx(0.0,0.0)
+      end if
+
+      p_brhs_dim = nrow
+      p_ipiv_dim = nrow
+      allocate( p_brhs(p_brhs_dim), p_ipiv(p_ipiv_dim) )
+      if(write_for_azzam)then
+        allocate( p_brhs_copy(p_brhs_dim) )
+      end if
+      p_brhs(:) = cmplx(0.0,0.0)
+      p_ipiv(:) = 0
+
+      call descinit( desc_amat, nrow,ncol, mb,nb, 0,0, icontxt,
+     &         lld, info )
+      
+      if (myid==0) then
+        write(6,*) '** descinit for amat returns info = ', info
+        write(6,*) 'lld = ', lld
+        write(15,*) '** descinit for amat returns info = ', info
+        write(15,*) 'lld = ', lld
+        write(6,*) 'nrow,mb: ',nrow,mb
+        !        stop '** error ** '
+      end if
+
+      
+      call pzgecon('1', nrow, p_amat, 1, 1, desc_amat, anorm, rcond,
+     &          sworkn, -1, srwork, -1, info)
+
+      lwork = int(sworkn(1))
+      lrwork = int(srwork(1)) !jcw temp
+
+      allocate (workn(lwork))
+      allocate (rwork(lrwork))
+
+      do irnc=1,nrow_local*ncol_local
+        p_amat(irnc) = cmplx(0., 0.)
+      enddo
+
+      if (lld .gt. p_brhs_dim) then
+        write(6,*) 'increase p_brhs_dim to ', lld+1
+        write(15,*) 'increase p_brhs_dim to ', lld+1
+        stop '** error ** '
+      endif
+
+
+      call descinit( desc_brhs, nrow, 1, mb,nb, 0,0, icontxt,
+     &         lld, info )
+      if (info.ne.0) then
+        write(6,*) '** descinit for brhs returns info ', info
+        write(15,*) '** descinit for brhs returns info ', info
+        stop '** error ** '
+      endif
+
 
       psiorb = psilim * 10.0
 

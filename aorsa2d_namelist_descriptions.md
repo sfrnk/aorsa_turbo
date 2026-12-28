@@ -480,6 +480,12 @@ Take from src/aorsa2din_mod.f90
 
                                           !-----if (read_solution .eq. .false.) solve for field with scalapack (default)					  					   
 
+     logical :: read_ztable = .false.     !-----Z2 table for electrons (used when z2_electron .ne. 0):
+                                          !-----if (read_ztable .eq. .true.)  read the 2D table from file 'Ztable'
+                                          !-----if (read_ztable .eq. .false.) build the table with znew_integral1 over the
+                                          !-----   range of zetai and dKdL found in the run, with a 30% buffer on the
+                                          !-----   zetai range (default)
+
 				          
 
 

@@ -249,6 +249,10 @@
                                         !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)
       logical :: read_solution = .false.!-----if (read_solution .eq. .true.) skip scalapack solution and read fields from out_fields
                                         !-----if (read_solution .eq. .false.) solve for field with scalapack (default)
+      logical :: read_ztable = .false.  !-----Z2 table for electrons (used when z2_electron .ne. 0):
+                                        !-----if (read_ztable .eq. .true.)  read the 2D table from file 'Ztable'
+                                        !-----if (read_ztable .eq. .false.) build the table with znew_integral1 over the
+                                        !-----   range of zetai and dKdL in this run (30% buffer in zetai) (default)
                                           
 
       logical :: plot_only = .false.    !-----if (plot_only .eq. .true.) skip aorsa and just do plots                                 
@@ -429,7 +433,7 @@
      &    eqdsk, iql, i_antenna, antlc, n_prof_flux, netcdf_file1,  &
      &    netcdf_file2, upshift, xkperp_cutoff, damping, i_write,  &
      &    nstrap, xlt, wd, nphi_number, nphi_array, phase_array,  &
-     &    enorm_factor, nphi_sum_only, odd_order, read_solution, &
+     &    enorm_factor, nphi_sum_only, odd_order, read_solution, read_ztable, &
      &    eqdsk_special, nsmooth, plot_only, ydisp, xkydisp, dfquotient, &
      &    anti_alias, scrape, nmin, rmin_zoom, rmax_zoom, root, rhomax, &
      &    xkx_ono, xky_ono, curved_ant, yplot, z2_electron, use_new_wdot,  &
