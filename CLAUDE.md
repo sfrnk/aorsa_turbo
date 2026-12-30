@@ -17,7 +17,6 @@ make clean      # exits with an error if nothing has been built yet
   hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
   compiler family are in `compileropts.{gnu,intel,aocc}`.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
-- `obj/`, `mod/` and `xaorsa2d` are not git-ignored; do not commit them.
 - `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
 - `make cleanrepo` is broken; use the `cleanrun.sh` in a case directory.
 

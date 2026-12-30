@@ -1,0 +1,13 @@
+# build products
+/obj/
+/mod/
+/xaorsa2d
+
+# ctest logs
+/Testing/
+
+# python
+__pycache__/
+
+# macOS
+.DS_Store
