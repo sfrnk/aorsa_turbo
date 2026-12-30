@@ -1,3 +1,51 @@
-To update / construct the CTest stuff run 
+# Regression tests
 
-./pyctest-runner.sh
+Each case directory has the inputs for one run and `gold-*` files with the expected output. `run_case.sh` runs
+`xaorsa2d` in a scratch directory `<case>/run/` and compares the output with `compare.py`.
+
+```
+./runtests.sh                  # all cases, from the repository root
+ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
+ctest -R Helicon               # one case: Helicon, Whistler or JET
+test/DIIID-helicon/test.sh     # one case directly
+```
+
+| case           | ranks | modes | time       |
+| -------------- | ----- | ----- | ---------- |
+| DIIID-helicon  | 1     | 16x16 | seconds    |
+| DIIID-whistler | 1     | 16x16 | seconds    |
+| 529-JET        | 4     | 64x64 | 5 minutes  |
+
+## Tolerances
+
+`out38` is compared quantity by quantity using `out38.layout`, which lists the arrays in the order the code writes
+them. A value passes if it is within one unit of the last printed digit, or within 1e-5 of the largest value in its
+array. A few quantities that are sensitive to rounding have a looser `tol=`; the layout file says why. Files without
+a layout (`out138`, `rho`) are compared number by number with a relative tolerance of 1e-6.
+
+This is loose enough for the gold files to hold across compilers and machines (fused multiply-add alone changes the
+last digits), so a failure means the results changed. If you add, remove or move a write to unit 38, update
+`out38.layout` and the gold files.
+
+## Checking that a change does not alter results
+
+On one machine with one compiler the output is repeatable to the last digit, so a refactoring can be checked more
+strictly than the gold files allow. Keep a build from before the change and compare the two runs:
+
+```
+XAORSA=/path/to/old/xaorsa2d RUNDIR=run_old test/DIIID-whistler/test.sh
+test/DIIID-whistler/test.sh
+cmp test/DIIID-whistler/run_old/out38 test/DIIID-whistler/run/out38
+```
+
+## Updating the gold files
+
+Only for an intended change in results: copy the file from `<case>/run/` over `<case>/gold-<file>` and explain the
+change in the commit message.
+
+## Not covered
+
+Large parts of the code are not exercised by these cases, including mirror geometry, CQL3D distributions, `wdot` and
+quasilinear power, and sums over several toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
+
+`pyctest-runner.py` runs the same cases through pyctest.

@@ -1,0 +1,122 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+AORSA2D solves for the RF wave electric field in a 2D magnetized plasma cross-section (tokamak or mirror) with an
+all-orders hot-plasma conductivity, then computes power absorption, driven current and quasilinear diffusion
+coefficients. It is MPI Fortran and uses ScaLAPACK, netCDF and PGPLOT (or giza).
+
+## Build
+
+```
+make -j8        # produces ./xaorsa2d, objects in obj/, modules in mod/
+make clean      # exits with an error if nothing has been built yet
+```
+
+- The makefile picks a `makeopts.<system>` file from `lsb_release`, `uname`, `LMOD_SYSHOST`/`PE_ENV` or the
+  hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
+  compiler family are in `compileropts.{gnu,intel,aocc}`.
+- On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
+- `obj/`, `mod/` and `xaorsa2d` are not git-ignored; do not commit them.
+- `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
+- `make cleanrepo` is broken; use the `cleanrun.sh` in a case directory.
+
+## Test
+
+Build first. Each case runs in a scratch `test/<case>/run/` (recreated every time, git-ignored) and its output is
+compared to the `gold-*` files. test/README.md has the details.
+
+```
+ctest -j6 --output-on-failure       # all three cases in parallel (Helicon, Whistler, JET)
+./runtests.sh                       # the same, one after the other
+test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
+test/529-JET/test.sh                # 4 ranks, about 5 minutes, 3 GB of memory
+```
+
+- `XAORSA=/path/to/exe` tests another binary; `RUNDIR=run_name` uses another scratch directory; `MPIRUN` sets the
+  launcher. On failure, see `test/<case>/run/logfile`.
+- `out38` is compared quantity by quantity using `test/out38.layout`, so a failure names the arrays that changed. The
+  layout must match the order of the writes to unit 38.
+- For a change that should not alter results, also run the old binary (`XAORSA`, `RUNDIR`) and `cmp` the two `out38`
+  files: on one machine they should be identical, which is stricter than the gold comparison.
+- Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
+  Plot-only changes must leave `out38` and `out138` unchanged.
+- CI: Ubuntu runs `ctest`, macOS runs `runtests.sh`.
+
+### Test coverage gaps (to be filled)
+
+Passing tests say nothing about the code below. 111 of the 256 quantities in `out38` are zero in every gold file. Add a
+case before overhauling any of these, and remove the entry here once it is covered.
+
+- [ ] `wdot` and quasilinear power (`ql_myra.f`, `qlsum.f90`, `wdot_test.f90`, `wdot_sum.f90`): every case sets
+      `nzeta_wdote = nzeta_wdoti = 0`. Can be a variant of DIIID-whistler.
+- [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): every case has `nphi_number = 1`. Can be a
+      variant of DIIID-whistler.
+- [ ] Mirror geometry (`eqtype = 'mirror'`): needs a mirror eqdsk and input file.
+- [ ] Non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`, `CQL3D_SETUP/`, `mets2aorsa*.f90`, `dql_write.f`): needs a
+      CQL3D netCDF file.
+- [ ] Plasma flows and driven current (`vyavg`, `fz0*`, `gpsi`, `kpsi`, `uzeta`, `utheta`, `xjprl*`, `xjhat`): zero in
+      every case.
+- [ ] Options never varied: `z2_electron` (always 1), `read_ztable`, `isigma = 0`,
+      `nzfun` other than 1, `odd_order`, `eqdsk_special`, slowing-down ions (`eta_slo`), `plot_only`, `read_solution`.
+- [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
+      input is what was intended.
+
+New gold files record what the code does now, not that it is right; check the physics before adding one.
+
+## Run
+
+Run `mpirun -n N /path/to/xaorsa2d` in a directory containing `aorsa2d.in` and the eqdsk file it names. PGPLOT needs
+`grfont.dat`, in the run directory or through `PGPLOT_FONT`. `Ztable` is read only with `read_ztable = .true.`,
+`ZTABLE.TXT` only with `nzfun = 3`. N must equal `nprow*npcol` from the namelist. README.md recommends
+`ulimit -s unlimited`, and lists the output files and the pages of the plot files.
+
+## Architecture
+
+`src/aorsa2dMain.F` (about 12k lines) is one main program that does nearly everything in sequence:
+
+1. Read the namelist, set up the BLACS grid, loop over toroidal modes (`nsum_loop` over `nphi_array`).
+2. Equilibrium: `eqdsk_setup` (`eqdsk_setup.f`; `eqdsk_setup2` if `eqdsk_special /= 0`), then profiles,
+   flux averages and derivatives of the rotation matrix `uxx..uzz` (lab frame to local B frame).
+3. Optional non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`): `CQL3D_SETUP/` converts CQL3D netCDF to the
+   text file `cql3d.out`, which all ranks read back.
+4. Electron Z-function table (`znew_integral1` in `zfunction.f`, or read from `Ztable`).
+5. Matrix fill: dense complex system of order `3*nmodesx*nmodesy`. Rows are grid points (i,j), columns are Fourier
+   modes (n,m), in 3x3 blocks; a rank computes only the blocks it owns (`infog2l`). The conductivity comes from
+   `sigma.f`: `sigmad_cql3d_e` (electrons), `sigmad_cql3d_1` and `_2` (ions 1 and 2), `sigmad_cql3d` (ions 3-6),
+   `sigmah_slow` (slowing-down ions), `sigmac_stix` (cold plasma, `isigma = 0`).
+6. Solve with `pzgetrf`/`pzgetrs`, then inverse transform to real space (`fourier.f`).
+7. Post-processing: plasma current (`current.f`), quasilinear coefficients and power (`ql_myra.f`, `qlsum.f90`),
+   `wdot` (`wdot_test.f90`, `wdot_sum.f90`), CQL3D coefficient files (`dql_write.f`).
+8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.
+
+`plot_only` jumps to step 8 using existing output files; `nphi_sum_only` does only the mode sum.
+
+Species are separate variables, not arrays: electrons `e`, ions `1`-`6`, slowing-down `_slo`. A per-species change
+usually has to be repeated for each one.
+
+## Things that break easily
+
+- **Plot data goes through text files.** `aorsa2dMain.F` writes `out38` and `fieldws.f` reads it back;
+  `eqdsk_setup.f` writes `out138` and `eqdsk_plot.f90` reads it; the mode sum uses `fpm`, `fpm2`, `bharvey_3d` and
+  `out36`. Reads are positional, so change the write and the read together, in the same order. For `out38`, update
+  `test/out38.layout` as well.
+- **Default `real` differs by file.** Most files are compiled with 8-byte default reals. `plot.f`, `fieldws.f`,
+  `scale.f`, `eqdsk_plot.f90` and `dql_write.f` use the `COMPILE_r4` rule (4-byte, for PGPLOT). Convert arguments
+  when calling them (`REAL(x, real32)`), and do not use `real` variables from `aorsa2din_mod` in them.
+- **Locals are SAVEd in files built with the default `COMPILE90` rule** (`-fno-automatic`), so an uninitialized local
+  keeps its value from the last call. The 4-byte files above, `orbit.f`, `rf2x_setup2.f`, `profile_setup.f` and
+  `CQL3D_SETUP/` have their own rules without it.
+- **Few interfaces are checked.** Most routines are external with long positional argument lists. Check every call
+  site when changing a signature.
+- **Module dependencies are listed by hand** in the makefile. A new file needs an `OBJ_FILES` entry; a new `use`
+  needs a dependency line, or `make -j` fails.
+- **Grid limits are compile-time**: `nmodesmax`/`mmodesmax` in `size_mod.f90`. Do a clean rebuild after changing them.
+- **New namelist inputs** need a default and comment in `aorsa2din_mod.f90`, an entry in its `namelist` statement,
+  and an entry in `aorsa2d_namelist_descriptions.md`.
+- `eqtype = 'mirror'` has special branches throughout (R=0 on the grid, no toroidal field). Search for `eqtype` when
+  changing geometry, flux averages or plots.
+- In plots, use the `pgswin_g`, `pgwnad_g`, `pgenv_g` wrappers in `fieldws.f`, not the raw PGPLOT calls; giza
+  rejects zero-width windows.
+- `src/unused_field_line_trace.f`, `src/dfftpack/` and `src/CQL3D_SETUP/SAVE/` are not built.
+- `.f` and `.F` files are fixed form with the 72-column limit; all files go through the preprocessor.

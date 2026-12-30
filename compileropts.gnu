@@ -1,14 +1,16 @@
 # gfortran options
 
 
-GF_VER=$(shell eval gfortran  -dumpversion)
+GF_VER := $(shell gfortran -dumpversion)
+GF_MAJOR := $(firstword $(subst ., ,$(GF_VER)))
+$(info gfortran $(GF_VER))
 
-ifeq ($(GF_VER),6.2.0)
-C13_ARGS=
-$(info $(GF_VER) "found" )
+# gfortran 10 made argument type mismatches (fftpack5.1d.f90, fourier.f) an
+# error; older versions do not know the flag that turns this off
+ifeq ($(shell test "$(GF_MAJOR)" -ge 10 && echo yes),yes)
+C13_ARGS = -fallow-argument-mismatch
 else
-$(info $(GF_VER) "newer gcc" )
-C13_ARGS= -fallow-argument-mismatch
+C13_ARGS =
 endif
 
 COMMON_OPTION  = -cpp -fno-automatic -fdefault-real-8 -fdefault-double-8 --param=max-vartrack-size=1600000
@@ -20,7 +22,7 @@ COMMON_OPTION4 = -fdefault-real-8 -fdefault-double-8
 #-fno-align-commons -Wno-unused -Wno-unused-dummy-argument
 # -std=legacy -fdefault-real-8 -fdefault-double-8 
 MOD_DIR_FLAG = -J $(MOD_DIR)
-F90FLAGS += 
+F90FLAGS += $(C13_ARGS)
 
 ORBIT_F_WARNING_FLAGS += -ffpe-trap=invalid 
 

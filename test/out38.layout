@@ -1,0 +1,282 @@
+# Layout of out38: one line per quantity, in the order the code writes them
+# (src/aorsa2dMain.F, and run_rf2x in src/rf2x_setup2.f for the rf2x: lines).
+# Used by compare.py to name what differs and to scale the tolerance.
+# When a write to unit 38 is added, removed or moved, change this file too.
+#
+#   int NAME ...          integers read from the file; later sizes can use them
+#   NAME SIZE [tol=T]     SIZE is a product of numbers and names (2* = complex).
+#                         tol=T accepts errors up to T * max|array| instead of
+#                         the default tolerance.
+#
+# The tol=2e-2 entries come from run_rf2x, which sorts a fine 500x500 grid into
+# radial bins. Some fine points lie exactly on coarse cell edges, so rounding
+# decides which bin they fall in and the profiles change by up to 1 percent
+# between compilers. The same profiles from fluxavg in aorsa2dMain.F (no rf2x:
+# prefix) do not have this problem and are held to the default tolerance.
+# eb and xjpze follow the parallel electric field, which is small and comes out
+# of a cancellation, so they carry more rounding error than the other fields.
+int nmax mmax
+zetai_table nmax
+dKdL_table mmax
+z0_table1 2*nmax*mmax
+z1_table1 2*nmax*mmax
+z2_table1 2*nmax*mmax
+int nnodex nnodey jmid idiag jdiag
+psilim 1
+prfin 1
+omgrf 1
+x nnodex
+y nnodey
+capr nnodex
+xkphi nnodex
+rho nnodex*nnodey
+theta nnodex*nnodey
+xnea nnodex*nnodey
+xkte nnodex*nnodey
+xkti nnodex*nnodey
+xkperp_cold 2*nnodex*nnodey
+xkperp_cold2 2*nnodex*nnodey
+acold 2*nnodex*nnodey
+bcold 2*nnodex*nnodey
+ccold 2*nnodex*nnodey
+reomg1a nnodex*nnodey
+reomg2a nnodex*nnodey
+reomg3a nnodex*nnodey
+reomglha nnodex*nnodey
+xjx nnodex*nnodey
+xjy nnodex*nnodey
+xjz nnodex*nnodey
+ex 2*nnodex*nnodey
+ey 2*nnodex*nnodey
+ez 2*nnodex*nnodey
+xjpxe 2*nnodex*nnodey
+xjpye 2*nnodex*nnodey
+xjpze 2*nnodex*nnodey tol=1e-4
+int nkx1 nkx2
+int nky1 nky2
+xkxsav nnodex
+xkysav nnodey
+ealphakmod nnodex*nnodey
+ebetakmod nnodex*nnodey
+ebkmod nnodex*nnodey
+redotje nnodex*nnodey
+redotj1 nnodex*nnodey
+redotj2 nnodex*nnodey
+redotj3 nnodex*nnodey
+redotjt nnodex*nnodey
+bmod nnodex*nnodey
+qsafety nnodex*nnodey
+ealpha 2*nnodex*nnodey
+ebeta 2*nnodex*nnodey
+eb 2*nnodex*nnodey tol=1e-4
+btau nnodex*nnodey
+bzeta nnodex*nnodey
+spx nnodex*nnodey
+spy nnodex*nnodey
+spz nnodex*nnodey
+ealphak 2*nnodex*nnodey
+ebetak 2*nnodex*nnodey
+ebk 2*nnodex*nnodey
+wdote nnodex*nnodey
+wdoti1 nnodex*nnodey
+wdoti2 nnodex*nnodey
+wdot nnodex*nnodey
+divq nnodex*nnodey
+capd nnodex*nnodex
+xkb nnodex*nnodex
+int nnoderho
+rhon nnoderho
+gradprlb_avg nnoderho
+int mnodetheta
+thetam mnodetheta
+dvol nnoderho
+volume nnoderho
+xnavg nnoderho
+wdoteavg nnoderho
+wdoti1avg nnoderho
+wdoti2avg nnoderho
+vyavg nnoderho
+dvydrho nnoderho
+redotjeavg nnoderho
+redotj1avg nnoderho
+redotj2avg nnoderho
+redotj3avg nnoderho
+redotjtavg nnoderho
+redotjs nnodex*nnodey
+wdoti3 nnodex*nnodey
+wdoti3avg nnoderho
+fz0e nnodex*nnodey
+fz0i1 nnodex*nnodey
+fz0i2 nnodex*nnodey
+fz0i3 nnodex*nnodey
+fz0 nnodex*nnodey
+fz0eavg nnoderho
+fz0i1avg nnoderho
+fz0i2avg nnoderho
+fz0i3avg nnoderho
+fz0avg nnoderho
+xjprlavg nnoderho
+xjprl_int nnoderho
+fz0_int nnoderho
+xjhat nnoderho
+xkhat nnoderho
+gpsi_avg nnoderho
+gpsi nnodex*nnodey
+kpsi_avg nnoderho
+kpsi nnodex*nnodey
+muhat_avg nnoderho
+muhat nnodex*nnodey
+nu_star_avg nnoderho
+nu_star nnodex*nnodey
+ipsi_avg nnoderho
+ipsi nnodex*nnodey
+omgexb nnodex*nnodey
+uzeta nnodex*nnodey
+utheta nnodex*nnodey
+xn1avg nnoderho
+xn2avg nnoderho
+xn3avg nnoderho
+xna_sloavg nnoderho
+xkteavg nnoderho
+xktiavg nnoderho
+xkti2avg nnoderho
+xkti3avg nnoderho
+redotjsavg nnoderho
+bmod_mid nnodex*nnodey
+bmod_midavg nnoderho
+capr_bpol_mid2 nnodex*nnodey
+capr_bpol_mid nnoderho
+redotj4 nnodex*nnodey
+redotj5 nnodex*nnodey
+redotj6 nnodex*nnodey
+redotj4avg nnoderho
+redotj5avg nnoderho
+redotj6avg nnoderho
+wdoti4 nnodex*nnodey
+wdoti5 nnodex*nnodey
+wdoti6 nnodex*nnodey
+wdoti4avg nnoderho
+wdoti5avg nnoderho
+wdoti6avg nnoderho
+fz0i4 nnodex*nnodey
+fz0i5 nnodex*nnodey
+fz0i6 nnodex*nnodey
+fz0i4avg nnoderho
+fz0i5avg nnoderho
+fz0i6avg nnoderho
+xn4avg nnoderho
+xn5avg nnoderho
+xn6avg nnoderho
+xkti4avg nnoderho
+xkti5avg nnoderho
+xkti6avg nnoderho
+wdoteavg_int nnoderho
+wdoti1avg_int nnoderho
+wdoti2avg_int nnoderho
+wdoti3avg_int nnoderho
+wdoti4avg_int nnoderho
+wdoti5avg_int nnoderho
+wdoti6avg_int nnoderho
+wdote_ql_int nnoderho
+wdoti1_ql_int nnoderho
+wdoti2_ql_int nnoderho
+wdoti3_ql_int nnoderho
+wdoti4_ql_int nnoderho
+wdoti5_ql_int nnoderho
+wdoti6_ql_int nnoderho
+redotjeavg_int nnoderho
+redotj1avg_int nnoderho
+redotj2avg_int nnoderho
+redotj3avg_int nnoderho
+redotj4avg_int nnoderho
+redotj5avg_int nnoderho
+redotj6avg_int nnoderho
+int nnodex nnodey
+rf2x:psilim 1
+rf2x:x nnodex
+rf2x:y nnodey
+rf2x:capr nnodex
+rf2x:rho nnodex*nnodey
+rf2x:theta nnodex*nnodey
+int nnoderho
+rf2x:rhon nnoderho
+rf2x:dvol nnoderho tol=2e-2
+rf2x:volume nnoderho tol=2e-2
+rf2x:redotjeavg nnoderho tol=2e-2
+rf2x:redotj1avg nnoderho tol=2e-2
+rf2x:redotj2avg nnoderho tol=2e-2
+rf2x:redotj3avg nnoderho tol=2e-2
+rf2x:redotj4avg nnoderho tol=2e-2
+rf2x:redotj5avg nnoderho tol=2e-2
+rf2x:redotj6avg nnoderho tol=2e-2
+rf2x:redotjiavg nnoderho tol=2e-2
+rf2x:xjprlavg nnoderho tol=2e-2
+rf2x:xjprl_int nnoderho tol=2e-2
+rf2x:wdoteavg nnoderho tol=2e-2
+rf2x:wdoti1avg nnoderho tol=2e-2
+rf2x:wdoti2avg nnoderho tol=2e-2
+rf2x:wdoti3avg nnoderho tol=2e-2
+rf2x:wdoti4avg nnoderho tol=2e-2
+rf2x:wdoti5avg nnoderho tol=2e-2
+rf2x:wdoti6avg nnoderho tol=2e-2
+rf2x:redotje_int nnoderho tol=2e-2
+rf2x:redotji1_int nnoderho tol=2e-2
+rf2x:redotji2_int nnoderho tol=2e-2
+rf2x:redotji3_int nnoderho tol=2e-2
+rf2x:redotji4_int nnoderho tol=2e-2
+rf2x:redotji5_int nnoderho tol=2e-2
+rf2x:redotji6_int nnoderho tol=2e-2
+rf2x:wdote_int nnoderho tol=2e-2
+rf2x:wdoti1_int nnoderho tol=2e-2
+rf2x:wdoti2_int nnoderho tol=2e-2
+rf2x:wdoti3_int nnoderho tol=2e-2
+rf2x:wdoti4_int nnoderho tol=2e-2
+rf2x:wdoti5_int nnoderho tol=2e-2
+rf2x:wdoti6_int nnoderho tol=2e-2
+rf2x:redotje_dvol nnoderho tol=2e-2
+rf2x:redotj1_dvol nnoderho tol=2e-2
+rf2x:redotj2_dvol nnoderho tol=2e-2
+rf2x:redotj3_dvol nnoderho tol=2e-2
+rf2x:redotj4_dvol nnoderho tol=2e-2
+rf2x:redotj5_dvol nnoderho tol=2e-2
+rf2x:redotj6_dvol nnoderho tol=2e-2
+rf2x:wdote_dvol nnoderho tol=2e-2
+rf2x:wdoti1_dvol nnoderho tol=2e-2
+rf2x:wdoti2_dvol nnoderho tol=2e-2
+rf2x:wdoti3_dvol nnoderho tol=2e-2
+rf2x:wdoti4_dvol nnoderho tol=2e-2
+rf2x:wdoti5_dvol nnoderho tol=2e-2
+rf2x:wdoti6_dvol nnoderho tol=2e-2
+wdote_ql nnoderho
+wdoti1_ql nnoderho
+wdoti2_ql nnoderho
+wdoti3_ql nnoderho
+wdoti4_ql nnoderho
+wdoti5_ql nnoderho
+wdoti6_ql nnoderho
+dldbavg nnoderho
+bxwave 2*nnodex*nnodey
+bywave 2*nnodex*nnodey
+bzwave 2*nnodex*nnodey
+ntilda_e 2*nnodex*nnodey
+fpsi0 nnodex*nnodey
+ftheta0 nnodex*nnodey
+pressi nnodex*nnodey
+dldb_tot12 nnodex*nnodey
+int ndisti1 ndisti2 ndisti3
+eplus_flux_plot 2*nnodex*nnodey
+eminus_flux_plot 2*nnodex*nnodey
+xkperp_flux_plot 2*nnodex*nnodey
+eplus_flux 2*nnoderho*mnodetheta
+eminus_flux 2*nnoderho*mnodetheta
+xkperp_flux 2*nnoderho*mnodetheta
+capr_flux nnoderho*mnodetheta
+capz_flux nnoderho*mnodetheta
+bmod_flux nnoderho*mnodetheta
+dxxuyy nnodex*nnodey
+dyyuzz nnodex*nnodey
+gradprlb nnodex*nnodey
+xkperp2_slow 2*nnodex*nnodey
+xkperp2_fast 2*nnodex*nnodey
+xkprl_a nnodex*nnodey
+P_a 2*nnodex*nnodey

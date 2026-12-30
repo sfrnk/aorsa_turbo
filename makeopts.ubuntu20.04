@@ -2,8 +2,8 @@ include compileropts.gnu
 
 FC = mpif90.openmpi -cpp -g
 
-# pgplot
-LIBS += -L/usr/lib/ -lpgplot 
+# pgplot: the PGPLOT_DIR environment variable is searched first if it is set
+LIBS += $(if $(PGPLOT_DIR),-L$(PGPLOT_DIR)) -L/usr/lib/ -lpgplot
 
 # netcdf
 NETCDF_DIR = /usr/lib/x86_64-linux-gnu

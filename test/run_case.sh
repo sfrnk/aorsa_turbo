@@ -6,7 +6,9 @@
 # Runs xaorsa2d in a scratch directory <case-dir>/run (recreated each time,
 # git-ignored) so the tracked inputs and gold files are never touched, then
 # compares each listed output file against <case-dir>/gold-<file> using
-# test/compare.py. Exits nonzero if the run fails or any comparison fails.
+# test/compare.py. If test/<file>.layout exists it is used to compare quantity
+# by quantity; -r and -a apply only to files without one. Exits nonzero if the
+# run fails or any comparison fails.
 #
 # options: -i file   extra input file to copy from <case-dir> (repeatable)
 # env: XAORSA  path to the executable (default: <repo>/xaorsa2d)
@@ -18,6 +20,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$here")
 xaorsa=${XAORSA:-$repo/xaorsa2d}
 mpirun=${MPIRUN:-mpirun}
+
+# Let Open MPI start more ranks than cores (CI machines have few): version 4
+# reads the first variable, version 5 the second. Other MPIs ignore both.
+export OMPI_MCA_rmaps_base_oversubscribe=${OMPI_MCA_rmaps_base_oversubscribe:-1}
+export PRTE_MCA_rmaps_default_mapping_policy=${PRTE_MCA_rmaps_default_mapping_policy:-:oversubscribe}
 
 casedir=$(cd "$1" && pwd) || exit 2
 shift
@@ -64,8 +71,12 @@ for out in "${outputs[@]}"; do
   if [ ! -f "$run/$out" ]; then
     echo "FAIL $name: $out was not produced"; fail=1; continue
   fi
-  python3 "$here/compare.py" --rtol "$rtol" --atol "$atol" \
-      "$run/$out" "$casedir/gold-$out" || fail=1
+  if [ -f "$here/$out.layout" ]; then
+    tol=(--layout "$here/$out.layout")
+  else
+    tol=(--rtol "$rtol" --atol "$atol")
+  fi
+  python3 "$here/compare.py" "${tol[@]}" "$run/$out" "$casedir/gold-$out" || fail=1
 done
 
 [ $fail -eq 0 ] && echo "PASS $name" || echo "FAIL $name"
