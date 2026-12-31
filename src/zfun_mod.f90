@@ -14,7 +14,7 @@
 module zfun_mod
   implicit none
   private
-  public :: zfun, z_approx
+  public :: zfun, zfun_w, z_approx
 
   integer, parameter :: nz = 21
   real, parameter :: yi = -1.0E+0

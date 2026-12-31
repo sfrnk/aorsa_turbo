@@ -37,10 +37,10 @@ OBJ_FILES = \
  $(OBJ_DIR)/swim_global_data_mod.o \
  $(OBJ_DIR)/profile_mod.o \
  $(OBJ_DIR)/zfun_mod.o \
- $(OBJ_DIR)/qlsum.o \
+ $(OBJ_DIR)/zfun_vec.o \
+ $(OBJ_DIR)/ql_kernel.o \
+ $(OBJ_DIR)/ql_operator.o \
  $(OBJ_DIR)/ql_myra.o \
- $(OBJ_DIR)/wdot_sum.o \
- $(OBJ_DIR)/wdot_test.o \
  $(OBJ_DIR)/mets2aorsa.o \
  $(OBJ_DIR)/cauchy_ppart.o \
  $(OBJ_DIR)/vlog.o \
@@ -154,10 +154,14 @@ F90FLAGS += $(INLINE) $(OPTIMIZATION) $(MOD_DIR_FLAG)
 
 COMPILE90          = $(F90)          $(F90FLAGS) $(DEFS)
 COMPILE90_NOSAVE   = $(F90_NOSAVE)   $(F90FLAGS) $(DEFS)
+# for code called by several threads: locals must not be SAVEd
+COMPILE_OMP        = $(F90_NOSAVE)   $(F90FLAGS) $(OPENMP_FLAG) $(DEFS)
+# the same for the vectorized kernels
+COMPILE_FAST       = $(COMPILE_OMP) $(FAST_MATH_FLAG)
 COMPILE_r4         = $(F90_r4)       $(F90FLAGS) $(DEFS)
 COMPILE90_4        = $(F90_4)        $(F90FLAGS) $(DEFS)
 
-LOAD = $(F90_LOAD) $(OPTIMIZATION) 
+LOAD = $(F90_LOAD) $(OPTIMIZATION) $(OPENMP_FLAG)
 
 # remove the "SECONDARY" line and life will be very weird
 .SECONDARY:
@@ -182,9 +186,9 @@ $(OBJ_FILES) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
 
 # module-defining files that use other modules
 $(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
-$(OBJ_DIR)/ql_myra.o:          $(OBJ_DIR)/qlsum.o
-$(OBJ_DIR)/wdot_sum.o:         $(OBJ_DIR)/zfun_mod.o
-$(OBJ_DIR)/wdot_test.o:        $(OBJ_DIR)/qlsum.o $(OBJ_DIR)/wdot_sum.o
+$(OBJ_DIR)/zfun_vec.o:         $(OBJ_DIR)/zfun_mod.o
+$(OBJ_DIR)/ql_kernel.o:        $(OBJ_DIR)/zfun_vec.o
+$(OBJ_DIR)/ql_operator.o:      $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/prof_mod.o
 
 # users of aorsa2din_mod and size_mod
 $(OBJ_DIR)/aorsa2dSum.o \
@@ -210,7 +214,7 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
                                $(SRC_DIR)/dump_results.inc $(SRC_DIR)/dump_ql.inc \
                                $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \
-                               $(OBJ_DIR)/wdot_test.o
+                               $(OBJ_DIR)/ql_operator.o
 
 # CQL3D setup
 $(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
@@ -241,6 +245,13 @@ $(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 #${OBJ_DIR}/orbit.o: ${SRC_DIR}/orbit.f
 #	${COMPILE90} -c $< -o $@ ${INCLUDE_DIRS} ${ORBIT_F_WARNING_FLAGS}
 
+
+# threaded code and vectorized kernels
+$(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/ql_kernel.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+	$(COMPILE_FAST) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
+
+$(OBJ_DIR)/ql_operator.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+	$(COMPILE_OMP) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
 $(OBJ_DIR)/rf2x_setup2.o:    $(SRC_DIR)/rf2x_setup2.f 
 	                     $(COMPILE90_NOSAVE) ${WARNING_FLAGS} -o $(OBJ_DIR)/rf2x_setup2.o \

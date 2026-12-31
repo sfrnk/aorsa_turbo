@@ -24,5 +24,9 @@ COMMON_OPTION4 = -fdefault-real-8 -fdefault-double-8
 MOD_DIR_FLAG = -J $(MOD_DIR)
 F90FLAGS += $(C13_ARGS)
 
+# threads, and vector math in the kernels (needs -ffast-math in gfortran)
+OPENMP_FLAG = -fopenmp
+FAST_MATH_FLAG = -ffast-math
+
 ORBIT_F_WARNING_FLAGS += -ffpe-trap=invalid 
 
