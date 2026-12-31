@@ -1564,9 +1564,11 @@ c               h0 = twopi / 720.
 *             ------------------------------------------------
 *             Wait until B increases at least once; then set 
 *             i_stop = 1, and stop at the next B field maximum
-*             (i.e. B decreases)
+*             (i.e. B decreases). Not in a mirror: B can have small
+*             maxima in the central cell, so go on to the edge of the
+*             grid, which must not be beyond the throat.
 *             -----------------------------------------------
-              if(n_phi .ge. 2)then
+              if(n_phi .ge. 2 .and. eqtype .ne. 'mirror')then
                  delta_b = (modb_x(n_phi) - modb_x(n_phi -1))
                  if (delta_b .ge. 1.0e-05 .and. i_stop .eq. 0)i_stop = 1
                  if (delta_b .lt. -1.0e-05 .and. i_stop .eq. 1)go to 201
