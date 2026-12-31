@@ -177,6 +177,21 @@ running. A benchmark of a kernel alone can mislead: check the machine code of th
 obj/<file>.o`). gfortran 11 turned `v = v*d + t(:, j)` for 4 elements into scalar code, and short copies into calls of
 `memcpy`.
 
+## Perlmutter (to do there)
+
+The OpenMP threads and the new solver have only run on one laptop: up to 10 ranks, and 4x2, 2x5 and 5x2 ranks x
+threads, which agree with one rank to 4e-9. Ranks exchange data only through MPI, so several nodes should work, but
+nobody has tried. Several ranks solve with ScaLAPACK; the faster `lu_mod.f90` is for one rank only.
+
+- [ ] GNU: `-std=f2003` was removed from `makeopts.perlmutter.gnu`, because the code uses Fortran 2008. The other flags
+      in that file build the code on Ubuntu, but it has not been built on Perlmutter. Try `-O3` instead of `-O2`.
+- [ ] AOCC: `makeopts.perlmutter.aocc` still has `-std=f2003`. `zfun_vec.f90` and `sigma_kernel.f90` make their tables
+      with 80-bit reals (`selected_real_kind(18)`), which this compiler may not have.
+- [ ] `aorsa2dMain.F` calls `mpi_init`. With threads, MPI requires `mpi_init_thread` with `MPI_THREAD_FUNNELED` (all
+      MPI calls are outside of the parallel regions).
+- [ ] `batchscript.perlmutter` starts 4 ranks on one node and does not set `OMP_NUM_THREADS`. Its comment says 16 cores,
+      but a CPU node has 128 in 8 memory domains. First try 8 ranks x 16 threads per node, then 1, 2 and 4 nodes.
+
 ## Things that break easily
 
 - **Plot data goes through text files.** `aorsa2dMain.F` writes `out38` and `fieldws.f` reads it back;
