@@ -11,6 +11,7 @@
 *     l: harmonic of the cyclotron frequency, from -lmax to lmax
 *     ------------------------------------------------------------------
       use zfun_mod
+      use sigma_kernel, only: bessel_i, rx
       use aorsa2din_mod, only: eqtype
       implicit none
       private
@@ -283,7 +284,7 @@
       zieps0 = zi * eps0
       rhol = alpha / omgc
       gamma = 0.5 * xkperp**2 * rhol**2
-      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+      call besiexp(gamma, lmax, exil, exilp, exilovergam)
 
       sig = 0.0
       do l = -lmax, lmax
@@ -485,7 +486,7 @@
      &   zetal, gammab, z0, z1, z2)
 
       gamma = 0.5 * xkperp**2 * rhol**2
-      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+      call besiexp(gamma, lmax, exil, exilp, exilovergam)
 
       dk = 0.0
       do l = -lmax, lmax
@@ -570,7 +571,7 @@
      &   dKdL_giv, nmax, mmax, ntable, mtable)
 
       gamma = 0.5 * xkperp**2 * rhol**2
-      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+      call besiexp(gamma, lmax, exil, exilp, exilovergam)
 
       delta = 0.0
       do l = -lmax, lmax
@@ -620,50 +621,24 @@
       end subroutine sigmah_slow
 
 *     ==================================================================
-      subroutine besiexp(gamma, lmax, expbes, expbesp, lmaxdim,
-     &   expbesovergam)
+      subroutine besiexp(gamma, lmax, expbes, expbesp, expbesovergam)
+*     exp(-gamma) times the modified Bessel functions of order 0 to lmax,
+*     their derivatives, and the functions divided by gamma
+      complex, intent(in) :: gamma
+      integer, intent(in) :: lmax
+      complex, intent(out), dimension(0:lmaxdim) :: expbes, expbesp,
+     &   expbesovergam
+      real(rx) :: g, b(0:lmax+1)
+      integer :: l
 
-      use Complex_Bessel
-!     ----------------------------------------------------------
-!     Calculates exp(-gamma) times the modified bessel functions
-!     (and derivatives) of order up to lmax
-!     ----------------------------------------------------------
-
-      implicit none
-
-      integer lmax, nmax, ier, l, lmaxdim, nz
-      real gammod
-      complex gamma, expbes(0: lmaxdim), expbesp(0: lmaxdim),
-     &   expbesovergam(0: lmaxdim),
-     &   xil(0: lmaxdim), xilp(0: lmaxdim), exgam
-
-      complex b(100) !jcw magic number
-
-      exgam = exp(-gamma)
-      gammod = cabs(gamma)
-
-      nmax = lmax + 1
-      call cbesi(gamma, 0.0, 2, nmax+1, b,nz, ier)
-      if(ier .ne. 0)write(6,100) ier
-
+      g = real(gamma)
+      call bessel_i(g, lmax + 1, b)
+      expbesp(0) = b(1)
       do l = 0, lmax
-         xil(l) = b(l+1)
+         expbes(l) = b(l)
+         if (l .ne. 0) expbesp(l) = b(l-1) - l / g * b(l)
+         expbesovergam(l) = b(l) / g
       end do
-
-      do l = 0, lmax
-        if(l .eq. 0) xilp(0) = xil(1)
-        if(l .ne. 0) xilp(l) = xil(l-1) - l / gamma * xil(l)  !derivative by recurrence
-        expbes(l) =  xil(l)  !*exgam JCW bad way to do this
-        expbesp(l) = xilp(l) !*exgam
-      end do
-
-
-      do l = 0, lmax
-         expbesovergam(l) = expbes(l) / gamma
-      end do
-
-  100 format('ier = ', i5, 'cbesi failed')
-      return
       end subroutine besiexp
 
       end module sigma_mod

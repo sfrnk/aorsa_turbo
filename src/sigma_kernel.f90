@@ -1,6 +1,7 @@
 ! Conductivity of one Maxwellian species at one grid point, for many Fourier modes.
 !
-! The same formulas as sigmad_cql3d and delta_ in sigma.f, for nzfun = 0 and 1. In the frame (alpha, beta, b) of the magnetic field
+! The same formulas as sigmad_cql3d and delta_ in sigma.f, for nzfun = 0 and 1.
+! In the frame (alpha, beta, b) of the magnetic field
 !
 !   sigma = |  s1 + s0 kb**2     s2 - s0 ka kb    s4 ka + s5 kb |
 !           | -s2 - s0 ka kb     s1 + s0 ka**2    s4 kb - s5 ka |
@@ -22,7 +23,7 @@ module sigma_kernel
   private
   public :: r8, nblock, options_t, species_t, geometry_t, modes_t, ztable_t
   public :: make_bessel_table, make_ztable, mode_geometry, species_sums, density_sums
-  public :: dispersion_block, current_block, effective_kz
+  public :: dispersion_block, current_block, effective_kz, bessel_i, rx
 
   integer, parameter :: rx = selected_real_kind(18)          ! for the tables
 

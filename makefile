@@ -33,7 +33,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/prof_mod.o \
  $(OBJ_DIR)/dump_mod.o \
  $(OBJ_DIR)/text_io.o \
- $(OBJ_DIR)/cbessel_mod.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
  $(OBJ_DIR)/profile_mod.o \
@@ -211,7 +210,7 @@ $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
 # conductivity / Z-function routines
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/sigma.o
-$(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/cbessel_mod.o \
+$(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/sigma_kernel.o \
                                $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
