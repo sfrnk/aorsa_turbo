@@ -13,6 +13,7 @@
 
       program aorsa2dMain
 
+      use rotation_mod
       use size_mod
 
       use mpi
@@ -280,6 +281,11 @@
       integer :: ilayer,nlayer
       integer :: mask(nxmx, nymx), mask2(nxmx,nymx)
 
+*     rotation from the lab frame (x, y, phi) to (alpha, beta, b) at
+*     (i, j), row alpha, beta or b; and its derivatives: x, y, xx, yy, xy
+      real, allocatable :: urot(:,:,:,:), durot(:,:,:,:,:)
+      real :: db(3,5)
+
 *     ------------------------------------------------------------------
 *     By species: 0 electrons, 1 to 6 ions, 7 slowing-down ions
 *     ------------------------------------------------------------------
@@ -508,16 +514,10 @@
       complex :: dezdx, dezdy, deydx, dexdy
       real :: re_acold, rho_giv, the_giv, isq2
 
-      real, dimension(:,:), allocatable :: dxuxx, dxuxy, dxuxz, dxuyx,
-     &   dxuyy, dxuyz, dxuzx, dxuzy, dxuzz, dyuxx, dyuxy, dyuxz, dyuyx,
-     &   dyuyy, dyuyz, dyuzx, dyuzy, dyuzz, dyyuxx, dyyuxy, dyyuxz,
-     &   dyyuyx, dyyuyy, dyyuyz, dyyuzx, dyyuzy, dyyuzz, dxyuxx, dxyuxy,
-     &   dxyuxz, dxyuyx, dxyuyy, dxyuyz, dxyuzx, dxyuzy, dxyuzz, dxxuxx,
-     &   dxxuxy, dxxuxz, dxxuyx, dxxuyy, dxxuyz, dxxuzx, dxxuzy, dxxuzz,
-     &   spx, spy, spz, uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   bmod2, rhom1, bxn, byn, bzn, pressi, muhat, nu_star, ipsi,
-     &   gradprlb, zeff, rho_pol2d, psi_pol2d, drhodr, drhodz, dthedr,
-     &   dthedz, reomg1a, reomg2a, reomg3a, ntilda_e_real, reomglha
+      real, dimension(:,:), allocatable :: spx, spy, spz, bmod2, rhom1,
+     &   bxn, byn, bzn, pressi, muhat, nu_star, ipsi, gradprlb, zeff,
+     &   rho_pol2d, psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a,
+     &   reomg2a, reomg3a, ntilda_e_real, reomglha
 
       real :: cur_mod, cur_mod_max, npar
       integer :: i_cur_max, j_cur_max
@@ -541,18 +541,7 @@
 
       complex :: xkperp_flux(nrhomax, nthetamax)
 
-c      complex :: uxxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uxyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uxzk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uyxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uyyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uyzk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uzxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uzyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
 
-      complex, dimension(:,:), allocatable :: uxxk, uxyk,
-     &  uxzk, uyxk, uyyk, uyzk, uzxk, uzyk, uzzk
 
 
 
@@ -782,25 +771,8 @@ c     &         itable,jtable,ntable,mtable
      &   kappa_hatz(nxmx, nymx), rc(nxmx, nymx),
      &   bhatx(nxmx, nymx), bhaty(nxmx, nymx), bhatz(nxmx, nymx))
 
-      allocate(dxuxx(nxmx, nymx), dxuxy(nxmx, nymx), dxuxz(nxmx, nymx),
-     &   dxuyx(nxmx, nymx), dxuyy(nxmx, nymx), dxuyz(nxmx, nymx),
-     &   dxuzx(nxmx, nymx), dxuzy(nxmx, nymx), dxuzz(nxmx, nymx),
-     &   dyuxx(nxmx, nymx), dyuxy(nxmx, nymx), dyuxz(nxmx, nymx),
-     &   dyuyx(nxmx, nymx), dyuyy(nxmx, nymx), dyuyz(nxmx, nymx),
-     &   dyuzx(nxmx, nymx), dyuzy(nxmx, nymx), dyuzz(nxmx, nymx),
-     &   dyyuxx(nxmx, nymx), dyyuxy(nxmx, nymx), dyyuxz(nxmx, nymx),
-     &   dyyuyx(nxmx, nymx), dyyuyy(nxmx, nymx), dyyuyz(nxmx, nymx),
-     &   dyyuzx(nxmx, nymx), dyyuzy(nxmx, nymx), dyyuzz(nxmx, nymx),
-     &   dxyuxx(nxmx, nymx), dxyuxy(nxmx, nymx), dxyuxz(nxmx, nymx),
-     &   dxyuyx(nxmx, nymx), dxyuyy(nxmx, nymx), dxyuyz(nxmx, nymx),
-     &   dxyuzx(nxmx, nymx), dxyuzy(nxmx, nymx), dxyuzz(nxmx, nymx),
-     &   dxxuxx(nxmx, nymx), dxxuxy(nxmx, nymx), dxxuxz(nxmx, nymx),
-     &   dxxuyx(nxmx, nymx), dxxuyy(nxmx, nymx), dxxuyz(nxmx, nymx),
-     &   dxxuzx(nxmx, nymx), dxxuzy(nxmx, nymx), dxxuzz(nxmx, nymx),
+      allocate(urot(nxmx, nymx, 3, 3), durot(nxmx, nymx, 3, 3, 5),
      &   spx(nxmx, nymx), spy(nxmx, nymx), spz(nxmx, nymx),
-     &   uxx(nxmx, nymx), uxy(nxmx, nymx), uxz(nxmx, nymx),
-     &   uyx(nxmx, nymx), uyy(nxmx, nymx), uyz(nxmx, nymx),
-     &   uzx(nxmx, nymx), uzy(nxmx, nymx), uzz(nxmx, nymx),
      &   bmod2(nxmx, nymx), rhom1(nxmx, nymx), bxn(nxmx, nymx),
      &   byn(nxmx, nymx), bzn(nxmx, nymx), pressi(nxmx, nymx),
      &   muhat(nxmx, nymx), nu_star(nxmx, nymx), ipsi(nxmx, nymx),
@@ -829,15 +801,6 @@ c     &         itable,jtable,ntable,mtable
      &   fpol0_sp(nxmx, nymx, 0:6), fprl0_sp(nxmx, nymx, 0:6),
      &   fpol1_sp(nxmx, nymx, 0:6), dfpol1_sp(nxmx, nymx, 0:6))
 
-      allocate ( uxxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uxyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uxzk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uyxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uyyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uyzk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uzxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uzyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
-     &         uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2) )
 
 
       allocate(xjp_sp(nxmx, nymx, 3, 0:7))
@@ -1530,22 +1493,7 @@ c            write(6, 1022)rnz
 *              Calculate rotation matrix U : U.X = (xperp1,xperp2,x||) ; ||U||=1
 *              ---------------------------
 
-               sqx = sqrt(1.0 - bxn(i,j)**2)
-
-               uxx(i, j) =   sqx
-               uxy(i, j) = - bxn(i, j) * byn(i, j) / sqx
-               uxz(i, j) = - bxn(i, j) * bzn(i, j) / sqx
-               uyx(i, j) =   0.0
-               uyy(i, j) =   bzn(i, j) / sqx
-               uyz(i, j) = - byn(i, j) / sqx
-               uzx(i, j) =   bxn(i, j)
-               uzy(i, j) =   byn(i, j)
-               uzz(i, j) =   bzn(i, j)
-!     Urot = reshape((/
-!    &       sqx, -bxn(i,j)*byn(i,j)/sqx, -bxn(i,j)*bzn(i,j)/sqx,
-!    &       0.0,  bzn(i,j)/sqx,          -byn(i,j)/sqx
-!    &  bxn(i,j),  byn(i,j),               bzn(i,j)
-!               /), shape(Urot))
+               urot(i,j,:,:) = rotation([bxn(i,j), byn(i,j), bzn(i,j)])
             end do
          end do
 
@@ -1637,44 +1585,48 @@ c--            use for TAE modes:
                by(i,j) = by(i,j) * frho
                bz(i,j) = b0 * rt / capr(i)
 
-               dxbx = bx(i,j) * (1. / capr(i) + dxfrho / frho)
+*              derivatives of B: x, y, xx, yy, xy
+               db(1,1) = bx(i,j) * (1. / capr(i) + dxfrho / frho)
 
-               dybx = - b0 * xiota0 * capr(i)
+               db(1,2) = - b0 * xiota0 * capr(i)
      &             / rt**2 / ekappa**2 * frho + bx(i,j) / frho * dyfrho
 
-               dxxbx = dxbx**2 / bx(i,j) + bx(i,j) * (-1.0 / capr(i)**2
+               db(1,3) = db(1,1)**2 / bx(i,j)
+     &            + bx(i,j) * (-1.0 / capr(i)**2
      &            - (dxfrho / frho)**2 + dxxfrho / frho)
 
-               dyybx = - b0 * xiota0 * capr(i)
-     &             / rt**2 / ekappa**2 * dyfrho + dybx * dyfrho / frho
+               db(1,4) = - b0 * xiota0 * capr(i)
+     &             / rt**2 / ekappa**2 * dyfrho
+     &             + db(1,2) * dyfrho / frho
      &             + bx(i,j) * (- dyfrho**2 / frho**2 + dyyfrho / frho)
 
-               dxybx = dxbx * dybx / bx(i,j) + bx(i,j) * (
+               db(1,5) = db(1,1) * db(1,2) / bx(i,j) + bx(i,j) * (
      &            - dxfrho * dyfrho / frho**2 + dxyfrho / frho)
 
 
 
-               dxby = xiota0 * b0 * capr(i) / rt**2 * frho
+               db(2,1) = xiota0 * b0 * capr(i) / rt**2 * frho
      &                                       + by(i,j) / frho * dxfrho
-               dyby = xiota0 * b0 * 2.0 * y(j) / rt**2
+               db(2,2) = xiota0 * b0 * 2.0 * y(j) / rt**2
      &                    / ekappa**2 * frho + by(i,j) / frho * dyfrho
 
-               dxxby =  xiota0 * b0 / rt**2 * (frho + capr(i) * dxfrho)
-     &            + dxby * dxfrho / frho  + by(i,j) *
+               db(2,3) =  xiota0 * b0 / rt**2
+     &            * (frho + capr(i) * dxfrho)
+     &            + db(2,1) * dxfrho / frho  + by(i,j) *
      &                        ( - (dxfrho / frho)**2  + dxxfrho / frho)
-               dyyby =  xiota0 * b0 * 2.0 / rt**2 / ekappa**2
-     &                * (frho + y(j) * dyfrho) + dyby * dyfrho / frho
+               db(2,4) =  xiota0 * b0 * 2.0 / rt**2 / ekappa**2
+     &                * (frho + y(j) * dyfrho) + db(2,2) * dyfrho / frho
      &            + by(i,j) * (- (dyfrho / frho)**2  + dyyfrho / frho)
-               dxyby =  xiota0 * b0 * capr(i) / rt**2 * dyfrho +
-     &             dyby * dxfrho / frho + by(i,j) *
+               db(2,5) =  xiota0 * b0 * capr(i) / rt**2 * dyfrho +
+     &             db(2,2) * dxfrho / frho + by(i,j) *
      &                (- dxfrho * dyfrho / frho**2  + dxyfrho / frho)
 
 
-               dxbz = - bz(i,j) / capr(i)
-               dxxbz = - dxbz / capr(i) + bz(i,j) / capr(i)**2
-               dybz = 0.0
-               dyybz = 0.0
-               dxybz = 0.0
+               db(3,1) = - bz(i,j) / capr(i)
+               db(3,3) = - db(3,1) / capr(i) + bz(i,j) / capr(i)**2
+               db(3,2) = 0.0
+               db(3,4) = 0.0
+               db(3,5) = 0.0
 
 
 
@@ -1699,85 +1651,6 @@ c--            use for TAE modes:
                byn(i,j) = by(i,j) / bmod(i,j)
                bzn(i,j) = bz(i,j) / bmod(i,j)
 
-               dxbmod = bxn(i,j) * dxbx
-     &                + byn(i,j) * dxby
-     &                + bzn(i,j) * dxbz
-               dybmod = bxn(i,j) * dybx
-     &                + byn(i,j) * dyby
-     &                + bzn(i,j) * dybz
-
-               dxbxn = bxn(i,j) * (dxbx / bx(i,j) - dxbmod / bmod(i,j))
-               dybxn = bxn(i,j) * (dybx / bx(i,j) - dybmod / bmod(i,j))
-
-               dxbyn = byn(i,j) * (dxby / by(i,j) - dxbmod / bmod(i,j))
-               dybyn = byn(i,j) * (dyby / by(i,j) - dybmod / bmod(i,j))
-
-               dxbzn = bzn(i,j) * (dxbz / bz(i,j) - dxbmod / bmod(i,j))
-               dybzn = bzn(i,j) * (dybz / bz(i,j) - dybmod / bmod(i,j))
-
-
-
-               dxxbmod = dxbxn * dxbx
-     &                 + dxbyn * dxby
-     &                 + dxbzn * dxbz
-     &                 + bxn(i,j) * dxxbx
-     &                 + byn(i,j) * dxxby
-     &                 + bzn(i,j) * dxxbz
-               dyybmod = dybxn * dybx
-     &                 + dybyn * dyby
-     &                 + dybzn * dybz
-     &                 + bxn(i,j) * dyybx
-     &                 + byn(i,j) * dyyby
-     &                 + bzn(i,j) * dyybz
-               dxybmod = dybxn * dxbx
-     &                 + dybyn * dxby
-     &                 + dybzn * dxbz
-     &                 + bxn(i,j) * dxybx
-     &                 + byn(i,j) * dxyby
-     &                 + bzn(i,j) * dxybz
-
-
-
-
-               dxxbxn = dxbxn**2 / bxn(i,j)
-     &             + bxn(i,j) * (-dxbx**2 / bx(i,j)**2 + dxxbx / bx(i,j)
-     &             + (dxbmod / bmod(i,j))**2  - dxxbmod / bmod(i,j))
-               dyybxn = dybxn**2 / bxn(i,j)
-     &             + bxn(i,j) * (-dybx**2 / bx(i,j)**2 + dyybx / bx(i,j)
-     &             + (dybmod / bmod(i,j))**2  - dyybmod / bmod(i,j))
-               dxybxn = dxbxn * dybxn / bxn(i,j)
-     &             + bxn(i,j) * (- dxbx * dybx / bx(i,j)**2
-     &             + dxybx / bx(i,j)
-     &             + dxbmod * dybmod / bmod(i,j)**2
-     &             - dxybmod / bmod(i,j))
-
-
-               dxxbyn = dxbyn**2 / byn(i,j)
-     &             + byn(i,j) * (-dxby**2 / by(i,j)**2 + dxxby / by(i,j)
-     &             + (dxbmod / bmod(i,j))**2  - dxxbmod / bmod(i,j))
-               dyybyn = dybyn**2 / byn(i,j)
-     &             + byn(i,j) * (-dyby**2 / by(i,j)**2 + dyyby / by(i,j)
-     &             + (dybmod / bmod(i,j))**2  - dyybmod / bmod(i,j))
-               dxybyn = dxbyn * dybyn / byn(i,j)
-     &             + byn(i,j) * (- dxby * dyby / by(i,j)**2
-     &             + dxyby / by(i,j)
-     &             + dxbmod * dybmod / bmod(i,j)**2
-     &             - dxybmod / bmod(i,j))
-
-
-               dxxbzn = dxbzn**2 / bzn(i,j)
-     &             + bzn(i,j) * (-dxbz**2 / bz(i,j)**2 + dxxbz / bz(i,j)
-     &             + (dxbmod / bmod(i,j))**2  - dxxbmod / bmod(i,j))
-               dyybzn = dybzn**2 / bzn(i,j)
-     &             + bzn(i,j) * (-dybz**2 / bz(i,j)**2 + dyybz / bz(i,j)
-     &             + (dybmod / bmod(i,j))**2  - dyybmod / bmod(i,j))
-               dxybzn = dxbzn * dybzn / bzn(i,j)
-     &             + bzn(i,j) * (- dxbz * dybz / bz(i,j)**2
-     &             + dxybz / bz(i,j)
-     &             + dxbmod * dybmod / bmod(i,j)**2
-     &             - dxybmod / bmod(i,j))
-
-
                xiota(i,j) = btau(i,j)/ bzeta(i,j) * capr(i) / xntau(i,j)
                if(xiota(i,j) .eq. 0.0) xiota(i,j) = 1.0e-06
                qsafety(i,j) = 1.0 / xiota(i,j)
@@ -1785,158 +1658,14 @@ c--            use for TAE modes:
 c               if(j .eq. jequat)write(6, 1312) i, capr(i), btau(i,j),
 c     1             bzeta(i,j)
 
-               sqx = sqrt(1.0 - bxn(i,j)**2)
-
-               dxsqx = - bxn(i,j) / sqx * dxbxn
-               dysqx = - bxn(i,j) / sqx * dybxn
-               dxxsqx =  dxsqx * (dxbxn / bxn(i,j) - dxsqx / sqx)
-     &                  - bxn(i,j) / sqx * dxxbxn
-               dyysqx =  dysqx * (dybxn / bxn(i,j) - dysqx / sqx)
-     &                  - bxn(i,j) / sqx * dyybxn
-               dxysqx =  dxsqx * (dybxn / bxn(i,j) - dysqx / sqx)
-     &                  - bxn(i,j) / sqx * dxybxn
-
-
-               uxx(i, j) =   sqx
-               uxy(i, j) = - bxn(i, j) * byn(i, j) / sqx
-               uxz(i, j) = - bxn(i, j) * bzn(i, j) / sqx
-               uyx(i, j) =   0.0
-               uyy(i, j) =   bzn(i, j) / sqx
-               uyz(i, j) = - byn(i, j) / sqx
-               uzx(i, j) =   bxn(i, j)
-               uzy(i, j) =   byn(i, j)
-               uzz(i, j) =   bzn(i, j)
-
-!     Rotation matrix
-!
-!       1-bxn^2
-!   U =
-!        bxn         byn         bzn
-!
-
-               dxuxx(i,j)  = dxsqx
-               dxxuxx(i,j) = dxxsqx
-               dyuxx(i,j)  = dysqx
-               dyyuxx(i,j) = dyysqx
-               dxyuxx(i,j) = dxysqx
-
-
-               dxuxy(i,j)  = uxy(i,j) * (dxbxn / bxn(i,j)
-     &                                 + dxbyn / byn(i,j) - dxsqx / sqx)
-               dyuxy(i,j)  = uxy(i,j) * (dybxn / bxn(i,j)
-     &                                 + dybyn / byn(i,j) - dysqx / sqx)
-               dxxuxy(i,j) = dxuxy(i,j)**2 / uxy(i,j)
-     &               + uxy(i,j) * (dxxbxn / bxn(i,j)
-     &                           + dxxbyn / byn(i,j)
-     &                           - dxxsqx / sqx  )
-     &               - uxy(i,j) * (dxbxn**2 / bxn(i,j)**2
-     &                           + dxbyn**2 / byn(i,j)**2
-     &                           - dxsqx**2 / sqx**2 )
-               dyyuxy(i,j) = dyuxy(i,j)**2 / uxy(i,j)
-     &               + uxy(i,j) * (dyybxn / bxn(i,j)
-     &                           + dyybyn / byn(i,j)
-     &                           - dyysqx / sqx  )
-     &               - uxy(i,j) * (dybxn**2 / bxn(i,j)**2
-     &                           + dybyn**2 / byn(i,j)**2
-     &                           - dysqx**2 / sqx**2 )
-               dxyuxy(i,j) = dxuxy(i,j) * dyuxy(i,j) / uxy(i,j)
-     &               + uxy(i,j) * (dxybxn / bxn(i,j)
-     &                           + dxybyn / byn(i,j)
-     &                           - dxysqx / sqx  )
-     &               - uxy(i,j) * (dxbxn * dybxn / bxn(i,j)**2
-     &                          +  dxbyn * dybyn / byn(i,j)**2
-     &                          -  dxsqx * dysqx / sqx**2   )
-
-
-               dxuxz(i,j)  = uxz(i,j) * (dxbxn / bxn(i,j)
-     &                                 + dxbzn / bzn(i,j) - dxsqx / sqx)
-               dyuxz(i,j)  = uxz(i,j) * (dybxn / bxn(i,j)
-     &                                 + dybzn / bzn(i,j) - dysqx / sqx)
-               dxxuxz(i,j) = dxuxz(i,j)**2 / uxz(i,j)
-     &               + uxz(i,j) * (dxxbxn / bxn(i,j)
-     &                           + dxxbzn / bzn(i,j)
-     &                           - dxxsqx / sqx  )
-     &               - uxz(i,j) * (dxbxn**2 / bxn(i,j)**2
-     &                           + dxbzn**2 / bzn(i,j)**2
-     &                           - dxsqx**2 / sqx**2 )
-               dyyuxz(i,j) = dyuxz(i,j)**2 / uxz(i,j)
-     &               + uxz(i,j) * (dyybxn / bxn(i,j)
-     &                           + dyybzn / bzn(i,j)
-     &                           - dyysqx / sqx  )
-     &               - uxz(i,j) * (dybxn**2 / bxn(i,j)**2
-     &                           + dybzn**2 / bzn(i,j)**2
-     &                           - dysqx**2 / sqx**2 )
-               dxyuxz(i,j) = dxuxz(i,j) * dyuxz(i,j) / uxz(i,j)
-     &               + uxz(i,j) * (dxybxn / bxn(i,j)
-     &                           + dxybzn / bzn(i,j)
-     &                           - dxysqx / sqx  )
-     &               - uxz(i,j) * (dxbxn * dybxn / bxn(i,j)**2
-     &                          +  dxbzn * dybzn / bzn(i,j)**2
-     &                          -  dxsqx * dysqx / sqx**2   )
-
-
-               dxuyx(i,j)  = 0.0
-               dxxuyx(i,j) = 0.0
-               dyuyx(i,j)  = 0.0
-               dyyuyx(i,j) = 0.0
-               dxyuyx(i,j) = 0.0
-!JCW uyy,uzz = 0 for mirror
-               dxuyy(i,j) = uyy(i,j) * (dxbzn / bzn(i,j) - dxsqx / sqx)
-               dyuyy(i,j) = uyy(i,j) * (dybzn / bzn(i,j) - dysqx / sqx)
-               dxxuyy(i,j) = dxuyy(i,j)**2 / uyy(i,j)
-     &            + uyy(i,j) * (dxxbzn / bzn(i,j) - dxxsqx / sqx)
-     &            - uyy(i,j) * (dxbzn**2 / bzn(i,j)**2
-     &                        - dxsqx**2 / sqx**2        )
-               dyyuyy(i,j) = dyuyy(i,j)**2 / uyy(i,j)
-     &            + uyy(i,j) * (dyybzn / bzn(i,j) - dyysqx / sqx)
-     &            - uyy(i,j) * (dybzn**2 / bzn(i,j)**2
-     &                        - dysqx**2 / sqx**2        )
-               dxyuyy(i,j) = dyuyy(i,j) * dxuyy(i,j) / uyy(i,j)
-     &            + uyy(i,j) * (dxybzn / bzn(i,j) - dxysqx / sqx)
-     &            - uyy(i,j) * (dxbzn * dybzn / bzn(i,j)**2
-     &                        - dxsqx * dysqx / sqx**2        )
-
-
-               dxuyz(i,j) = uyz(i,j) * (dxbyn / byn(i,j) - dxsqx / sqx)
-               dyuyz(i,j) = uyz(i,j) * (dybyn / byn(i,j) - dysqx / sqx)
-               dxxuyz(i,j) = dxuyz(i,j)**2 / uyz(i,j)
-     &            + uyz(i,j) * (dxxbyn / byn(i,j) - dxxsqx / sqx)
-     &            - uyz(i,j) * (dxbyn**2 / byn(i,j)**2
-     &                        - dxsqx**2 / sqx**2        )
-               dyyuyz(i,j) = dyuyz(i,j)**2 / uyz(i,j)
-     &            + uyz(i,j) * (dyybyn / byn(i,j) - dyysqx / sqx)
-     &            - uyz(i,j) * (dybyn**2 / byn(i,j)**2
-     &                        - dysqx**2 / sqx**2        )
-               dxyuyz(i,j) = dxuyz(i,j) * dyuyz(i,j) / uyz(i,j)
-     &            + uyz(i,j) * (dxybyn / byn(i,j) - dxysqx / sqx)
-     &            - uyz(i,j) * (dxbyn * dybyn / byn(i,j)**2
-     &                        - dxsqx * dysqx / sqx**2        )
-
-
-               dxuzx(i,j)  = dxbxn
-               dxxuzx(i,j) = dxxbxn
-               dyuzx(i,j)  = dybxn
-               dyyuzx(i,j) = dyybxn
-               dxyuzx(i,j) = dxybxn
-
-
-               dxuzy(i,j)  = dxbyn
-               dxxuzy(i,j) = dxxbyn
-               dyuzy(i,j)  = dybyn
-               dyyuzy(i,j) = dyybyn
-               dxyuzy(i,j) = dxybyn
-
-
-               dxuzz(i,j)  = dxbzn
-               dxxuzz(i,j) = dxxbzn
-               dyuzz(i,j)  = dybzn
-               dyyuzz(i,j) = dyybzn
-               dxyuzz(i,j) = dxybzn
+               urot(i,j,:,:) = rotation([bxn(i,j), byn(i,j), bzn(i,j)])
+               durot(i,j,:,:,:) = rotation_derivatives(
+     &            [bx(i,j), by(i,j), bz(i,j)], db)
 
 *              -----
 *              Exact:
 *              -----
-c               gradprlb(i,j) = uzx(i,j) * dxbmod + uzy(i,j) * dybmod
+c               gradprlb(i,j) = b_x dB/dx + b_y dB/dy
 
 *              -----------------------
 *              Brambilla approximation:
@@ -3306,7 +3035,7 @@ c            gradprlb(i,j) = abs(uzx(i,j) * dbdx + uzy(i,j) * dbdy)
 
 *           That is for a tokamak (B ~ 1/R). Use the exact form in a mirror:
             if (eqtype .eq. 'mirror') gradprlb(i,j) =
-     &         abs(uzx(i,j) * dbdx + uzy(i,j) * dbdy)
+     &         abs(urot(i,j,3,1) * dbdx + urot(i,j,3,2) * dbdy)
 
 *           -------------------------------
 *           Constant gradient scale length:
@@ -3334,74 +3063,16 @@ c            end if
             rhohaty(i,j) = drhody / gradrho
 
 
-            call deriv_x(uxx, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuxx(i,j), dxxuxx(i,j))
-            call deriv_x(uxy, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuxy(i,j), dxxuxy(i,j))
-            call deriv_x(uxz, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuxz(i,j), dxxuxz(i,j))
-
-            call deriv_x(uyx, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuyx(i,j), dxxuyx(i,j))
-            call deriv_x(uyy, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuyy(i,j), dxxuyy(i,j))
-            call deriv_x(uyz, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuyz(i,j), dxxuyz(i,j))
-
-            call deriv_x(uzx, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuzx(i,j), dxxuzx(i,j))
-            call deriv_x(uzy, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuzy(i,j), dxxuzy(i,j))
-            call deriv_x(uzz, nxmx, nymx, i, j, nnodex, nnodey, dx,
-     &         dxuzz(i,j), dxxuzz(i,j))
-
-
-
-            call deriv_y(uxx, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuxx(i,j), dyyuxx(i,j))
-            call deriv_y(uxy, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuxy(i,j), dyyuxy(i,j))
-            call deriv_y(uxz, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuxz(i,j), dyyuxz(i,j))
-
-            call deriv_y(uyx, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuyx(i,j), dyyuyx(i,j))
-            call deriv_y(uyy, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuyy(i,j), dyyuyy(i,j))
-            call deriv_y(uyz, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuyz(i,j), dyyuyz(i,j))
-
-            call deriv_y(uzx, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuzx(i,j), dyyuzx(i,j))
-            call deriv_y(uzy, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuzy(i,j), dyyuzy(i,j))
-            call deriv_y(uzz, nxmx, nymx, i, j, nnodex, nnodey, dy,
-     &         dyuzz(i,j), dyyuzz(i,j))
-
-
-
-            call deriv_xy(uxx, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuxx(i,j))
-            call deriv_xy(uxy, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuxy(i,j))
-            call deriv_xy(uxz, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuxz(i,j))
-
-            call deriv_xy(uyx, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuyx(i,j))
-            call deriv_xy(uyy, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuyy(i,j))
-            call deriv_xy(uyz, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuyz(i,j))
-
-            call deriv_xy(uzx, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuzx(i,j))
-            call deriv_xy(uzy, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &         dxyuzy(i,j))
-            call deriv_xy(uzz, nxmx, nymx, i, j, nnodex, nnodey, dx, dy,
-     &           dxyuzz(i,j))
-
-
+            do k = 1, 3
+               do l = 1, 3
+                  call deriv_x(urot(:,:,k,l), nxmx, nymx, i, j, nnodex,
+     &               nnodey, dx, durot(i,j,k,l,1), durot(i,j,k,l,3))
+                  call deriv_y(urot(:,:,k,l), nxmx, nymx, i, j, nnodex,
+     &               nnodey, dy, durot(i,j,k,l,2), durot(i,j,k,l,4))
+                  call deriv_xy(urot(:,:,k,l), nxmx, nymx, i, j, nnodex,
+     &               nnodey, dx, dy, durot(i,j,k,l,5))
+               end do
+            end do
          end do
       end do
 
@@ -3411,78 +3082,24 @@ c            end if
       call smooth2d_(nsmooth, rhohatx, nxmx, nymx, nnodex, nnodey, work)
       call smooth2d_(nsmooth, rhohaty, nxmx, nymx, nnodex, nnodey, work)
 
-      call smooth2d_(nsmooth, dxuxx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuxy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuxz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxuyx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuyy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuyz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxuzx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuzy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxuzz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxxuxx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuxy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuxz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxxuyx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuyy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuyz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxxuzx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuzy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxxuzz, nxmx, nymx, nnodex, nnodey, work)
-
-
-      call smooth2d_(nsmooth, dyyuxx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuxy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuxz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dyyuyx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuyy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuyz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dyyuzx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuzy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyyuzz, nxmx, nymx, nnodex, nnodey, work)
-
-
-      call smooth2d_(nsmooth, dyuxx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuxy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuxz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dyuyx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuyy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuyz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dyuzx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuzy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dyuzz, nxmx, nymx, nnodex, nnodey, work)
-
-
-      call smooth2d_(nsmooth, dxyuxx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuxy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuxz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxyuyx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuyy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuyz, nxmx, nymx, nnodex, nnodey, work)
-
-      call smooth2d_(nsmooth, dxyuzx, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuzy, nxmx, nymx, nnodex, nnodey, work)
-      call smooth2d_(nsmooth, dxyuzz, nxmx, nymx, nnodex, nnodey, work)
+      do n = 1, 5
+         do k = 1, 3
+            do l = 1, 3
+               call smooth2d_(nsmooth, durot(:,:,k,l,n), nxmx, nymx,
+     &            nnodex, nnodey, work)
+            end do
+         end do
+      end do
 
       do i = 1, nnodex
          do j = 1, nnodey
 
-            dbxdx = dxuzx(i,j)
-            dbxdy = dyuzx(i,j)
-            dbydx = dxuzy(i,j)
-            dbydy = dyuzy(i,j)
-            dbphidx = dxuzz(i,j)
-            dbphidy = dyuzz(i,j)
+            dbxdx = durot(i,j,3,1,1)
+            dbxdy = durot(i,j,3,1,2)
+            dbydx = durot(i,j,3,2,1)
+            dbydy = durot(i,j,3,2,2)
+            dbphidx = durot(i,j,3,3,1)
+            dbphidy = durot(i,j,3,3,2)
 
             kappa_hatx(i,j) = bxn(i,j) * dbxdx + byn(i,j) * dbxdy
      &                            - bzn(i,j)**2 / capr(i)
@@ -3538,8 +3155,9 @@ c            end if
             alphae = sqrt(2.0 * xkt_sp(i,j, 0) / xme)
             do n = nkx1, nkx2, max(nkx2 - nkx1, 1)
                do m = nky1, nky2, max(nky2 - nky1, 1)
-                  zetai = (uzx(i, j) * xkxsav(n) + uzy(i, j) * xkysav(m)
-     &                   + uzz(i, j) * xkphi(i)) * alphae / omgrf
+                  zetai = (urot(i, j,3,1) * xkxsav(n) + urot(i, j,3,
+     &               2) * xkysav(m)
+     &                   + urot(i, j,3,3) * xkphi(i)) * alphae / omgrf
                   zetai_max = max(zetai_max, zetai)
                   zetai_min = min(zetai_min, zetai)
                   dKdL_max = max(dKdL_max, dKdL(i, j, n, m))
@@ -3954,7 +3572,7 @@ c              if (nperp .gt. 1.0) then
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
+     &   urot,
      &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
      &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
      &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
@@ -3968,7 +3586,7 @@ c              if (nperp .gt. 1.0) then
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
+     &   urot,
      &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
      &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
      &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
@@ -3985,7 +3603,7 @@ c              if (nperp .gt. 1.0) then
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
+     &   urot,
      &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
      &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
      &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 1,
@@ -4121,17 +3739,9 @@ c              if (nperp .gt. 1.0) then
       do i = 1, nnodex
          do j = 1, nnodey
 
-            ex(i,j)   = uxx(i,j) * ealpha(i,j)
-     &                + uyx(i,j) * ebeta(i,j)
-     &                + uzx(i,j) * eb(i,j)
-
-            ey(i,j)   = uxy(i,j) * ealpha(i,j)
-     &                + uyy(i,j) * ebeta(i,j)
-     &                + uzy(i,j) * eb(i,j)
-
-            ez(i,j)   = uxz(i,j) * ealpha(i,j)
-     &                + uyz(i,j) * ebeta(i,j)
-     &                + uzz(i,j) * eb(i,j)
+            ex(i,j) = to_lab(i, j, 1, ealpha(i,j), ebeta(i,j), eb(i,j))
+            ey(i,j) = to_lab(i, j, 2, ealpha(i,j), ebeta(i,j), eb(i,j))
+            ez(i,j) = to_lab(i, j, 3, ealpha(i,j), ebeta(i,j), eb(i,j))
 
             eplus(i,j)  = isq2 * (ealpha(i,j) + zi * ebeta(i,j))
             eminus(i,j) = isq2 * (ealpha(i,j) - zi * ebeta(i,j))
@@ -4322,30 +3932,16 @@ c              if (nperp .gt. 1.0) then
       do i = 1, nnodex
          do j = 1, nnodey
 
-            xjpx_lab(i,j)   = uxx(i,j) * xjpx(i,j)
-     &                      + uyx(i,j) * xjpy(i,j)
-     &                      + uzx(i,j) * xjpz(i,j)
+            xjpx_lab(i,j) = to_lab(i,j,1, xjpx(i,j),xjpy(i,j),xjpz(i,j))
+            xjpy_lab(i,j) = to_lab(i,j,2, xjpx(i,j),xjpy(i,j),xjpz(i,j))
+            xjpz_lab(i,j) = to_lab(i,j,3, xjpx(i,j),xjpy(i,j),xjpz(i,j))
 
-            xjpy_lab(i,j)   = uxy(i,j) * xjpx(i,j)
-     &                      + uyy(i,j) * xjpy(i,j)
-     &                      + uzy(i,j) * xjpz(i,j)
-
-            xjpz_lab(i,j)   = uxz(i,j) * xjpx(i,j)
-     &                      + uyz(i,j) * xjpy(i,j)
-     &                      + uzz(i,j) * xjpz(i,j)
-
-
-            xjpxe_lab(i,j)   = uxx(i,j) * xjp_sp(i,j, 1, 0)
-     &                       + uyx(i,j) * xjp_sp(i,j, 2, 0)
-     &                       + uzx(i,j) * xjp_sp(i,j, 3, 0)
-
-            xjpye_lab(i,j)   = uxy(i,j) * xjp_sp(i,j, 1, 0)
-     &                       + uyy(i,j) * xjp_sp(i,j, 2, 0)
-     &                       + uzy(i,j) * xjp_sp(i,j, 3, 0)
-
-            xjpze_lab(i,j)   = uxz(i,j) * xjp_sp(i,j, 1, 0)
-     &                       + uyz(i,j) * xjp_sp(i,j, 2, 0)
-     &                       + uzz(i,j) * xjp_sp(i,j, 3, 0)
+            xjpxe_lab(i,j) = to_lab(i, j, 1, xjp_sp(i,j,1,0),
+     &                              xjp_sp(i,j,2,0), xjp_sp(i,j,3,0))
+            xjpye_lab(i,j) = to_lab(i, j, 2, xjp_sp(i,j,1,0),
+     &                              xjp_sp(i,j,2,0), xjp_sp(i,j,3,0))
+            xjpze_lab(i,j) = to_lab(i, j, 3, xjp_sp(i,j,1,0),
+     &                              xjp_sp(i,j,2,0), xjp_sp(i,j,3,0))
 
 
          end do
@@ -4436,7 +4032,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xme, qe, xkt_sp(:,:,0), omgc_sp(:,:,0), omgp2_sp(:,:,0), lmaxe,
      &   xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomea, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, 0, bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4471,7 +4067,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(1), q_sp(1), xkt_sp(:,:,1), omgc_sp(:,:,1), omgp2_sp(:,:,
      &   1), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(1), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4500,7 +4096,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(2), q_sp(2), xkt_sp(:,:,2), omgc_sp(:,:,2), omgp2_sp(:,:,
      &   2), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(2), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4529,7 +4125,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(3), q_sp(3), xkt_sp(:,:,3), omgc_sp(:,:,3), omgp2_sp(:,:,
      &   3), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(3), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4560,7 +4156,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(4), q_sp(4), xkt_sp(:,:,4), omgc_sp(:,:,4), omgp2_sp(:,:,
      &   4), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(4), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4589,7 +4185,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(5), q_sp(5), xkt_sp(:,:,5), omgc_sp(:,:,5), omgp2_sp(:,:,
      &   5), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(5), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4619,7 +4215,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   xm_sp(6), q_sp(6), xkt_sp(:,:,6), omgc_sp(:,:,6), omgp2_sp(:,:,
      &   6), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
+     &   urot, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, ndist_sp(6), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
@@ -4952,7 +4548,7 @@ c           xkprl = uzx(i, j) * xkxsav(n)
 c     &                    + uzy(i, j) * xkysav(m)
 c     &                    + uzz(i, j) * xkphi(i)
 
-            xkprl = uzz(i, j) * xkphi(i)
+            xkprl = urot(i, j,3,3) * xkphi(i)
             akprl = abs(xkprl)
 !            write(*,*) '*********** Checkpt 4',akprl
             if(akprl .lt. 1.0e-05)akprl = 1.0e-05
@@ -7134,8 +6730,8 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, capz_flux(1:nnoderho, 1:mnodetheta))
          call put_reals(38, bmod_flux(1:nnoderho, 1:mnodetheta))
 
-         call put_reals(38, dxxuyy(1:nnodex, 1:nnodey))
-         call put_reals(38, dyyuzz(1:nnodex, 1:nnodey))
+         call put_reals(38, durot(1:nnodex, 1:nnodey,2,2,3))
+         call put_reals(38, durot(1:nnodex, 1:nnodey,3,3,4))
          call put_reals(38, gradprlb(1:nnodex, 1:nnodey))
 
          call put_reals(38, xkperp2_slow(1:nnodex, 1:nnodey))
@@ -7673,16 +7269,9 @@ c      write(6,*) "finished plots; starting deallocation"
       call profstart('cleanup')
       deallocate (xx, yy)
 
-      deallocate ( uxxk, uxyk,
-     &  uxzk, uyxk, uyyk, uyzk, uzxk, uzyk, uzzk )
 
-      deallocate(dxuxx, dxuxy, dxuxz, dxuyx, dxuyy, dxuyz, dxuzx, dxuzy,
-     &   dxuzz, dyuxx, dyuxy, dyuxz, dyuyx, dyuyy, dyuyz, dyuzx, dyuzy,
-     &   dyuzz, dyyuxx, dyyuxy, dyyuxz, dyyuyx, dyyuyy, dyyuyz, dyyuzx,
-     &   dyyuzy, dyyuzz, dxyuxx, dxyuxy, dxyuxz, dxyuyx, dxyuyy, dxyuyz,
-     &   dxyuzx, dxyuzy, dxyuzz, dxxuxx, dxxuxy, dxxuxz, dxxuyx, dxxuyy,
-     &   dxxuyz, dxxuzx, dxxuzy, dxxuzz, spx, spy, spz, uxx, uxy, uxz,
-     &   uyx, uyy, uyz, uzx, uzy, uzz, bmod2, rhom1, bxn, byn, bzn,
+      deallocate(urot, durot, spx, spy, spz,
+     &   bmod2, rhom1, bxn, byn, bzn,
      &   pressi, muhat, nu_star, ipsi, gradprlb, zeff, rho_pol2d,
      &   psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a, reomg2a,
      &   reomg3a, xjx, xjy, xjz)
@@ -7852,6 +7441,17 @@ c      write(6,*) "finished plots; starting deallocation"
 
 
 *     ------------------------------------------------------------------
+*     Component k (x, y, phi) of a vector given along alpha, beta and b
+*     ------------------------------------------------------------------
+      complex function to_lab(i, j, k, a, b, c)
+      integer, intent(in) :: i, j, k
+      complex, intent(in) :: a, b, c
+
+      to_lab = urot(i,j,1,k) * a + urot(i,j,2,k) * b + urot(i,j,3,k) * c
+      end function to_lab
+
+
+*     ------------------------------------------------------------------
 *     Flux surface average on the mesh rhon
 *     ------------------------------------------------------------------
       subroutine favg(f, avg)
@@ -7975,8 +7575,7 @@ c      write(6,*) "finished plots; starting deallocation"
 *     Data of the conductivity kernels: geometry, species, Z table
 *     ==================================================================
       subroutine setup_waves
-      real :: u(3, 3), du(3, 3, 5), dbdl(3), nue(nxmx, nymx),
-     &   nued(nxmx, nymx)
+      real :: nue(nxmx, nymx), nued(nxmx, nymx)
       logical :: in_plasma, table, oldi, fastd
       integer :: i, j
 
@@ -8004,33 +7603,10 @@ c      write(6,*) "finished plots; starting deallocation"
 
       do i = 1, nnodex
          do j = 1, nnodey
-            u(1, :) = [uxx(i,j), uxy(i,j), uxz(i,j)]
-            u(2, :) = [uyx(i,j), uyy(i,j), uyz(i,j)]
-            u(3, :) = [uzx(i,j), uzy(i,j), uzz(i,j)]
-            du(1, :, 1) = [dxuxx(i,j), dxuxy(i,j), dxuxz(i,j)]
-            du(2, :, 1) = [dxuyx(i,j), dxuyy(i,j), dxuyz(i,j)]
-            du(3, :, 1) = [dxuzx(i,j), dxuzy(i,j), dxuzz(i,j)]
-            du(1, :, 2) = [dyuxx(i,j), dyuxy(i,j), dyuxz(i,j)]
-            du(2, :, 2) = [dyuyx(i,j), dyuyy(i,j), dyuyz(i,j)]
-            du(3, :, 2) = [dyuzx(i,j), dyuzy(i,j), dyuzz(i,j)]
-            du(1, :, 3) = [dxxuxx(i,j), dxxuxy(i,j), dxxuxz(i,j)]
-            du(2, :, 3) = [dxxuyx(i,j), dxxuyy(i,j), dxxuyz(i,j)]
-            du(3, :, 3) = [dxxuzx(i,j), dxxuzy(i,j), dxxuzz(i,j)]
-            du(1, :, 4) = [dyyuxx(i,j), dyyuxy(i,j), dyyuxz(i,j)]
-            du(2, :, 4) = [dyyuyx(i,j), dyyuyy(i,j), dyyuyz(i,j)]
-            du(3, :, 4) = [dyyuzx(i,j), dyyuzy(i,j), dyyuzz(i,j)]
-            du(1, :, 5) = [dxyuxx(i,j), dxyuxy(i,j), dxyuxz(i,j)]
-            du(2, :, 5) = [dxyuyx(i,j), dxyuyy(i,j), dxyuyz(i,j)]
-            du(3, :, 5) = [dxyuzx(i,j), dxyuzy(i,j), dxyuzz(i,j)]
-*           b.grad(b)
-            dbdl(1) = bxn(i,j) * dxuzx(i,j) + byn(i,j) * dyuzx(i,j)
-            dbdl(2) = bxn(i,j) * dxuzy(i,j) + byn(i,j) * dyuzy(i,j)
-            dbdl(3) = bxn(i,j) * (dxuzz(i,j)
-     &                            - bzn(i,j) / capr(i) * drdx(i))
-     &              + byn(i,j) * dyuzz(i,j)
             in_plasma = psi(i,j) .le. psilim .or. nboundary .eq. 0
-            call wave_point(i, j, u, du, capr(i), xkphi(i),
-     &         gradprlb(i,j) / bmod(i,j), dbdl, in_plasma,
+            call wave_point(i, j, urot(i,j,:,:), durot(i,j,:,:,:),
+     &         capr(i), xkphi(i), gradprlb(i,j) / bmod(i,j),
+     &         b_grad_b(i, j), in_plasma,
      &         .not. e_is_zero(i, j))
          end do
       end do
@@ -8204,9 +7780,9 @@ c      write(6,*) "finished plots; starting deallocation"
      &           d(k,3,3) * (d(k,1,1) * d(k,2,2) - d(k,2,1) * d(k,1,2))
      &         - d(k,2,3) * (d(k,1,1) * d(k,3,2) - d(k,3,1) * d(k,1,2))
      &         + d(k,1,3) * (d(k,2,1) * d(k,3,2) - d(k,3,1) * d(k,2,2)))
-            xkb(i, n) = uzx(i, j) * xkxsav(n)
-     &                + uzy(i, j) * xkysav(mdisp)
-     &                + uzz(i, j) * xkphi(i)
+            xkb(i, n) = urot(i, j,3,1) * xkxsav(n)
+     &                + urot(i, j,3,2) * xkysav(mdisp)
+     &                + urot(i, j,3,3) * xkphi(i)
          end do
       end do
       end subroutine dispersion_diagnostics
@@ -8319,7 +7895,7 @@ c      write(6,*) "finished plots; starting deallocation"
       if (nphi .lt. 0) signkz = -1.0
 
       c_ehst = 0.0
-      akprl = max(abs(uzz(i, j) * xkphi(i)), 1.0e-05)
+      akprl = max(abs(urot(i, j,3,3) * xkphi(i)), 1.0e-05)
       vphase = omgrf / akprl
       if (vphase .ge. clight .or. xkt_sp(i,j, 0) .eq. 0.0
      &    .or. eqtype .eq. 'mirror') return
@@ -8497,7 +8073,7 @@ c      write(6,*) "finished plots; starting deallocation"
       do k = 1, nk
          n = mode_n(ks(k))
          m = mode_m(ks(k))
-         call local_wave_vector(rotation(i, j), xkxsav(n), xkysav(m),
+         call local_wave_vector(urot(i,j,:,:), xkxsav(n), xkysav(m),
      &      xkphi(i), upshift, xk_cutoff, kperp_max,
      &      xkalp, xkbet, xkprl, xkperp)
          if (.not. for_current .and. is .gt. 0) then
@@ -8563,7 +8139,7 @@ c      write(6,*) "finished plots; starting deallocation"
          case (7)
             call sigmah_slow(xm_sp(7), q_sp(7), eslow, omgc_sp(i,j, 7),
      &         omgp2_sp(i,j, 7), lmax, xkxsav(n), xkysav(m),
-     &         nphi / capr(i), rotation(i, j), xkt_sp(i,j, 0), zeffcd,
+     &         nphi / capr(i), urot(i,j,:,:), xkt_sp(i,j, 0), zeffcd,
      &         omgrf, s)
          end select
 
@@ -8573,25 +8149,15 @@ c      write(6,*) "finished plots; starting deallocation"
       end subroutine old_sigma
 
 
-*     rotation matrix from the lab frame (x, y, phi) to (alpha, beta, b)
-      function rotation(i, j) result(u)
-      integer, intent(in) :: i, j
-      real :: u(3,3)
-      u(1,:) = [uxx(i,j), uxy(i,j), uxz(i,j)]
-      u(2,:) = [uyx(i,j), uyy(i,j), uyz(i,j)]
-      u(3,:) = [uzx(i,j), uzy(i,j), uzz(i,j)]
-      end function rotation
-
-
 *     b.grad of the three components of b, which gives b.grad of k_par
       function b_grad_b(i, j) result(g)
       integer, intent(in) :: i, j
       real :: g(3)
-      g(1) = bxn(i,j) * dxuzx(i,j) + byn(i,j) * dyuzx(i,j)
-      g(2) = bxn(i,j) * dxuzy(i,j) + byn(i,j) * dyuzy(i,j)
-      g(3) = bxn(i,j) * (dxuzz(i,j)
+      g(1) = bxn(i,j) * durot(i,j,3,1,1) + byn(i,j) * durot(i,j,3,1,2)
+      g(2) = bxn(i,j) * durot(i,j,3,2,1) + byn(i,j) * durot(i,j,3,2,2)
+      g(3) = bxn(i,j) * (durot(i,j,3,3,1)
      &                   - bzn(i,j) / capr(i) * drdx(i))
-     &     + byn(i,j) * dyuzz(i,j)
+     &     + byn(i,j) * durot(i,j,3,3,2)
       end function b_grad_b
 
 
@@ -8678,7 +8244,7 @@ c      write(6,*) "finished plots; starting deallocation"
          call dk_at(i, j-1, n, m, xm, xkt, omgc, omgp2, lmx, xnu, dkm)
          dydk = (dkp - dkm) / (2. * dy)
       end if
-      w = uxx(i,j) * dxdk + uxy(i,j) * dydk
+      w = urot(i,j,1,1) * dxdk + urot(i,j,1,2) * dydk
 
 *     rotation for k_beta .ne. 0 (Swanson)
       xkperp = sqrt(xkalp**2 + xkbet**2)
@@ -8715,7 +8281,7 @@ c      write(6,*) "finished plots; starting deallocation"
       complex, intent(out) :: dk(3,3)
       call dkw(rho(i,j), gradprlb(i,j), bmod(i,j), xm, xnu, xkt(i,j),
      &   omgc(i,j), omgp2(i,j), lmx, nzfun, xkxsav(n), xkysav(m), nphi,
-     &   capr(i), rotation(i, j), eps0, omgrf, kperp_max, upshift,
+     &   capr(i), urot(i,j,:,:), eps0, omgrf, kperp_max, upshift,
      &   xk_cutoff, dk)
       end subroutine dk_at
 
@@ -8737,7 +8303,7 @@ c      write(6,*) "finished plots; starting deallocation"
      &                 .or. nboundary .eq. 0)) cycle
             do n = nkx1, nkx2
                do m = nky1, nky2
-                  call local_wave_vector(rotation(i, j), xkxsav(n),
+                  call local_wave_vector(urot(i,j,:,:), xkxsav(n),
      &               xkysav(m), xkphi(i), upshift, xk_cutoff, kperp_max,
      &               xkalp, xkbet, xkprl, xkperp)
                   call delta_(delta, rho(i,j), gradprlb(i,j), bmod(i,j),

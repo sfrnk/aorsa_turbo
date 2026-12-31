@@ -8,7 +8,7 @@ c
      &   nkdim1, nkdim2, mkdim1, mkdim2, 
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy, 
      &   myid, nproc, icontxt,
-     &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
+     &   urot,
      &   z, xkte, xkti, xmi, omgrf, omgci, omgce, xkphi,
      &   omgpe2, omgpi2, xme, upshift, nphi, rt, ip, capr, capz, jmid,
      &   n_ono, m_ono, xkperp2_slow_a, xkperp2_fast_a, xkprl_a, P_a, 
@@ -37,9 +37,7 @@ c
 
       complex Kxx, Kxy, Kzz, delta, deltam, gamma
       
-      real uxx(nxdim, nydim), uxy(nxdim, nydim), uxz(nxdim,nydim),
-     &     uyx(nxdim, nydim), uyy(nxdim, nydim), uyz(nxdim,nydim),
-     &     uzx(nxdim, nydim), uzy(nxdim, nydim), uzz(nxdim,nydim)
+      real urot(nxdim, nydim, 3, 3), kv(3)
      
       real xkphi(nxdim), omgci(nxdim, nydim), omgce(nxdim, nydim), 
      &     xkte(nxdim, nydim), xkti(nxdim, nydim)
@@ -119,24 +117,22 @@ c      open(unit=130, file='Ono_disp', status='unknown',form='formatted')
                do n = n1, n2
                   do m = m1, m2
                   
-                     xkalp = uxx(i,j) * xkx(n) + uxy(i,j) * xky(m)
-     &                                            + uxz(i,j) * xkphi(i)
-                     xkbet = uyx(i,j) * xkx(n) + uyy(i,j) * xky(m) 
-     &                                            + uyz(i,j) * xkphi(i)
-                     xkprl = uzx(i,j) * xkx(n) + uzy(i,j) * xky(m) 
-     &                                            + uzz(i,j) * xkphi(i)     
+                     kv = [xkx(n), xky(m), xkphi(i)]
+                     xkalp = sum(urot(i,j,1,:) * kv)
+                     xkbet = sum(urot(i,j,2,:) * kv)
+                     xkprl = sum(urot(i,j,3,:) * kv)
                      xkperp2 = xkalp**2 + xkbet**2 
                      xkperp = sqrt(xkperp2) 
      
 *                    ------------------------------------
 *                    Optional: leave out upshift in xkprl
 *                    --------------------------------- --          
-                    if (upshift .eq. 0)  xkprl = uzz(i,j) * xkphi(i)
+                     if (upshift .eq. 0) xkprl = urot(i,j,3,3)*xkphi(i)
 c                     if (upshift .eq. 0)  xkprl = nphi / rt 
 
                     if (upshift .eq. -1) then      
                         if (xkperp  .gt. xk_cutoff) 
-     &                                   xkprl = uzz(i,j) * xkphi(i)
+     &                  xkprl = urot(i,j,3,3) * xkphi(i)
                     end if                   
                                     
                      if (xkprl  .eq. 0.0) xkprl  = 1.0e-08

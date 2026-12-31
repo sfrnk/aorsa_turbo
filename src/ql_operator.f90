@@ -22,7 +22,7 @@ contains
        vol, nrhodim, nnoderho, drho, dx, dy, nxdim, nydim, nnodex, nnodey, &
        nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2, &
        xm, q, xkt, omgc, omgp2, lmax, xkxsav, xkysav, exk, eyk, ezk, nphi, capr, &
-       uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt, xx, yy, xnuomga, &
+       urot, icontxt, xx, yy, xnuomga, &
        psi, psilim, nboundary, myid, nproc, gradprlb, bmod, ndist, bmod_mid, &
        nupar, nuper, n_psi, n_psi_dim, UminPara, UmaxPara, uperp_cql, upara_cql, &
        vc_mks_cql, df_cql_uprp, df_cql_uprl, rho, rho_a, omgrf, nzeta_wdot, dldbavg, &
@@ -39,8 +39,8 @@ contains
     real(r8), intent(in) :: xkxsav(nkdim1:nkdim2), xkysav(mkdim1:mkdim2)
     complex(r8), intent(in), dimension(nkdim1:nkdim2, mkdim1:mkdim2) :: exk, eyk, ezk
     complex(r8), intent(in) :: xx(nkdim1:nkdim2, nxdim), yy(mkdim1:mkdim2, nydim)
-    real(r8), intent(in), dimension(nxdim, nydim) :: xkt, omgc, omgp2, uxx, uxy, uxz, uyx, uyy, uyz, &
-         uzx, uzy, uzz, xnuomga, psi, gradprlb, bmod, bmod_mid, rho
+    real(r8), intent(in) :: urot(nxdim, nydim, 3, 3)
+    real(r8), intent(in), dimension(nxdim, nydim) :: xkt, omgc, omgp2, xnuomga, psi, gradprlb, bmod, bmod_mid, rho
     ! for ndist = 0 these three are set here (normalization of the velocities)
     real(r8), intent(inout) :: UminPara, UmaxPara, vc_mks_cql
     real(r8), intent(in) :: uperp_cql(nuper), upara_cql(nupar), rho_a(n_psi_dim)
@@ -263,9 +263,9 @@ contains
     subroutine new_point(i, j, pt)
       integer, intent(in) :: i, j
       type(point_t), intent(out) :: pt
-      pt%uxx = uxx(i, j); pt%uxy = uxy(i, j); pt%uxz = uxz(i, j)
-      pt%uyx = uyx(i, j); pt%uyy = uyy(i, j); pt%uyz = uyz(i, j)
-      pt%uzx = uzx(i, j); pt%uzy = uzy(i, j); pt%uzz = uzz(i, j)
+      pt%uxx = urot(i, j, 1, 1); pt%uxy = urot(i, j, 1, 2); pt%uxz = urot(i, j, 1, 3)
+      pt%uyx = urot(i, j, 2, 1); pt%uyy = urot(i, j, 2, 2); pt%uyz = urot(i, j, 2, 3)
+      pt%uzx = urot(i, j, 3, 1); pt%uzy = urot(i, j, 3, 2); pt%uzz = urot(i, j, 3, 3)
       pt%kphi = nphi/capr(i)
       if (pt%kphi == 0) pt%kphi = 1e-5_r8
       pt%omgc = omgc(i, j)
