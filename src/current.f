@@ -191,6 +191,7 @@ c
       real:: xprime(nxdim), yprime(nxdim)   
 
       real:: rho(nxdim,nydim),xkalp, xkbet, xkperp, sgn_kprl, akprl_min
+      common/upcom/akprl_min
 
       integer:: n_psi_dim, nuper, nupar, n_psi
 
@@ -982,6 +983,26 @@ c     &      + uzz(i, j) * xkphi(i)
       
       cosa2 = cosa**2
       sina2 = sina**2 
+
+!     no derivatives across the edge of the grid
+      dxdkwxx = 0.0
+      dxdkwxy = 0.0
+      dxdkwxz = 0.0
+      dxdkwyx = 0.0
+      dxdkwyy = 0.0
+      dxdkwyz = 0.0
+      dxdkwzx = 0.0
+      dxdkwzy = 0.0
+      dxdkwzz = 0.0
+      dydkwxx = 0.0
+      dydkwxy = 0.0
+      dydkwxz = 0.0
+      dydkwyx = 0.0
+      dydkwyy = 0.0
+      dydkwyz = 0.0
+      dydkwzx = 0.0
+      dydkwzy = 0.0
+      dydkwzz = 0.0
                   
 
 !     ------------------------------
@@ -1260,6 +1281,7 @@ c
      &     dyuzy(nxdim, nydim), dxuzz(nxdim, nydim), dyuzz(nxdim,nydim)
 
       real:: rho(nxdim,nydim), xkalp, xkbet, xkperp, sgn_kprl, akprl_min
+      common/upcom/akprl_min
 
 
 
@@ -1495,6 +1517,7 @@ c
      &     uzx(nxdim, nydim), uzy(nxdim, nydim), uzz(nxdim,nydim)
 
       real:: rho(nxdim,nydim),xkalp, xkbet, xkperp, sgn_kprl, akprl_min
+      common/upcom/akprl_min
       real:: xkprl, akprl
 
       integer:: n_psi_dim, nuper, nupar, n_psi
@@ -1795,6 +1818,7 @@ c
 
       real:: rho(nxdim, nydim), xkalp, xkbet, xkprl, xkperp, sgn_kprl, 
      &  akprl, akprl_min
+      common/upcom/akprl_min
 
       integer:: n_psi_dim, nuper, nupar, n_psi
 
@@ -2094,6 +2118,7 @@ c
 
       real:: rho(nxdim, nydim), xkalp, xkbet, xkprl, xkperp, sgn_kprl, 
      &   akprl, akprl_min
+      common/upcom/akprl_min
 
       integer:: n_psi_dim, nuper, nupar, n_psi
 
