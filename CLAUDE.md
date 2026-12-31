@@ -39,7 +39,8 @@ test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror'
 - `out38` is compared quantity by quantity using `test/out38.layout`, so a failure names the arrays that changed. The
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
 - 529-JET-ql, 529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
-  changed. Quasilinear power and `wdot` differ by 10-30% in them; do not tune the code to close that gap.
+  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.6-0.7 (D), 1.0-1.1 (He3); WHAM
+  0.65 (e), 0.43 (D). Do not tune the code to close these gaps, but see Open questions for WHAM.
 - For a change that should not alter results, also run the old binary (`XAORSA`, `RUNDIR`) and `cmp` the two `out38`
   files: on one machine they should be identical, which is stricter than the gold comparison.
 - Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
@@ -61,8 +62,8 @@ case before overhauling any of these, and remove the entry here once it is cover
 - [ ] Quasilinear coefficients and power of ion species 3-6: zero in every case (hydrogen, species 3 in the JET cases,
       is not resonant; there are no species 4-6).
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
-- [ ] Options never varied: `read_ztable`, `isigma = 0`,
-      `nzfun` other than 1, `odd_order`, `eqdsk_special`, slowing-down ions (`eta_slo`), `plot_only`, `read_solution`.
+- [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`, `eqdsk_special`,
+      slowing-down ions (`eta_slo`), `plot_only`, `read_solution`.
 - [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
       input is what was intended.
 
@@ -84,6 +85,18 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   outside `rholim`.
 - `use_new_wdot = .true.` with `ndist = 1`: `wdot_new_maxwellian` calls `QLSUM_NON_MAXWELLIAN` but applies the
   Maxwellian prefactor (`pi**1.5 * aimag`) instead of `-pi/2 * real`.
+- `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
+
+### Open questions
+
+- k_phi near the axis of a mirror. R is never 0 on the grid (the first point is at dx/2), but `xkphi` still has a floor
+  at R = 1 mm, reached in WHAM-mirror's domain above `nmodesx = 80`. The curl terms, `sigma.f` and `ql_myra.f` use 1/R
+  without a floor, so the two disagree there. Proposed, not done: remove the floor and stop if any R <= 0.
+- The conductivity uses k_phi = n/R as a local plane wave, which is not valid within about a gyroradius of the axis (1.7
+  cm for 5 keV D at 0.85 T). Idea: n/sqrt(R**2 + a**2) in the conductivity only, exact n/R in the curl terms. A modelling
+  choice for the user; first compare a few values of `a` in WHAM-mirror.
+- Quasilinear power of D in WHAM-mirror is 0.43 of `wdot`, a larger gap than in the JET cases. Not known whether this is
+  resolution or an error in the mirror path.
 
 ## Run
 

@@ -59,6 +59,14 @@ make
 ctest
 ```
 
+# Tests
+```
+make
+ctest -j6 --output-on-failure   # all cases, or ./runtests.sh to run them one after the other
+```
+Takes about 10 minutes. The cases and what they cover are described in [test/README.md](test/README.md). CI is currently
+off for the `turbo` branch.
+
 # Inputs
   - `ZTABLE.TXT` - numerical lookup table for Plasma Dispersion function 
   - `grfont.dat` - needed for graphics in both AORSA and CQL3D
@@ -107,10 +115,12 @@ This directory contains the stable release of AORSA.
 
 src/ source for building AORSA
 
-src/FFTPACK , src/CQL3DSETUP : source for additional AORSA dependencies
+src/FFTPACK , src/CQL3D_SETUP : source for additional AORSA dependencies
 
-src/JAGERHP : special version of AORSA used for lower hybrid and testing odd order derivative
+test/ regression tests
 
-src/SAVE* , src/NEW , src/BACKUP : other versions of AORSA
+doc/papers/ publications on AORSA and its methods
+
+aorsa2d_namelist_descriptions.md : the inputs in aorsa2d.in
 
 
