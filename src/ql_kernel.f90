@@ -7,7 +7,9 @@
 !  - A Fourier mode k enters through J_l(k_perp u_perp), which is interpolated in
 !    k_perp between a few nodes. The cell and the weights of a mode do not depend
 !    on u_perp. So sums over all modes are first collected on the nodes ("collect")
-!    and then multiplied by the table J_l(node, u_perp) for all u_perp.
+!    and then multiplied by the table J_l(node, u_perp) for all u_perp ("expand").
+!    The modes are done in blocks, so that everything between the fields and the
+!    collected sums stays in the L1 cache.
 !  - The two resonant sums differ only by a factor: S31 = S11 * sqrt(2) u_par/u_perp,
 !    and only the real part of the products is needed.
 !  - The resonant sums that go to the velocity bins cannot be collected first: there
@@ -35,7 +37,7 @@ module ql_kernel
   type modes_t
      integer :: nk = 0, nkx = 0, nky = 0
      real(r8), allocatable :: kx(:), ky(:)
-     complex(r8), allocatable :: ep(:), em(:), ez(:)
+     real(r8), allocatable :: er(:, :), ei(:, :)             ! (mode, 1:3): E+, E-, E parallel
   end type modes_t
 
   ! what does not change from point to point
@@ -63,15 +65,16 @@ module ql_kernel
      real(r8), allocatable :: br(:), bi(:), ir(:), ii(:)                 ! exp(i beta), its inverse
      real(r8), allocatable :: kpar(:), kperp(:), npara(:), t(:)
      real(r8), allocatable :: a(:, :)                                    ! interpolation weights
-     integer, allocatable :: node(:), res(:)                             ! first node; resonant modes
+     integer, allocatable :: node(:), res(:), first(:)                   ! first node; resonant modes
      real(r8), allocatable :: jt(:, :, :)                                ! J_l(u_perp, node), l >= 0
-     real(r8), allocatable :: c(:, :), ck(:, :), cw(:, :)                ! collected sums
-     real(r8), allocatable :: q(:, :, :)                                 ! b, c, e, f (u_perp, 4, u_par)
-     real(r8), allocatable :: z(:, :), g(:), zetar(:), zetai(:)
+     real(r8), allocatable :: c(:, :), ck(:, :), cw(:, :)                ! collected sums (i, node)
+     real(r8), allocatable :: q(:, :, :)                                 ! b, c, e, f (u_perp, 4, u_par),
+     logical, allocatable :: used(:)                                     ! only set where used(u_par)
   end type work_t
 
   real(r8), parameter :: cells_per_unit = 8
   integer, parameter :: ndeg = 8, maxnode = 1200, maxpt = 8
+  integer, parameter :: nb = 64                              ! modes per block
 
 contains
 
@@ -81,16 +84,16 @@ contains
     real(r8), intent(in) :: kx(nkx), ky(nky)
     complex(r8), intent(in) :: ex(nkx, nky), ey(nkx, nky), ez(nkx, nky)
     complex(r8), parameter :: im = (0._r8, 1._r8)
+    complex(r8) :: e(3)
     integer :: n, m, k
     md%nkx = nkx; md%nky = nky; md%nk = nkx*nky
-    allocate(md%kx(md%nk), md%ky(md%nk), md%ep(md%nk), md%em(md%nk), md%ez(md%nk))
+    allocate(md%kx(md%nk), md%ky(md%nk), md%er(md%nk + 24, 3), md%ei(md%nk + 24, 3))      ! see new_work
     do n = 1, nkx
        do m = 1, nky
           k = m + (n - 1)*nky
           md%kx(k) = kx(n); md%ky(k) = ky(m)
-          md%ep(k) = sqrt(0.5_r8)*(ex(n, m) - im*ey(n, m))
-          md%em(k) = sqrt(0.5_r8)*(ex(n, m) + im*ey(n, m))
-          md%ez(k) = ez(n, m)
+          e = [sqrt(0.5_r8)*(ex(n, m) - im*ey(n, m)), sqrt(0.5_r8)*(ex(n, m) + im*ey(n, m)), ez(n, m)]
+          md%er(k, :) = real(e); md%ei(k, :) = aimag(e)
        end do
     end do
   end subroutine set_modes
@@ -99,12 +102,15 @@ contains
     type(work_t), intent(out) :: w
     integer, intent(in) :: nk, nnode
     type(species_t), intent(in) :: sp
-    allocate(w%xr(nk), w%xi(nk), w%yr(nk), w%yi(nk), w%zr(nk), w%zi(nk))
-    allocate(w%br(nk), w%bi(nk), w%ir(nk), w%ii(nk), w%kpar(nk), w%kperp(nk), w%npara(nk), w%t(nk))
-    allocate(w%a(maxpt, nk), w%node(nk), w%res(nk))
+    integer :: ld
+    ! A few more elements than modes: with a power of 2 (32 x 32 modes) the same mode in all
+    ! arrays would be at the same address modulo 4 KB, and only 12 of them fit in the L1 cache.
+    ld = nk + 24
+    allocate(w%xr(ld), w%xi(ld), w%yr(ld), w%yi(ld), w%zr(ld), w%zi(ld))
+    allocate(w%br(ld), w%bi(ld), w%ir(ld), w%ii(ld), w%kpar(ld), w%kperp(ld), w%npara(ld), w%t(ld))
+    allocate(w%a(merge(maxpt, 4, sp%nzeta == 1), nk), w%node(ld), w%res(ld), w%first(0:nnode))
     allocate(w%jt(sp%nuper, nnode, 0:sp%lmax+1), w%c(8, nnode), w%ck(12, nnode), w%cw(12, nnode))
-    allocate(w%q(sp%nuper, 4, sp%nupar))
-    allocate(w%z(nk, 6), w%g(nk), w%zetar(nk), w%zetai(nk))
+    allocate(w%q(sp%nuper, 4, sp%nupar), w%used(sp%nupar))
   end subroutine new_work
 
   ! --- Bessel functions ---
@@ -179,26 +185,22 @@ contains
     integer, intent(in) :: nnode, ldj
     real(r8), intent(in) :: x(nnode)
     real(r8), intent(inout) :: jt(sp%nuper, ldj, 0:sp%lmax+1)
-    real(r8) :: v(0:4*((sp%lmax + 5)/4) - 1), y, d
-    integer :: i, k, n, ic, l, nl
-    nl = size(v)
-    do k = 1, nnode
-       do i = 1, sp%nuper
-          y = x(k)*sp%up(i)*cells_per_unit
-          ic = int(y) + 1
-          d = (y - (ic - 0.5_r8))/cells_per_unit
-          !$omp simd
-          do l = 0, nl - 1
-             v(l) = sp%jtab(l, ndeg, ic)
-          end do
-          do n = ndeg - 1, 0, -1
-             !$omp simd
-             do l = 0, nl - 1
-                v(l) = v(l)*d + sp%jtab(l, n, ic)
+    real(r8) :: v(4), y, d
+    integer :: i, k, n, ic, l, g
+    do g = 0, sp%lmax + 1, 4                                 ! 4 functions stay in one register
+       do k = 1, nnode
+          do i = 1, sp%nuper
+             y = x(k)*sp%up(i)*cells_per_unit
+             ic = int(y) + 1
+             d = (y - (ic - 0.5_r8))/cells_per_unit
+             v = sp%jtab(g:g+3, ndeg, ic)
+             !GCC$ unroll 8
+             do n = ndeg - 1, 0, -1
+                v = v*d + sp%jtab(g:g+3, n, ic)
              end do
-          end do
-          do l = 0, sp%lmax + 1
-             jt(i, k, l) = v(l)
+             do l = g, min(g + 3, sp%lmax + 1)
+                jt(i, k, l) = v(l-g+1)
+             end do
           end do
        end do
     end do
@@ -260,16 +262,17 @@ contains
     end do
 
     do n = 1, md%nkx
+       !$omp simd private(k, cr, ci)
        do m = 1, md%nky
           k = m + (n - 1)*md%nky
           cr = real(cx(n))*real(cy(m)) - aimag(cx(n))*aimag(cy(m))
           ci = real(cx(n))*aimag(cy(m)) + aimag(cx(n))*real(cy(m))
-          w%xr(k) = real(md%ep(k))*cr - aimag(md%ep(k))*ci
-          w%xi(k) = real(md%ep(k))*ci + aimag(md%ep(k))*cr
-          w%yr(k) = real(md%em(k))*cr - aimag(md%em(k))*ci
-          w%yi(k) = real(md%em(k))*ci + aimag(md%em(k))*cr
-          w%zr(k) = real(md%ez(k))*cr - aimag(md%ez(k))*ci
-          w%zi(k) = real(md%ez(k))*ci + aimag(md%ez(k))*cr
+          w%xr(k) = md%er(k, 1)*cr - md%ei(k, 1)*ci
+          w%xi(k) = md%er(k, 1)*ci + md%ei(k, 1)*cr
+          w%yr(k) = md%er(k, 2)*cr - md%ei(k, 2)*ci
+          w%yi(k) = md%er(k, 2)*ci + md%ei(k, 2)*cr
+          w%zr(k) = md%er(k, 3)*cr - md%ei(k, 3)*ci
+          w%zi(k) = md%er(k, 3)*ci + md%ei(k, 3)*cr
        end do
     end do
 
@@ -283,12 +286,15 @@ contains
        x(i) = kmax*abs(pt%zfac)*real(i - 1, r8)/(pt%nnode - 1)
     end do
     if (pt%npt == 3) then
-       if (pt%sgnz < 0) x(1:pt%nnode) = x(pt%nnode:1:-1)
+       cr = 0
+       if (pt%sgnz < 0) then
+          x(1:pt%nnode) = x(pt%nnode:1:-1)
+          cr = pt%nnode - 1
+          scale = -scale
+       end if
        !$omp simd private(s, i)
        do k = 1, md%nk
-          s = w%kperp(k)*scale
-          if (pt%sgnz < 0) s = (pt%nnode - 1) - s
-          s = max(s, 0._r8)
+          s = max(cr + w%kperp(k)*scale, 0._r8)
           i = min(int(s), pt%nnode - 2)
           s = s - i
           ! quadratic with nodes i, i+1, i+2 (counted from 1); in the first cell linear
@@ -298,18 +304,23 @@ contains
           w%a(3, k) = merge(0.5_r8*s*(s + 1), 0._r8, i > 0)
        end do
     else
+       !$omp simd private(s, i)
        do k = 1, md%nk
           s = w%kperp(k)*scale
           i = max(0, min(nint(s) - pt%npt/2, pt%nnode - pt%npt))
-          s = s - i
+          w%t(k) = s - i
           w%node(k) = i + 1
-          do j = 0, pt%npt - 1
-             cr = 1
-             do m = 0, pt%npt - 1
-                if (m /= j) cr = cr*(s - m)/(j - m)
-             end do
-             w%a(j+1, k) = cr
+       end do
+       do j = 0, pt%npt - 1                                  ! Lagrange polynomials
+          cr = 1
+          do m = 0, pt%npt - 1
+             if (m /= j) cr = cr/(j - m)
           end do
+          w%npara(1:md%nk) = cr
+          do m = 0, pt%npt - 1
+             if (m /= j) w%npara(1:md%nk) = w%npara(1:md%nk)*(w%t(1:md%nk) - m)
+          end do
+          w%a(j+1, 1:md%nk) = w%npara(1:md%nk)
        end do
     end if
 
@@ -323,59 +334,139 @@ contains
     type(point_t), intent(in) :: pt
     type(work_t), intent(inout) :: w
     real(r8), parameter :: c = 2.99792458e8_r8, y0 = 1.5_r8
-    real(r8) :: kpar, sgn, g0, gam, y, fp, fm, eps
+    real(r8) :: kpar, sgn, g0, d, eps, k0
     integer :: k
     eps = merge(0._r8, 1e-8_r8, sp%nzeta == 1)
     g0 = abs(pt%omgc/(2*pt%alpha)*pt%gradb)
     if (sp%electron) g0 = 0
-    !$omp simd private(kpar, sgn, gam, y, fp, fm)
+    k0 = pt%uzz*pt%kphi
+    associate (t => w%t(1:md%nk), kp => w%kpar(1:md%nk))
+      t = kp
+      if (sp%upshift == 0) t = k0
+      if (sp%upshift == -1) t = merge(k0, kp, w%kperp(1:md%nk) - eps > sp%xk_cutoff)
+      if (sp%upshift == -2) t = merge(sign(sp%akprl_min, kp), kp, abs(kp) < sp%akprl_min)
+      if (sp%upshift == 0) then
+         w%npara(1:md%nk) = merge(1e-6_r8, t, t == 0)*c/sp%omega
+         return
+      end if
+    end associate
+    ! k_par divided by the broadening factor, see broadening in zfun_vec.f90
+    !$omp simd private(kpar, sgn, d)
     do k = 1, md%nk
-       kpar = w%kpar(k)
-       if (sp%upshift == 0) kpar = pt%uzz*pt%kphi
-       if (sp%upshift == -1 .and. w%kperp(k) - eps > sp%xk_cutoff) kpar = pt%uzz*pt%kphi
-       sgn = sign(1._r8, kpar)
-       if (sp%upshift == -2 .and. abs(kpar) < sp%akprl_min) kpar = sp%akprl_min*sgn
-       if (kpar == 0) kpar = 1e-6_r8
-       gam = max(g0/kpar**2, 0.01_r8)
-       fp = (sqrt(1 + 4*gam*y0) - 1)/(2*gam*y0)
-       y = merge(y0, -y0, 1 - 4*gam*y0 >= 0)
-       fm = (1 - sqrt(max(1 - 4*gam*y, 0._r8)))/(2*gam*y)
-       if (sp%upshift /= 0) kpar = kpar/merge(fp, fm, sgn >= 0)
-       w%npara(k) = kpar*c/sp%omega
+       kpar = merge(1e-6_r8, w%t(k), w%t(k) == 0)
+       d = 4*y0*max(g0/kpar**2, 0.01_r8)
+       sgn = merge(-1._r8, 1._r8, d <= 1)
+       sgn = merge(1._r8, sgn, w%t(k) >= 0)
+       w%npara(k) = kpar*(0.5_r8 + 0.5_r8*sqrt(1 + sgn*d))*c/sp%omega
     end do
   end subroutine parallel_index
 
   ! --- sums ---
 
-  ! c(:, node) = c(:, node) + weight * v for the nodes of a mode
-  subroutine collect(nc, npt, c, a, v)
-    integer, intent(in) :: nc, npt
-    real(r8), intent(inout) :: c(nc, npt)
-    real(r8), intent(in) :: a(npt), v(nc)
-    integer :: i, j
-    do j = 1, npt
-       !$omp simd
-       do i = 1, nc
-          c(i, j) = c(i, j) + a(j)*v(i)
+  ! c(:, node) = c(:, node) + weight * v for the nodes of m modes. Two routines with the
+  ! constants written out, because the general loops are 5 times slower.
+  subroutine collect8(m, npt, lda, node, a, v, c)
+    integer, intent(in) :: m, npt, lda, node(m)
+    real(r8), intent(in) :: a(lda, m), v(8, m)
+    real(r8), intent(inout) :: c(8, *)
+    integer :: i, j, k, n
+    if (npt == 3) then
+       do k = 1, m
+          n = node(k) - 1
+          do j = 1, 3
+             !$omp simd
+             do i = 1, 8
+                c(i, n+j) = c(i, n+j) + a(j, k)*v(i, k)
+             end do
+          end do
        end do
-    end do
-  end subroutine collect
+    else
+       do k = 1, m
+          n = node(k) - 1
+          do j = 1, npt
+             !$omp simd
+             do i = 1, 8
+                c(i, n+j) = c(i, n+j) + a(j, k)*v(i, k)
+             end do
+          end do
+       end do
+    end if
+  end subroutine collect8
 
-  ! s(:) = sum over nodes of c(ic, node) * J(:, node)
-  subroutine expand(nu, nnode, nc, ic, c, sgn, jt, s)
-    integer, intent(in) :: nu, nnode, nc, ic
-    real(r8), intent(in) :: c(nc, nnode), sgn, jt(nu, nnode)
-    real(r8), intent(inout) :: s(nu)
-    real(r8) :: f
+  subroutine collect12(m, npt, lda, node, a, v, c)
+    integer, intent(in) :: m, npt, lda, node(m)
+    real(r8), intent(in) :: a(lda, m), v(12, m)
+    real(r8), intent(inout) :: c(12, *)
+    integer :: i, j, k, n
+    if (npt == 3) then
+       do k = 1, m
+          n = node(k) - 1
+          do j = 1, 3
+             !$omp simd
+             do i = 1, 12
+                c(i, n+j) = c(i, n+j) + a(j, k)*v(i, k)
+             end do
+          end do
+       end do
+    else
+       do k = 1, m
+          n = node(k) - 1
+          do j = 1, npt
+             !$omp simd
+             do i = 1, 12
+                c(i, n+j) = c(i, n+j) + a(j, k)*v(i, k)
+             end do
+          end do
+       end do
+    end if
+  end subroutine collect12
+
+  ! sr(:) = sr(:) + sgn * sum over nodes of c(1, node) * J(:, node), and si with c(2, node)
+  subroutine expand(nu, nnode, ldc, c, sgn, jt, sr, si)
+    integer, intent(in) :: nu, nnode, ldc
+    real(r8), intent(in) :: c(ldc, nnode), sgn, jt(nu, nnode)
+    real(r8), intent(inout) :: sr(nu), si(nu)
+    real(r8) :: f1, f2, f3, f4, g1, g2, g3, g4
     integer :: i, j
-    do j = 1, nnode
-       f = sgn*c(ic, j)
+    do j = 1, nnode - 3, 4
+       f1 = sgn*c(1, j); f2 = sgn*c(1, j+1); f3 = sgn*c(1, j+2); f4 = sgn*c(1, j+3)
+       g1 = sgn*c(2, j); g2 = sgn*c(2, j+1); g3 = sgn*c(2, j+2); g4 = sgn*c(2, j+3)
        !$omp simd
        do i = 1, nu
-          s(i) = s(i) + f*jt(i, j)
+          sr(i) = sr(i) + f1*jt(i, j) + f2*jt(i, j+1) + f3*jt(i, j+2) + f4*jt(i, j+3)
+          si(i) = si(i) + g1*jt(i, j) + g2*jt(i, j+1) + g3*jt(i, j+2) + g4*jt(i, j+3)
+       end do
+    end do
+    do j = nnode - mod(nnode, 4) + 1, nnode
+       f1 = sgn*c(1, j); g1 = sgn*c(2, j)
+       !$omp simd
+       do i = 1, nu
+          sr(i) = sr(i) + f1*jt(i, j)
+          si(i) = si(i) + g1*jt(i, j)
        end do
     end do
   end subroutine expand
+
+  ! Transposed: x = x + sgn * sum over nodes and u_perp of J (c(1, node) tr - c(2, node) ti),
+  ! and y the same with c(7, node) and c(8, node)
+  subroutine project(nu, nnode, c, sgn, jt, tr, ti, x, y)
+    integer, intent(in) :: nu, nnode
+    real(r8), intent(in) :: c(12, nnode), sgn, jt(nu, nnode), tr(nu), ti(nu)
+    real(r8), intent(inout) :: x, y
+    real(r8) :: a, b
+    integer :: i, j
+    do j = 1, nnode
+       if (c(1, j) == 0 .and. c(2, j) == 0 .and. c(7, j) == 0 .and. c(8, j) == 0) cycle
+       a = 0; b = 0
+       !$omp simd reduction(+: a, b)
+       do i = 1, nu
+          a = a + jt(i, j)*tr(i)
+          b = b + jt(i, j)*ti(i)
+       end do
+       x = x + sgn*(c(1, j)*a - c(2, j)*b)
+       y = y + sgn*(c(7, j)*a - c(8, j)*b)
+    end do
+  end subroutine project
 
   ! sign of J_l(z) relative to J_|l|(|z|)
   pure real(r8) function bessel_sign(l, sgnz)
@@ -389,50 +480,121 @@ contains
   subroutine start_harmonics(nk, l, w)
     integer, intent(in) :: nk, l                             ! l <= 0
     type(work_t), intent(inout) :: w
-    real(r8) :: pr, pi_, t, qr, qi
-    integer :: k, i
-    !$omp simd private(pr, pi_, t, qr, qi, i)
-    do k = 1, nk
-       pr = 1; pi_ = 0
-       do i = 1, -l
-          t = pr*w%ir(k) - pi_*w%ii(k); pi_ = pr*w%ii(k) + pi_*w%ir(k); pr = t
-       end do
-       qr = pr*w%br(k) - pi_*w%bi(k); qi = pr*w%bi(k) + pi_*w%br(k)
-       t = w%xr(k)*qr - w%xi(k)*qi; w%xi(k) = w%xr(k)*qi + w%xi(k)*qr; w%xr(k) = t
-       qr = pr*w%ir(k) - pi_*w%ii(k); qi = pr*w%ii(k) + pi_*w%ir(k)
-       t = w%yr(k)*qr - w%yi(k)*qi; w%yi(k) = w%yr(k)*qi + w%yi(k)*qr; w%yr(k) = t
-       t = w%zr(k)*pr - w%zi(k)*pi_; w%zi(k) = w%zr(k)*pi_ + w%zi(k)*pr; w%zr(k) = t
+    integer :: i
+    do i = 1, -l + 1
+       if (i < -l) call times(w%xr, w%xi)                    ! exp(i (l+1) beta); l = 0: below
+       if (i <= -l) call times(w%zr, w%zi)                   ! exp(i l beta)
+       call times(w%yr, w%yi)                                ! exp(i (l-1) beta)
     end do
+    if (l == 0) call multiply(nk, w%br, w%bi, w%xr, w%xi)
+  contains
+    subroutine times(xr, xi)
+      real(r8), intent(inout) :: xr(nk), xi(nk)
+      call multiply(nk, w%ir, w%ii, xr, xi)
+    end subroutine times
   end subroutine start_harmonics
 
-  subroutine next_harmonic(nk, w)
-    integer, intent(in) :: nk
-    type(work_t), intent(inout) :: w
+  ! x = x * b, complex
+  pure subroutine multiply(n, br, bi, xr, xi)
+    integer, intent(in) :: n
+    real(r8), intent(in) :: br(n), bi(n)
+    real(r8), intent(inout) :: xr(n), xi(n)
     real(r8) :: t
-    integer :: k
+    integer :: i
     !$omp simd private(t)
-    do k = 1, nk
-       t = w%xr(k)*w%br(k) - w%xi(k)*w%bi(k); w%xi(k) = w%xr(k)*w%bi(k) + w%xi(k)*w%br(k); w%xr(k) = t
-       t = w%yr(k)*w%br(k) - w%yi(k)*w%bi(k); w%yi(k) = w%yr(k)*w%bi(k) + w%yi(k)*w%br(k); w%yr(k) = t
-       t = w%zr(k)*w%br(k) - w%zi(k)*w%bi(k); w%zi(k) = w%zr(k)*w%bi(k) + w%zi(k)*w%br(k); w%zr(k) = t
+    do i = 1, n
+       t = xr(i)*br(i) - xi(i)*bi(i)
+       xi(i) = xr(i)*bi(i) + xi(i)*br(i)
+       xr(i) = t
     end do
-  end subroutine next_harmonic
+  end subroutine multiply
 
-  ! Sums over all modes on the nodes, conjugated: c(1:2) for J_l+1, c(3:4) J_l-1, c(5:6) J_l
-  subroutine collect_all(nk, npt, nnode, w)
-    integer, intent(in) :: nk, npt, nnode
+  ! The sums over all modes for harmonic l, collected on the nodes: w%c for S and, if
+  ! want_all, w%cw for T with the Z functions. Unless it is the first harmonic, the fields
+  ! are first multiplied by exp(i beta). In w%cw: 1:4 X Z0 (J_l+1) and Y Z0 (J_l-1),
+  ! 5:8 Z Z1 and Z Z2 (J_l), 9:12 X Z1 and Y Z1.
+  subroutine mode_sums(md, sp, pt, w, l, first, want_s, want_all)
+    type(modes_t), intent(in) :: md
+    type(species_t), intent(in) :: sp
+    type(point_t), intent(in) :: pt
     type(work_t), intent(inout) :: w
-    real(r8) :: v(8)
-    integer :: k
-    w%c(:, 1:nnode) = 0
-    v = 0
-    do k = 1, nk
-       v(1) = w%xr(k); v(2) = -w%xi(k)
-       v(3) = w%yr(k); v(4) = -w%yi(k)
-       v(5) = w%zr(k); v(6) = -w%zi(k)
-       call collect(8, npt, w%c(1, w%node(k)), w%a(1, k), v)
+    integer, intent(in) :: l
+    logical, intent(in) :: first, want_s, want_all
+    real(r8), parameter :: c = 2.99792458e8_r8
+    real(r8) :: v(8, nb), s(12, nb), kp(nb), zr(nb), zi(nb), g(nb), z(nb, 6), g0, wr, wi, u
+    integer :: k0, m, i, lda
+    lda = size(w%a, 1)
+    if (want_s) w%c(:, 1:pt%nnode) = 0
+    if (want_all) w%cw(:, 1:pt%nnode) = 0
+    g0 = abs(l*pt%omgc/(2*pt%alpha)*pt%gradb)
+    wr = (real(pt%omgrfc) - l*pt%omgc)/pt%alpha
+    wi = aimag(pt%omgrfc)/pt%alpha
+    do k0 = 0, md%nk - 1, nb
+       m = min(nb, md%nk - k0)
+       if (.not. first) then
+          call multiply(m, w%br(k0+1), w%bi(k0+1), w%xr(k0+1), w%xi(k0+1))
+          call multiply(m, w%br(k0+1), w%bi(k0+1), w%yr(k0+1), w%yi(k0+1))
+          call multiply(m, w%br(k0+1), w%bi(k0+1), w%zr(k0+1), w%zi(k0+1))
+       end if
+       if (want_s) then
+          call fields(w%xr(k0+1), w%xi(k0+1), w%yr(k0+1), w%yi(k0+1), w%zr(k0+1), w%zi(k0+1), v)
+          call collect8(m, pt%npt, lda, w%node(k0+1), w%a(1, k0+1), v, w%c)
+       end if
+       if (want_all) then
+          !$omp simd private(u)
+          do i = 1, m
+             u = merge(1e-6_r8, w%kpar(k0+i), w%kpar(k0+i) == 0)
+             kp(i) = u
+             u = 1/u
+             zr(i) = wr*u
+             zi(i) = wi*u
+             g(i) = merge(0._r8, max(g0*u*u, 0.01_r8), sp%electron)
+          end do
+          call z_approx_vec(m, wi /= 0, kp, zr, zi, g, z(1, 1), z(1, 2), z(1, 3), z(1, 4), z(1, 5), z(1, 6))
+          u = sp%omega/c
+          kp(1:m) = u/kp(1:m)                                ! 1/n_par
+          call products(w%xr(k0+1), w%xi(k0+1), z(1, 1), w%yr(k0+1), w%yi(k0+1), z(1, 1), kp, s(1, 1))
+          call products(w%zr(k0+1), w%zi(k0+1), z(1, 3), w%zr(k0+1), w%zi(k0+1), z(1, 5), kp, s(5, 1))
+          call products(w%xr(k0+1), w%xi(k0+1), z(1, 3), w%yr(k0+1), w%yi(k0+1), z(1, 3), kp, s(9, 1))
+          call collect12(m, pt%npt, lda, w%node(k0+1), w%a(1, k0+1), s, w%cw)
+       end if
     end do
-  end subroutine collect_all
+
+  contains
+
+    ! conjugated: 1:2 for J_l+1, 3:4 for J_l-1, 5:6 for J_l
+    subroutine fields(xr, xi, yr, yi, zr, zi, v)
+      real(r8), intent(in), dimension(m) :: xr, xi, yr, yi, zr, zi
+      real(r8), intent(out) :: v(8, m)
+      integer :: i
+      !$omp simd
+      do i = 1, m
+         v(1, i) = xr(i); v(2, i) = -xi(i); v(3, i) = yr(i); v(4, i) = -yi(i)
+      end do
+      !$omp simd
+      do i = 1, m
+         v(5, i) = zr(i); v(6, i) = -zi(i); v(7, i) = 0; v(8, i) = 0
+      end do
+    end subroutine fields
+
+    ! s(1:2) = x a b, s(3:4) = y a c with complex b and c
+    subroutine products(xr, xi, b, yr, yi, c, a, s)
+      real(r8), intent(in), dimension(m) :: xr, xi, yr, yi, a
+      real(r8), intent(in), dimension(nb, 2) :: b, c
+      real(r8), intent(inout) :: s(12, m)
+      real(r8) :: br, bi, cr, ci
+      integer :: i
+      !$omp simd private(br, bi, cr, ci)
+      do i = 1, m
+         br = a(i)*b(i, 1); bi = a(i)*b(i, 2)
+         cr = a(i)*c(i, 1); ci = a(i)*c(i, 2)
+         s(1, i) = xr(i)*br - xi(i)*bi
+         s(2, i) = xr(i)*bi + xi(i)*br
+         s(3, i) = yr(i)*cr - yi(i)*ci
+         s(4, i) = yr(i)*ci + yi(i)*cr
+      end do
+    end subroutine products
+  end subroutine mode_sums
 
   ! b, c, e, f in w%q, and the power and forces fx, fy integrated over u_perp.
   !   dper(u_perp) gpar(u_par): dfduper of a Maxwellian
@@ -452,56 +614,56 @@ contains
     real(r8), intent(inout) :: nresonant
     real(r8), dimension(sp%nuper) :: v0r, v0i, v1r, v1i, dw, tr, ti
     real(r8), dimension(sp%nuper) :: w0r, w0i, w1r, w1i
-    real(r8) :: s(sp%nuper, 12), v(12)
-    real(r8) :: nwcw, rr, up0, upi, f, p, g, h, beta, du, sp1, sm1, s0, rp, rm
-    integer :: l, k, ir, nres, i, j, nu, npt
+    real(r8) :: v(12)
+    real(r8) :: nwcw, rr, rmax, up0, upi, f, p, g, h, beta, du, sp1, sm1, s0, rp, rm
+    integer :: l, k, ir, nres, i, j, nu, npt, nn, lda
+    logical :: want
 
     call parallel_index(md, sp, pt, w)
-    nu = sp%nuper; npt = pt%npt
+    rmax = 1.000001_r8*maxval(abs(w%npara(1:md%nk)))*maxval(abs(sp%upar))/pt%sqmut0
+    nu = sp%nuper; npt = pt%npt; nn = pt%nnode; lda = size(w%a, 1)
     du = (sp%upar(sp%nupar) - sp%upar(1))/(sp%nupar - 1)
-    w%q = 0; wdot = 0; fx = 0; fy = 0; wdot_all = 0
+    w%used = .false.; wdot = 0; fx = 0; fy = 0; wdot_all = 0
     dw = sp%weight
     if (sp%maxwellian) dw = sp%weight*dper
 
     call start_harmonics(md%nk, -sp%lmax, w)
     do l = -sp%lmax, sp%lmax
-       if (l > -sp%lmax) call next_harmonic(md%nk, w)
        sp1 = bessel_sign(l + 1, pt%sgnz); sm1 = bessel_sign(l - 1, pt%sgnz); s0 = bessel_sign(l, pt%sgnz)
 
        ! resonant modes
        nwcw = l*pt%wcw
        rr = 1 - nwcw
        nres = 0
-       do k = 1, md%nk
+       do k = 1, merge(md%nk, 0, abs(rr) <= rmax)
           rp = rr - w%npara(k)*sp%upar(sp%nupar)/pt%sqmut0
           rm = rr - w%npara(k)*sp%upar(1)/pt%sqmut0
           w%res(nres + 1) = k
           nres = nres + merge(1, 0, rp*rm <= 0)
           if (nres == md%nk) exit
        end do
-       if (nres == 0 .and. .not. want_all) cycle
        nresonant = nresonant + nres
+       want = nres > 0 .or. want_all
+       call mode_sums(md, sp, pt, w, l, l == -sp%lmax, want, want_all)
+       if (.not. want) cycle
 
        ! sums S over all modes: v0 = S12 (J_l+1 and J_l-1), v1 = S3 (J_l)
-       call collect_all(md%nk, npt, pt%nnode, w)
        v0r = 0; v0i = 0; v1r = 0; v1i = 0
-       call expand(nu, pt%nnode, 8, 1, w%c, sp1, w%jt(1, 1, abs(l + 1)), v0r)
-       call expand(nu, pt%nnode, 8, 2, w%c, sp1, w%jt(1, 1, abs(l + 1)), v0i)
-       call expand(nu, pt%nnode, 8, 3, w%c, sm1, w%jt(1, 1, abs(l - 1)), v0r)
-       call expand(nu, pt%nnode, 8, 4, w%c, sm1, w%jt(1, 1, abs(l - 1)), v0i)
-       call expand(nu, pt%nnode, 8, 5, w%c, s0, w%jt(1, 1, abs(l)), v1r)
-       call expand(nu, pt%nnode, 8, 6, w%c, s0, w%jt(1, 1, abs(l)), v1i)
-       if (want_all) call all_terms(md, sp, pt, w, l, sp1, sm1, s0, fperp, v0r, v0i, v1r, v1i, wdot_all)
+       call expand(nu, nn, 8, w%c(1, 1), sp1, w%jt(1, 1, abs(l + 1)), v0r, v0i)
+       call expand(nu, nn, 8, w%c(3, 1), sm1, w%jt(1, 1, abs(l - 1)), v0r, v0i)
+       call expand(nu, nn, 8, w%c(5, 1), s0, w%jt(1, 1, abs(l)), v1r, v1i)
+       if (want_all) call all_terms(sp, pt, w, l, sp1, sm1, s0, fperp, v0r, v0i, v1r, v1i, wdot_all)
        if (nres == 0) cycle
 
        ! V = v0 + u_par v1
        v0r = v0r*sp%up; v0i = v0i*sp%up
        v1r = v1r*sq2; v1i = v1i*sq2
 
-       w%ck(:, 1:pt%nnode) = 0
-       if (sp%maxwellian) w%cw(:, 1:pt%nnode) = 0
+       w%ck(:, 1:nn) = 0
+       if (sp%maxwellian) w%cw(:, 1:nn) = 0
        w0r = 0; w0i = 0; w1r = 0; w1i = 0
 
+       call sort_by_node(nres, nn, w%node, w%first, w%res)
        do ir = 1, nres
           k = w%res(ir)
           up0 = pt%sqmut0/w%npara(k)*rr                      ! resonant u_par
@@ -511,6 +673,10 @@ contains
           j = min(i, sp%nupar - 1)
           p = (up0 - sp%upar(j))/du
           h = f*sq2*up0
+          if (.not. w%used(i)) then
+             w%q(:, :, i) = 0
+             w%used(i) = .true.
+          end if
 
           ! conjugated sums with kx, ky for the forces
           v(1) = md%kx(k)*w%xr(k); v(2) = -md%kx(k)*w%xi(k)
@@ -519,7 +685,7 @@ contains
           v(7) = md%ky(k)*w%xr(k); v(8) = -md%ky(k)*w%xi(k)
           v(9) = md%ky(k)*w%yr(k); v(10) = -md%ky(k)*w%yi(k)
           v(11) = md%ky(k)*w%zr(k); v(12) = -md%ky(k)*w%zi(k)
-          call collect(12, npt, w%ck(1, w%node(k)), w%a(1, k), v)
+          call collect12(1, npt, lda, w%node(k), w%a(1, k), v, w%ck)
 
           if (sp%maxwellian) then
              ! sums of dfduper T f (for S11) and dfduper T f sqrt(2) u_par (for S31)
@@ -530,7 +696,7 @@ contains
              v(7) = g*h*w%xr(k); v(8) = g*h*w%xi(k)
              v(9) = g*h*w%yr(k); v(10) = g*h*w%yi(k)
              v(11) = g*h*sq2*up0*w%zr(k); v(12) = g*h*sq2*up0*w%zi(k)
-             call collect(12, npt, w%cw(1, w%node(k)), w%a(1, k), v)
+             call collect12(1, npt, lda, w%node(k), w%a(1, k), v, w%cw)
              call bins(nu, npt, w%jt(1, w%node(k), abs(l+1)), w%jt(1, w%node(k), abs(l-1)), &
                   w%jt(1, w%node(k), abs(l)), w%a(1, k), sp%up, v0r, v0i, v1r, v1i, dw, up0, upi, nwcw, &
                   f*sp1*w%xr(k), f*sp1*w%xi(k), f*sm1*w%yr(k), f*sm1*w%yi(k), h*s0*w%zr(k), h*s0*w%zi(k), &
@@ -549,36 +715,44 @@ contains
           fy = fy + md%ky(k)*beta
        end do
 
-       ! the other half of the forces
-       s = 0
-       do i = 1, 12
-          j = mod(i - 1, 6)/2                                ! 0: J_l+1, 1: J_l-1, 2: J_l
-          if (j == 0) call expand(nu, pt%nnode, 12, i, w%ck, sp1, w%jt(1, 1, abs(l+1)), s(1, i))
-          if (j == 1) call expand(nu, pt%nnode, 12, i, w%ck, sm1, w%jt(1, 1, abs(l-1)), s(1, i - 2))
-          if (j == 2) call expand(nu, pt%nnode, 12, i, w%ck, s0, w%jt(1, 1, abs(l)), s(1, i))
-       end do
        if (sp%maxwellian) then
-          call expand(nu, pt%nnode, 12, 1, w%cw, sp1, w%jt(1, 1, abs(l+1)), w0r)
-          call expand(nu, pt%nnode, 12, 2, w%cw, sp1, w%jt(1, 1, abs(l+1)), w0i)
-          call expand(nu, pt%nnode, 12, 3, w%cw, sm1, w%jt(1, 1, abs(l-1)), w0r)
-          call expand(nu, pt%nnode, 12, 4, w%cw, sm1, w%jt(1, 1, abs(l-1)), w0i)
-          call expand(nu, pt%nnode, 12, 7, w%cw, sp1, w%jt(1, 1, abs(l+1)), w1r)
-          call expand(nu, pt%nnode, 12, 8, w%cw, sp1, w%jt(1, 1, abs(l+1)), w1i)
-          call expand(nu, pt%nnode, 12, 9, w%cw, sm1, w%jt(1, 1, abs(l-1)), w1r)
-          call expand(nu, pt%nnode, 12, 10, w%cw, sm1, w%jt(1, 1, abs(l-1)), w1i)
+          call expand(nu, nn, 12, w%cw(1, 1), sp1, w%jt(1, 1, abs(l+1)), w0r, w0i)
+          call expand(nu, nn, 12, w%cw(3, 1), sm1, w%jt(1, 1, abs(l-1)), w0r, w0i)
+          call expand(nu, nn, 12, w%cw(7, 1), sp1, w%jt(1, 1, abs(l+1)), w1r, w1i)
+          call expand(nu, nn, 12, w%cw(9, 1), sm1, w%jt(1, 1, abs(l-1)), w1r, w1i)
           w0r = w0r*sp%up; w0i = w0i*sp%up; w1r = w1r*sp%up; w1i = w1i*sp%up
-          call expand(nu, pt%nnode, 12, 5, w%cw, s0, w%jt(1, 1, abs(l)), w0r)
-          call expand(nu, pt%nnode, 12, 6, w%cw, s0, w%jt(1, 1, abs(l)), w0i)
-          call expand(nu, pt%nnode, 12, 11, w%cw, s0, w%jt(1, 1, abs(l)), w1r)
-          call expand(nu, pt%nnode, 12, 12, w%cw, s0, w%jt(1, 1, abs(l)), w1i)
+          call expand(nu, nn, 12, w%cw(5, 1), s0, w%jt(1, 1, abs(l)), w0r, w0i)
+          call expand(nu, nn, 12, w%cw(11, 1), s0, w%jt(1, 1, abs(l)), w1r, w1i)
        end if
-       ! here w0 = sum of dfduper f T, w1 = the same with sqrt(2) u_par
-       do i = 1, nu
-          fx = fx + dw(i)*(sp%up(i)*(s(i, 1)*w0r(i) - s(i, 2)*w0i(i)) + s(i, 5)*w1r(i) - s(i, 6)*w1i(i))
-          fy = fy + dw(i)*(sp%up(i)*(s(i, 7)*w0r(i) - s(i, 8)*w0i(i)) + s(i, 11)*w1r(i) - s(i, 12)*w1i(i))
-       end do
+       ! the other half of the forces: the products of the sums in w%ck with
+       ! w0 = sum of dfduper f T, w1 = the same with sqrt(2) u_par
+       w0r = dw*sp%up*w0r; w0i = dw*sp%up*w0i
+       w1r = dw*w1r; w1i = dw*w1i
+       call project(nu, nn, w%ck(1, 1), sp1, w%jt(1, 1, abs(l+1)), w0r, w0i, fx, fy)
+       call project(nu, nn, w%ck(3, 1), sm1, w%jt(1, 1, abs(l-1)), w0r, w0i, fx, fy)
+       call project(nu, nn, w%ck(5, 1), s0, w%jt(1, 1, abs(l)), w1r, w1i, fx, fy)
     end do
   end subroutine ql_point
+
+  ! Order of the resonant modes: by node, so that the Bessel functions stay in the L1 cache
+  subroutine sort_by_node(n, nnode, node, first, res)
+    integer, intent(in) :: n, nnode, node(:)
+    integer, intent(inout) :: first(0:nnode), res(:)
+    integer :: tmp(n), i, k
+    first(0:nnode) = 0
+    do i = 1, n
+       tmp(i) = res(i)
+       first(node(res(i))) = first(node(res(i))) + 1
+    end do
+    do k = 1, nnode
+       first(k) = first(k) + first(k-1)                      ! modes up to node k
+    end do
+    do i = 1, n
+       k = node(tmp(i)) - 1
+       first(k) = first(k) + 1
+       res(first(k)) = tmp(i)
+    end do
+  end subroutine sort_by_node
 
   ! One resonant mode: adds b, c, e, f for all u_perp to its bin in u_par.
   !   T = u_perp (J+ x + J- y) + J0 z       (x, y, z include f and sqrt(2) u_par)
@@ -603,6 +777,15 @@ contains
           p = a(1)*jp(i, 1) + a(2)*jp(i, 2) + a(3)*jp(i, 3)
           m = a(1)*jm(i, 1) + a(2)*jm(i, 2) + a(3)*jm(i, 3)
           z = a(1)*j0(i, 1) + a(2)*j0(i, 2) + a(3)*j0(i, 3)
+          tr(i) = up(i)*(p*xr + m*yr) + z*zr
+          ti(i) = up(i)*(p*xi + m*yi) + z*zi
+       end do
+    else if (npt == 5) then                                  ! electrons with nzeta = 1
+       !$omp simd private(p, m, z)
+       do i = 1, nu
+          p = a(1)*jp(i, 1) + a(2)*jp(i, 2) + a(3)*jp(i, 3) + a(4)*jp(i, 4) + a(5)*jp(i, 5)
+          m = a(1)*jm(i, 1) + a(2)*jm(i, 2) + a(3)*jm(i, 3) + a(4)*jm(i, 4) + a(5)*jm(i, 5)
+          z = a(1)*j0(i, 1) + a(2)*j0(i, 2) + a(3)*j0(i, 3) + a(4)*j0(i, 4) + a(5)*j0(i, 5)
           tr(i) = up(i)*(p*xr + m*yr) + z*zr
           ti(i) = up(i)*(p*xi + m*yi) + z*zi
        end do
@@ -658,63 +841,30 @@ contains
   end subroutine general
 
   ! Power of a Maxwellian with resonant and non-resonant terms for one harmonic, added to
-  ! wdot: the imaginary part of the sum, integrated over u_perp.
-  subroutine all_terms(md, sp, pt, w, l, sp1, sm1, s0, fperp, s12r, s12i, s3r, s3i, wdot)
-    type(modes_t), intent(in) :: md
+  ! wdot: the imaginary part of the sum, integrated over u_perp. The sums with the Z
+  ! functions are in w%cw, see mode_sums.
+  subroutine all_terms(sp, pt, w, l, sp1, sm1, s0, fperp, s12r, s12i, s3r, s3i, wdot)
     type(species_t), intent(in) :: sp
     type(point_t), intent(in) :: pt
-    type(work_t), intent(inout) :: w
+    type(work_t), intent(in) :: w
     integer, intent(in) :: l
     real(r8), intent(in) :: sp1, sm1, s0
     real(r8), intent(in), dimension(sp%nuper) :: fperp, s12r, s12i, s3r, s3i
     real(r8), intent(inout) :: wdot
     real(r8), parameter :: c = 2.99792458e8_r8
     real(r8), dimension(sp%nuper) :: t1r, t1i, t2r, t2i, t3r, t3i, t4r, t4i
-    real(r8) :: v(12), g0, u0, u, kpar, n, wr, wi
-    integer :: k, nu, npt, nn
+    real(r8) :: u0, u
+    integer :: k, nu, nn
 
-    nu = sp%nuper; npt = pt%npt; nn = pt%nnode
+    nu = sp%nuper; nn = pt%nnode
     u0 = c/(pt%alpha*pt%sqmut0)
-
-    g0 = abs(l*pt%omgc/(2*pt%alpha)*pt%gradb)
-    wr = (real(pt%omgrfc) - l*pt%omgc)/pt%alpha
-    wi = aimag(pt%omgrfc)/pt%alpha
-    !$omp simd private(kpar)
-    do k = 1, md%nk
-       kpar = w%kpar(k)
-       kpar = merge(1e-6_r8, kpar, kpar == 0)
-       w%t(k) = kpar
-       w%zetar(k) = wr/kpar
-       w%zetai(k) = wi/kpar
-       w%g(k) = merge(0._r8, max(g0/kpar**2, 0.01_r8), sp%electron)
-    end do
-    call z_approx_vec(md%nk, wi /= 0, w%t, w%zetar, w%zetai, w%g, w%z(1, 1), w%z(1, 2), w%z(1, 3), &
-         w%z(1, 4), w%z(1, 5), w%z(1, 6))
-
-    w%cw(:, 1:nn) = 0
-    do k = 1, md%nk
-       n = sp%omega/(w%t(k)*c)                            ! 1/n_par
-       v(1) = n*(w%xr(k)*w%z(k, 1) - w%xi(k)*w%z(k, 2)); v(2) = n*(w%xr(k)*w%z(k, 2) + w%xi(k)*w%z(k, 1))
-       v(3) = n*(w%yr(k)*w%z(k, 1) - w%yi(k)*w%z(k, 2)); v(4) = n*(w%yr(k)*w%z(k, 2) + w%yi(k)*w%z(k, 1))
-       v(5) = n*(w%zr(k)*w%z(k, 3) - w%zi(k)*w%z(k, 4)); v(6) = n*(w%zr(k)*w%z(k, 4) + w%zi(k)*w%z(k, 3))
-       v(7) = n*(w%xr(k)*w%z(k, 3) - w%xi(k)*w%z(k, 4)); v(8) = n*(w%xr(k)*w%z(k, 4) + w%xi(k)*w%z(k, 3))
-       v(9) = n*(w%yr(k)*w%z(k, 3) - w%yi(k)*w%z(k, 4)); v(10) = n*(w%yr(k)*w%z(k, 4) + w%yi(k)*w%z(k, 3))
-       v(11) = n*(w%zr(k)*w%z(k, 5) - w%zi(k)*w%z(k, 6)); v(12) = n*(w%zr(k)*w%z(k, 6) + w%zi(k)*w%z(k, 5))
-       call collect(12, npt, w%cw(1, w%node(k)), w%a(1, k), v)
-    end do
     t1r = 0; t1i = 0; t2r = 0; t2i = 0; t3r = 0; t3i = 0; t4r = 0; t4i = 0
-    call expand(nu, nn, 12, 1, w%cw, sp1, w%jt(1, 1, abs(l + 1)), t1r)
-    call expand(nu, nn, 12, 2, w%cw, sp1, w%jt(1, 1, abs(l + 1)), t1i)
-    call expand(nu, nn, 12, 3, w%cw, sm1, w%jt(1, 1, abs(l - 1)), t1r)
-    call expand(nu, nn, 12, 4, w%cw, sm1, w%jt(1, 1, abs(l - 1)), t1i)
-    call expand(nu, nn, 12, 5, w%cw, s0*sq2, w%jt(1, 1, abs(l)), t2r)
-    call expand(nu, nn, 12, 6, w%cw, s0*sq2, w%jt(1, 1, abs(l)), t2i)
-    call expand(nu, nn, 12, 7, w%cw, sp1*sq2, w%jt(1, 1, abs(l + 1)), t3r)
-    call expand(nu, nn, 12, 8, w%cw, sp1*sq2, w%jt(1, 1, abs(l + 1)), t3i)
-    call expand(nu, nn, 12, 9, w%cw, sm1*sq2, w%jt(1, 1, abs(l - 1)), t3r)
-    call expand(nu, nn, 12, 10, w%cw, sm1*sq2, w%jt(1, 1, abs(l - 1)), t3i)
-    call expand(nu, nn, 12, 11, w%cw, 2*s0, w%jt(1, 1, abs(l)), t4r)
-    call expand(nu, nn, 12, 12, w%cw, 2*s0, w%jt(1, 1, abs(l)), t4i)
+    call expand(nu, nn, 12, w%cw(1, 1), sp1, w%jt(1, 1, abs(l + 1)), t1r, t1i)
+    call expand(nu, nn, 12, w%cw(3, 1), sm1, w%jt(1, 1, abs(l - 1)), t1r, t1i)
+    call expand(nu, nn, 12, w%cw(5, 1), s0*sq2, w%jt(1, 1, abs(l)), t2r, t2i)
+    call expand(nu, nn, 12, w%cw(7, 1), 2*s0, w%jt(1, 1, abs(l)), t4r, t4i)
+    call expand(nu, nn, 12, w%cw(9, 1), sp1*sq2, w%jt(1, 1, abs(l + 1)), t3r, t3i)
+    call expand(nu, nn, 12, w%cw(11, 1), sm1*sq2, w%jt(1, 1, abs(l - 1)), t3r, t3i)
     do k = 1, nu
        u = u0*sp%up(k)
        wdot = wdot + sp%weight(k)*fperp(k)*pt%sqmut0/u0*u*( &

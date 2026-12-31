@@ -10,7 +10,7 @@ module ql_operator
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use ql_kernel
   use zfun_vec, only: zfun_vec_init
-  use prof_mod, only: profcount
+  use prof_mod, only: profstart, profend, profcount
 
   implicit none
   private
@@ -56,9 +56,10 @@ contains
     real(r8), allocatable, dimension(:, :) :: dfdup, dfdupar, df0up, df0upar
     real(r8), allocatable, dimension(:) :: dper, gpar, fperp, upara
     integer, allocatable :: ip_i(:), ip_j(:), n0(:), m0(:, :)
+    integer, allocatable :: list(:), turn(:), added(:)       ! order of the work, see make_list
     real(r8) :: duperp, dupara, alpha, vc, u0, emax, bratio, psic, qlcoeff, wd, wall, fx, fy, xmax, kmax
     real(r8) :: a, count_res, count_pts
-    integer :: nwork, i, j, k, n, ni, mi, ip, nnode, npt
+    integer :: nwork, i, j, k, l, n, ni, mi, ip, nnode, npt
     logical :: want_all
     external :: dgsum2d
 
@@ -109,6 +110,7 @@ contains
        end if
     end if
 
+    call profstart('QL setup')
     call zfun_vec_init
     call set_modes(md, nkx2 - nkx1 + 1, nky2 - nky1 + 1, xkxsav(nkx1:nkx2), xkysav(nky1:nky2), &
          exk(nkx1:nkx2, nky1:nky2), eyk(nkx1:nkx2, nky1:nky2), ezk(nkx1:nkx2, nky1:nky2))
@@ -123,12 +125,17 @@ contains
     call bessel_table(sp, xmax)
     call nodes_needed(nzeta_wdot, xmax/maxval(sp%up), nnode, npt)
 
+    call make_list
+    allocate(added(nnoderho))
+    added = 0
     allocate(qvol(nuper, 4, nupar, nnoderho), res(4, nwork))
     qvol = 0; res = 0
     count_res = 0; count_pts = 0
 
+    call profend('QL setup')
+    call profstart('QL points')
     !$omp parallel default(shared) private(w, pt, ratio, dfdup, dfdupar, df0up, df0upar, dper, gpar, fperp, &
-    !$omp    n0, m0, alpha, vc, u0, emax, bratio, psic, qlcoeff, wd, wall, fx, fy, a, i, j, n, ni, mi) &
+    !$omp    n0, m0, alpha, vc, u0, emax, bratio, psic, qlcoeff, wd, wall, fx, fy, a, i, j, k, n, ip, ni, mi) &
     !$omp    reduction(+: count_res, count_pts)
     allocate(w)
     call new_work(w, md%nk, sp, nnode)
@@ -136,10 +143,9 @@ contains
     allocate(dfdup(nuper, nupar), dfdupar(nuper, nupar), df0up(nuper, nupar), df0upar(nuper, nupar))
     dfdup = 0; dfdupar = 0; dper = 0; gpar = 0; fperp = 0
 
-    ! Points of a rank: every nproc-th one. The sums over points are done in the order of
-    ! the points, so the results do not depend on the number of threads.
-    !$omp do schedule(dynamic, 1) ordered
-    do ip = 1 + myid, nwork, nproc
+    !$omp do schedule(dynamic, 1)
+    do l = 1, size(list)
+       ip = list(l)
        i = ip_i(ip); j = ip_j(ip)
        call new_point(i, j, pt)
        alpha = pt%alpha; vc = pt%vc
@@ -172,18 +178,26 @@ contains
        if (want_all) res(1, ip) = pi**1.5_r8*omgp2(i, j)*eps0/omgrf*wall
 
        n = int(rho(i, j)/drho) + 1
-       if (n <= nnoderho) then
+       if (n <= nnoderho .and. any(w%used)) then
           call midplane_bins(bratio, n0, m0, ratio)
           qlcoeff = 1/(8*emax*dupara)*eps0*omgp2(i, j)/omgrf*2*pi*capr(i)*dx*dy
        end if
-       !$omp ordered
-       if (n <= nnoderho) call add_point(qlcoeff, psic, n0, m0, ratio, w%q, qvol(1, 1, 1, n))
-       !$omp end ordered
+       if (n <= nnoderho) then
+          do                                                 ! wait for the points before this one
+             !$omp atomic read seq_cst
+             k = added(n)
+             if (k == turn(l)) exit
+          end do
+          call add_point(qlcoeff, psic, n0, m0, ratio, w%used, w%q, qvol(1, 1, 1, n))
+          !$omp atomic write seq_cst
+          added(n) = k + 1
+       end if
     end do
     !$omp end do
     deallocate(w)
     !$omp end parallel
 
+    call profend('QL points')
     call profcount('QL points', count_pts)
     call profcount('QL resonances', count_res)
 
@@ -209,6 +223,39 @@ contains
     end do
 
   contains
+
+    ! The points of this rank (every nproc-th one), one flux surface after the other in turn.
+    ! The points of a surface are added to its sums in the order of the grid, so that the
+    ! results do not depend on the number of threads. turn is the number of points of the
+    ! same surface before this one. As a thread gets its point after those before it in the
+    ! list, it never waits for one that nobody works on.
+    subroutine make_list
+      integer, allocatable :: seq(:), surf(:), key(:)
+      integer :: cnt(nnoderho+1), n, k, ip, l
+      n = (nwork - 1 - myid + nproc)/nproc
+      if (nwork <= myid) n = 0
+      allocate(list(n), turn(n), seq(n), surf(n), key(0:n))
+      cnt = 0
+      do k = 1, n
+         ip = 1 + myid + (k-1)*nproc
+         surf(k) = min(int(rho(ip_i(ip), ip_j(ip))/drho), nnoderho) + 1
+         seq(k) = cnt(surf(k))
+         cnt(surf(k)) = cnt(surf(k)) + 1
+      end do
+      key = 0                                                ! sort by seq: counting sort
+      do k = 1, n
+         key(seq(k)+1) = key(seq(k)+1) + 1
+      end do
+      do k = 1, n
+         key(k) = key(k) + key(k-1)
+      end do
+      do k = 1, n
+         l = key(seq(k)) + 1
+         key(seq(k)) = l
+         list(l) = 1 + myid + (k-1)*nproc
+         turn(l) = seq(k)
+      end do
+    end subroutine make_list
 
     subroutine new_point(i, j, pt)
       integer, intent(in) :: i, j
@@ -316,14 +363,16 @@ contains
       end do
     end subroutine midplane_bins
 
-    subroutine add_point(f, psic, n0, m0, ratio, q, qvol)
+    subroutine add_point(f, psic, n0, m0, ratio, used, q, qvol)
       real(r8), intent(in) :: f, psic, ratio(nuper, nupar), q(nuper, 4, nupar)
       integer, intent(in) :: n0(nuper), m0(nuper, nupar)
+      logical, intent(in) :: used(nupar)
       real(r8), intent(inout) :: qvol(nuper, 4, nupar)
       real(r8) :: fc, fe, ff
       integer :: ni, mi, n, m
       fc = f/sqrt(psic); fe = f/psic; ff = f/psic**1.5_r8
       do mi = 1, nupar
+         if (.not. used(mi)) cycle
          do ni = 1, nuper
             m = m0(ni, mi)
             if (m < 1) cycle
