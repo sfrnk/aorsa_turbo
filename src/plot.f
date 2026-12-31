@@ -987,9 +987,7 @@ c      end do
          call ezplot1_sum(title, titlb, titll, titlr, rhon, xjprl_int,
      &      nnoderho, nrhomax)
 
-      end if
-
-      if(xjprl_int(nnoderho) .gt. 0.0) then
+      else if (xjprl_int(nnoderho) .gt. 0.0) then
 
          titll= 'xjprl (Amps/m2)'
          titlr= 'I (Amps)'
@@ -1147,7 +1145,7 @@ c      end do
 *     plot E alpha in midplane
 *     ------------------------
 
-      j = 64
+      j = nnodey / 2
       k = 1
 
       do i = 1, nnodex
@@ -1169,7 +1167,7 @@ c      end do
 *     plot mod E in midplane (plane of antenna)
 *     -----------------------------------------
 
-      j = 64
+      j = nnodey / 2
       k = 1
 
       do i = 1, nnodex
@@ -2228,7 +2226,7 @@ c      write(6, *)y2
 
       call a1mnmx(y2, nrmax, nr, y2min, y2max)
       y2min = y2min
-      y2max = y2max * 1.1
+      y2max = y2max + 0.1 * abs(y2max)
 
 c      write(6, *) y2min, y2max
 c      call exit
