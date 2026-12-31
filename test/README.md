@@ -13,12 +13,12 @@ DIIID-helicon/test.sh          # one case directly
 
 | case           | ranks | modes | time       |
 | -------------- | ----- | ----- | ---------- |
-| DIIID-helicon  | 1     | 16x16 | seconds    |
-| DIIID-whistler | 1     | 16x16 | seconds    |
-| 529-JET        | 4     | 64x64 | 3 minutes  |
-| 529-JET-ql     | 4     | 32x32 | 2 minutes  |
-| 529-JET-cql3d  | 4     | 32x32 | 1 minute   |
-| WHAM-mirror    | 4     | 16x32 | under 1 minute |
+| DIIID-helicon  | 1     | 16x16 | 1 second   |
+| DIIID-whistler | 1     | 16x16 | 1 second   |
+| 529-JET        | 4     | 64x64 | 8 seconds  |
+| 529-JET-ql     | 4     | 32x32 | 1 second   |
+| 529-JET-cql3d  | 4     | 32x32 | 1 second   |
+| WHAM-mirror    | 4     | 16x32 | 1 second   |
 
 The last three turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
 to show when results change.
@@ -74,8 +74,9 @@ The fast text files and the electron Z table are checked against the plain versi
 `ztable_check.f90` (commands at the top of each file).
 
 `compare_dump.py` prints the largest difference of each array relative to its maximum. Compiler flags alone give up to
-7e-9 (parallel electric field in the JET cases), so the default limit is 1e-8. Add new quantities to
-`src/dump_results.inc`.
+7e-9 (parallel electric field in the JET cases), so the default limit is 1e-8. Builds from before the new solver
+(baf0c19) differ by more, because of the rounded pi in `aorsa2dMain.F`: set it to 3.14159265358979324 in both copies.
+Add new quantities to `src/dump_results.inc`.
 
 ## Timing
 
@@ -91,9 +92,10 @@ test/bench.py --show ref new --top 10
 test/bench.py 529-JET-ql --set nmodesx=128 --set nmodesy=128 --set nuper=65 --set nupar=129 --label large
 ```
 
-The last line is the large JET case, close to production size. `limits.f90` measures what the machine can do (matrix
-product, LU, memory, exp, text output), to judge how far a part of the code is from its limit. Run nothing else at the
-same time, and use at most one thread per core.
+The last line is the large JET case, close to production size (3 minutes and 13 GB with `--grid 1x1 --threads 10`). The
+results so far are in [doc/speedup_results.md](../doc/speedup_results.md). `limits.f90` measures what the machine can do
+(matrix product, LU, memory, exp, text output), to judge how far a part of the code is from its limit. Run nothing else
+at the same time, and use at most one thread per core.
 
 ## Updating the gold files
 

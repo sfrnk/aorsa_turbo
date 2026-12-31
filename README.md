@@ -72,7 +72,7 @@ make
 cd test
 ctest -j6 --output-on-failure   # all cases, or ./runtests.sh to run them one after the other
 ```
-Takes 5 to 10 minutes with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and what they cover are described in
+Takes about 15 seconds with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and what they cover are described in
 [test/README.md](test/README.md). CI is currently off for the `turbo` branch.
 
 # Inputs

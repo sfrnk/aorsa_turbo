@@ -34,9 +34,9 @@ compared to the `gold-*` files. test/README.md has the details.
 (cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror
 test/runtests.sh                    # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
-test/529-JET/test.sh                # 4 ranks, 2-3 minutes, 3 GB of memory
-test/529-JET-ql/test.sh             # 4 ranks, 1-2 minutes: wdot and quasilinear power (also 529-JET-cql3d)
-test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror', no electron Z table
+test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
+test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
+test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
@@ -70,7 +70,7 @@ case before overhauling any of these, and remove the entry here once it is cover
       is not resonant; there are no species 4-6).
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`, `eqdsk_special`,
-      slowing-down ions (`eta_slo`), `plot_only`, `read_solution`.
+      slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
 - [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
       input is what was intended.
 
@@ -90,22 +90,22 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `aorsa2dMain.F` uses `nmin6` in the scrape-off formula for `xn5a`, where `nmin5` looks intended.
 - `xnuome` and `xnuomi` are ignored without a warning unless `iprofile = 5`; with `nboundary = 0` they apply only
   outside `rholim`.
-- For Maxwellian species `ql_myra_write` returns `vc_mks` of the last grid point on each rank, and the conversion of B, C,
-  E and F to cgs units uses the one of rank 0. So these coefficients (`fpm`, not the test outputs) depend on the number
-  of ranks: up to 15 % between 4 and 10 ranks in 529-JET-ql.
-- `aorsa2dMain.F` sets `eminus` from `eplus` (after `eplus` was scaled by `sqrt(pscale)`) in the power scaling. It goes to
-  `bharvey_3d`.
+- For Maxwellian species `ql_myra_write` returns `vc_mks` of the last grid point on each rank, and the conversion of B,
+  C, E and F to cgs units uses the one of rank 0. So these coefficients (`fpm`, not the test outputs) depend on the
+  number of ranks: up to 15 % between 4 and 10 ranks in 529-JET-ql.
+- `aorsa2dMain.F` sets `eminus` from `eplus` (after `eplus` was scaled by `sqrt(pscale)`) in the power scaling. It goes
+  to `bharvey_3d`.
 - The currents of electrons are always those of a Maxwellian, also with `ndiste = 1`.
-- After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next ion
-  species. Reproduced on purpose, see `dist_kz` in `wave_solver.f90`.
+- After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next
+  ion species. Reproduced on purpose, see `dist_kz` in `wave_solver.f90`.
 - With a CQL3D distribution, sigma_xz and sigma_yz have the wrong sign for a negative charge (`mets2aorsa.f90` and
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
   rounded constants (`q`, `eps0`, `xm`) used elsewhere.
 - `nphi_number > 1`: `aorsa2dSum.f` writes arrays to `out36` that are not set (values like 1e281).
 - `fourier.f` uses `vthi`, which is never set. Only for `root = 'slow'` or `'fast'` and the `Ono_disp` file.
-- `ql_myra.f` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value. In a
-  mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
+- `ql_operator.f90` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value.
+  In a mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
   trapped away from the midplane have no midplane pitch angle.
 - `eqdsk_setup2` (`eqdsk_special`) still stops the field-line trace at the first maximum of B, also in a mirror.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
@@ -114,15 +114,15 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 
 - The Z table of the electrons is interpolated linearly. At k_par = 0, z2 should be 0 but comes out as up to 1e-6
   (529-JET), and sigma_zz is z2 / k_par. Its error is 1 % at k_par = 1e-3 / m, 100 % at 1e-5 / m, and a factor of 50 for
-  the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when pi
-  changes in the 10th digit. So `pi` in `aorsa2dMain.F` still is 3.141592654, which limits the residual of the solution
-  to about 1e-8. Interpolating z2 / zetai would fix it, but changes the results.
+  the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when
+  pi changes in the 10th digit. So `pi` in `aorsa2dMain.F` still is 3.141592654, which limits the residual of the
+  solution to about 1e-8. Interpolating z2 / zetai would fix it, but changes the results.
 - k_phi near the axis of a mirror. R is never 0 on the grid (the first point is at dx/2), but `xkphi` still has a floor
-  at R = 1 mm, reached in WHAM-mirror's domain above `nmodesx = 80`. The curl terms, `sigma.f` and `ql_myra.f` use 1/R
-  without a floor, so the two disagree there. Proposed, not done: remove the floor and stop if any R <= 0.
+  at R = 1 mm, reached in WHAM-mirror's domain above `nmodesx = 80`. The curl terms, `sigma.f` and `ql_operator.f90` use
+  1/R without a floor, so the two disagree there. Proposed, not done: remove the floor and stop if any R <= 0.
 - The conductivity uses k_phi = n/R as a local plane wave, which is not valid within about a gyroradius of the axis (1.7
-  cm for 5 keV D at 0.85 T). Idea: n/sqrt(R**2 + a**2) in the conductivity only, exact n/R in the curl terms. A modelling
-  choice for the user; first compare a few values of `a` in WHAM-mirror.
+  cm for 5 keV D at 0.85 T). Idea: n/sqrt(R**2 + a**2) in the conductivity only, exact n/R in the curl terms. A
+  modelling choice for the user; first compare a few values of `a` in WHAM-mirror.
 
 ## Run
 
@@ -154,8 +154,9 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
 6. Solve: `lu_mod.f90` on one rank (own threaded LU with `zgemm3m` if the BLAS is OpenBLAS, otherwise `zgetrf`),
    ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
    space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
-7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90` with
-   the kernels in `ql_kernel.f90`), CQL3D coefficient files (`dql_write.f`).
+7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90`
+   with the kernels in `ql_kernel.f90`, modes sorted by Bessel interpolation node), CQL3D coefficient files
+   (`dql_write.f`).
 8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.
 
 Options that the kernels do not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, slowing-down ions, and CQL3D
@@ -167,6 +168,14 @@ changes with an older build: `test/bench.py CASE --set name=value --dump --exe O
 
 Species are separate variables, not arrays: electrons `e`, ions `1`-`6`, slowing-down `_slo`. A per-species change
 usually has to be repeated for each one.
+
+## Speed
+
+Results, limits of the hardware, what was tried without success and next steps are in doc/speedup_results.md. Before
+and after a change to a kernel, run `test/bench.py` with both builds in turn (see test/README.md), with nothing else
+running. A benchmark of a kernel alone can mislead: check the machine code of the real build (`objdump -d
+obj/<file>.o`). gfortran 11 turned `v = v*d + t(:, j)` for 4 elements into scalar code, and short copies into calls of
+`memcpy`.
 
 ## Things that break easily
 
