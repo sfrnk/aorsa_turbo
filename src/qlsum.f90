@@ -677,8 +677,8 @@
           sumf_11_nm = sumc_11_nm * facte
           sumf_31_nm = sumc_31_nm * facte
                         
-!          sumwdot_11_nm = sumb_11_nm * u0
-!          sumwdot_31_nm = sumb_31_nm * u0      
+          sumwdot_11_nm = sumb_11_nm * u0
+          sumwdot_31_nm = sumb_31_nm * u0
                                                                                              
           sumf_11(i_uprl) = sumf_11(i_uprl) + sumf_11_nm
           sumf_31(i_uprl) = sumf_31(i_uprl) + sumf_31_nm
