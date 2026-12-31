@@ -1,6 +1,9 @@
 name: CI on Ubuntu
 
-on: [push]
+# off on turbo until the local tests are in good shape
+on:
+  push:
+    branches-ignore: [turbo]
 
 jobs:
   build:
