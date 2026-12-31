@@ -14,6 +14,7 @@
 
       use rotation_mod
       use fieldws_mod, only: fieldws
+      use mode_sum_mod, only: aorsa2dSum
       use species_io
       use size_mod
 
@@ -4882,7 +4883,7 @@ c      write(6,*) "finished plots; starting deallocation"
       if(myid==0 .and. nphi_number .gt. 1)then
          call profstart('sum over toroidal modes')
 
-         call aorsa2dSum(myid)
+         call aorsa2dSum
 
          call profend('sum over toroidal modes', .true.)
 
@@ -6006,6 +6007,24 @@ c      write(6,*) "finished plots; starting deallocation"
       end
 
 !**************************************************************************
+
+      subroutine dgrate(x, f, nx1, nx2, ans, nxmax)
+
+      implicit none
+
+      integer:: n, nx1, nx2, nxmax
+      real:: f(nxmax), x(nxmax), ans
+
+      ans=0.0
+
+      do n=nx1,nx2-1
+         ans=ans+(f(n)+f(n+1))/2.*(x(n+1)-x(n))
+      end do
+
+      return
+      end subroutine dgrate
+
+!***************************************************************************
 
       subroutine rhograte(x, f, nx1, nx2, ans, nxdim, dvol)
 !     Integrate with trapezoidal rule on non-uniform mesh

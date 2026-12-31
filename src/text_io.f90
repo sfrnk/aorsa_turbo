@@ -41,7 +41,8 @@ module text_io
   character(len=200), save :: file_name = ' '
 
   interface put_reals
-     module procedure put_r8_1, put_r8_2, put_r8_3, put_c8_1, put_c8_2, put_r4_1, put_r4_2, put_r4_3, put_c4_1, put_c4_2
+     module procedure put_r8_1, put_r8_2, put_r8_3, put_c8_1, put_c8_2, put_r4_1, put_r4_2, put_r4_3, &
+          put_c4_1, put_c4_2, put_c8_3
   end interface put_reals
 
   interface put_vtk
@@ -53,7 +54,7 @@ module text_io
   end interface vtk_head
 
   interface vtk_scalar
-     module procedure vtk_scalar_r8, vtk_scalar_r4
+     module procedure vtk_scalar_r8, vtk_scalar_r8_3, vtk_scalar_r4
   end interface vtk_scalar
 
   interface put_fixed
@@ -245,6 +246,14 @@ contains
     call c_f_pointer(c_loc(a), p, [2*size(a)])
     call put_any(unit, 2*size(a), p, digits, perline)
   end subroutine put_c8_2
+  subroutine put_c8_3(unit, a, digits, perline)
+    integer, intent(in) :: unit
+    complex(r8), intent(in), contiguous, target :: a(:, :, :)
+    integer, intent(in), optional :: digits, perline
+    real(r8), pointer, contiguous :: p(:)
+    call c_f_pointer(c_loc(a), p, [2*size(a)])
+    call put_any(unit, 2*size(a), p, digits, perline)
+  end subroutine put_c8_3
   subroutine put_r4_1(unit, a, digits, perline)
     integer, intent(in) :: unit
     real(r4), intent(in) :: a(:)
@@ -330,6 +339,17 @@ contains
     write(unit, '(a)') 'SCALARS '//name//' float 1', 'LOOKUP_TABLE default'
     call put_core(unit, size(a), a, 4, 6, 0, w)
   end subroutine vtk_scalar_r8
+  subroutine vtk_scalar_r8_3(unit, name, a, short)
+    integer, intent(in) :: unit
+    character(len=*), intent(in) :: name
+    real(r8), intent(in), contiguous :: a(:, :, :)
+    logical, intent(in), optional :: short
+    integer :: w
+    w = 17
+    if (present(short)) w = merge(16, 17, short)
+    write(unit, '(a)') 'SCALARS '//name//' float 1', 'LOOKUP_TABLE default'
+    call put_core(unit, size(a), a, 4, 6, 0, w)
+  end subroutine vtk_scalar_r8_3
   subroutine vtk_scalar_r4(unit, name, a, short)
     integer, intent(in) :: unit
     character(len=*), intent(in) :: name

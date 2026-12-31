@@ -357,4 +357,54 @@ c          This is bit reversal section of the routine
       return
       end
 
+!     Fourier coefficients cn of ftheta
+      subroutine fftn2(ftheta, work, ntheta, nthmax, mpmin, mpmax, cn)
 
+      implicit none
+
+      integer:: nhalf, mpol, m, nthmax, ntheta, mpmin, mpmax
+
+      complex:: ftheta(nthmax), work(nthmax),  cn(mpmin : mpmax)
+
+      nhalf = ntheta / 2
+
+      do m = 1, ntheta
+         work(m) = ftheta(m)
+      end do
+
+      call four1(work, ntheta, -1)
+
+      do m = 1, ntheta
+         mpol = m - 1
+         if(mpol .gt. nhalf)mpol = mpol - ntheta
+         cn(mpol) = work(m) / ntheta
+      end do
+
+      return
+      end subroutine fftn2
+
+!     and back
+      subroutine fftin2(ftheta, work, ntheta, nthmax, mpmin, mpmax, cn)
+
+      implicit none
+
+      integer:: nhalf, mpol, m, nthmax, ntheta, mpmin, mpmax
+
+      complex:: ftheta(nthmax), work(nthmax), cn(mpmin:mpmax)
+
+      nhalf = ntheta / 2
+
+      do m = 1, ntheta
+         mpol = m - 1
+         if(mpol .gt. nhalf) mpol = mpol - ntheta
+         work(m) = cn(mpol)
+      end do
+
+      call four1(work, ntheta, +1)
+
+      do m = 1, ntheta
+         ftheta(m) = work(m)
+      end do
+
+      return
+      end subroutine fftin2

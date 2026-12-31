@@ -211,7 +211,9 @@ $(OBJ_DIR)/orbit.o \
 $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
 # conductivity / Z-function routines
-$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/sigma.o $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o $(OBJ_DIR)/fieldws.o
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/sigma.o $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o \
+                               $(OBJ_DIR)/fieldws.o $(OBJ_DIR)/aorsa2dSum.o
+$(OBJ_DIR)/aorsa2dSum.o:       $(OBJ_DIR)/text_io.o $(OBJ_DIR)/species_io.o
 $(OBJ_DIR)/species_io.o:       $(OBJ_DIR)/text_io.o
 $(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/sigma_kernel.o \
                                $(OBJ_DIR)/zfun_mod.o
