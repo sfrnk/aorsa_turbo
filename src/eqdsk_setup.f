@@ -2368,23 +2368,20 @@ c
       
       real f(nxmx, nymx), work(nxmx, nymx)      
       
-      if (nsmooth .eq. 0) return
-      
-      work = f
-        
       do n = 1, nsmooth
-
-          do i = 2, nnodex - 1
-             do j = 2, nnodey -1
+          do j = 2, nnodey - 1
+             do i = 2, nnodex - 1
                 work(i,j) = 0.5 * (f(i,j)
-     &            + 0.25 * (f(i+1,j) + f(i-1,j) + f(i,j-1) +f(i,j+1)))        
+     &            + 0.25 * (f(i+1,j) + f(i-1,j) + f(i,j-1) +f(i,j+1)))
              end do
           end do
-          
-          f = work
-
+          do j = 2, nnodey - 1
+             do i = 2, nnodex - 1
+                f(i,j) = work(i,j)
+             end do
+          end do
       end do
-      
+
       return
       end
 

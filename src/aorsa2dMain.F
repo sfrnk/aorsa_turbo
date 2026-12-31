@@ -370,21 +370,10 @@
       complex, dimension(:,:), allocatable :: fqksav
       complex, dimension(:,:), allocatable :: fsksav
 
-      complex, dimension(:,:), allocatable :: fdksav2d
-      complex, dimension(:,:), allocatable :: feksav2d
-      complex, dimension(:,:), allocatable :: ffksav2d
-      complex, dimension(:,:), allocatable :: fgksav2d
-      complex, dimension(:,:), allocatable :: faksav2d
-      complex, dimension(:,:), allocatable :: fpksav2d
-      complex, dimension(:,:), allocatable :: frksav2d
-      complex, dimension(:,:), allocatable :: fqksav2d
-      complex, dimension(:,:), allocatable :: fsksav2d
 
       real, dimension(:,:), allocatable :: capd
-      real, dimension(:,:), allocatable :: capd2d
 
       real, dimension(:,:), allocatable :: xkb
-      real, dimension(:,:), allocatable :: xkb2d
 
       integer :: nnodex, nnodey, i, j,
      &    jequat, iflag, liw, lw, nrhs, icenter
@@ -1039,15 +1028,6 @@ c     only set at interior points with rho below rhomax
       allocate (xjpxe_lab(nxmx, nymx), xjpye_lab(nxmx, nymx),
      &   xjpze_lab(nxmx, nymx) )
 
-      allocate ( fdksav2d(nxmx, nymx) )
-      allocate ( feksav2d(nxmx, nymx) )
-      allocate ( ffksav2d(nxmx, nymx) )
-      allocate ( fgksav2d(nxmx, nymx) )
-      allocate ( faksav2d(nxmx, nymx) )
-      allocate ( fpksav2d(nxmx, nymx) )
-      allocate ( frksav2d(nxmx, nymx) )
-      allocate ( fqksav2d(nxmx, nymx) )
-      allocate ( fsksav2d(nxmx, nymx) )
 
       allocate ( fdksav(nkdim1 : nkdim2, mkdim1 : mkdim2) )
       allocate ( feksav(nkdim1 : nkdim2, mkdim1 : mkdim2) )
@@ -1060,10 +1040,8 @@ c     only set at interior points with rho below rhomax
       allocate ( fsksav(nkdim1 : nkdim2, mkdim1 : mkdim2) )
 
       allocate(capd(nxmx, nkdim1 : nkdim2))
-      allocate(capd2d(nxmx, nmodesmax))
 
       allocate(xkb(nxmx, nkdim1 : nkdim2))
-      allocate(xkb2d(nxmx, nmodesmax))
 
       allocate ( ealphakmod(nkdim1 : nkdim2, mkdim1 : mkdim2) )
       allocate ( ebetakmod(nkdim1 : nkdim2, mkdim1 : mkdim2) )
@@ -1216,35 +1194,8 @@ c     only set at interior points with rho below rhomax
 *     -------------------------------------------------------------
       nsum_loop: do nsum = 1, nphi_number
 
-         fdksav = 0.0
-         feksav = 0.0
-         ffksav = 0.0
-
-         fgksav = 0.0
-         faksav = 0.0
-         fpksav = 0.0
-
-         frksav = 0.0
-         fqksav = 0.0
-         fsksav = 0.0
-
-         fdksav2d = 0.0
-         feksav2d = 0.0
-         ffksav2d = 0.0
-
-         fgksav2d = 0.0
-         faksav2d = 0.0
-         fpksav2d = 0.0
-
-         frksav2d = 0.0
-         fqksav2d = 0.0
-         fsksav2d = 0.0
-
          capd = 0.0
-         capd2d = 0.0
-
          xkb = 0.0
-         xkb2d = 0.0
 
          nphi = nphi_array(nsum)
          nt = nt + 1
@@ -3951,28 +3902,28 @@ c              rhod(n) = sqrt(rhod(n))
 *        deposit data on 2D flux grid:
 *        -----------------------------
 
-         xnea = 1.0e-10
+         xnea(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xnea = s_n_s(ndata,0)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,0),
      &        xnea(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkte = 1.0e-10 * q
+         xkte(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkte = s_t_s(ndata,0)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,0),
      &        xkte(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn1a = 1.0e-10
+         xn1a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn1a = s_n_s(ndata,1)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,1),
      &        xn1a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti = 1.0e-10 *q
+         xkti(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti = s_t_s(ndata,1)
 
 
@@ -3980,70 +3931,70 @@ c        if(nboundary .eq. 0)xkti = s_t_s(ndata,1)
      &        xkti(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn2a = 1.0e-10
+         xn2a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn2a = s_n_s(ndata,2)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,2),
      &        xn2a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti2 = 1.0e-10 *q
+         xkti2(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti2 = s_t_s(ndata,2)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,2),
      &        xkti2(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn3a = 1.0e-10
+         xn3a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn3a = s_n_s(ndata,3)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,3),
      &        xn3a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti3 = 1.0e-10 *q
+         xkti3(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti3 = s_t_s(ndata,3)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,3),
      &        xkti3(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn4a = 1.0e-10
+         xn4a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn4a = s_n_s(ndata,4)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,4),
      &        xn4a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti4 = 1.0e-10 *q
+         xkti4(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti4 = s_t_s(ndata,4)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,4),
      &        xkti4(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn5a = 1.0e-10
+         xn5a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn5a = s_n_s(ndata,5)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,5),
      &        xn5a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti5 = 1.0e-10 *q
+         xkti5(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti5 = s_t_s(ndata,5)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,5),
      &        xkti5(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn6a = 1.0e-10
+         xn6a(1:nnodex, 1:nnodey) = 1.0e-10
 c        if(nboundary .eq. 0)xn6a = s_n_s(ndata,6)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,6),
      &        xn6a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti6 = 1.0e-10 *q
+         xkti6(1:nnodex, 1:nnodey) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti6 = s_t_s(ndata,6)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,6),
@@ -9303,15 +9254,6 @@ c      write(6,*) "finished plots; starting deallocation"
 
       deallocate (xjpxe_lab, xjpye_lab, xjpze_lab)
 
-      deallocate ( fdksav2d )
-      deallocate ( feksav2d )
-      deallocate ( ffksav2d )
-      deallocate ( fgksav2d )
-      deallocate ( faksav2d )
-      deallocate ( fpksav2d )
-      deallocate ( frksav2d )
-      deallocate ( fqksav2d )
-      deallocate ( fsksav2d )
 
       deallocate ( ealphakmod )
       deallocate ( ebetakmod )
@@ -9332,10 +9274,8 @@ c      write(6,*) "finished plots; starting deallocation"
       deallocate ( fsksav )
 
       deallocate (capd)
-      deallocate (capd2d)
 
       deallocate (xkb)
-      deallocate (xkb2d)
 
       deallocate (xkperp2_slow, xkperp2_fast)
       deallocate (xkprl_a, P_a)
