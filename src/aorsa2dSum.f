@@ -428,6 +428,8 @@
       allocate( fimagp(nxplot_dim, nyplot_dim) )
       allocate( powerp(nxplot_dim, nyplot_dim) )
       allocate( capr_plotp(nxplot_dim, nyplot_dim) )
+*     points outside of the torus are not set below
+      frealp = 0.0; fimagp = 0.0; powerp = 0.0; capr_plotp = 0.0
 
       allocate( freal(nxmx, nymx) )
       allocate( fimag(nxmx, nymx) )

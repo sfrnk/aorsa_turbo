@@ -1088,7 +1088,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
       do i = 1, nnodex
@@ -1104,7 +1105,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
       title = 'Imag Eb'
 
@@ -1114,7 +1116,8 @@ c      end do
       write(6, *) "iflag = ", iflag
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
 *     -------------------------------------------------------------------
@@ -1136,7 +1139,8 @@ c      end do
       write(6, *) "iflag = ", iflag
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
 *     ------------------------
@@ -1211,7 +1215,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
 *     ------------------------------------
@@ -1224,7 +1229,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
       nphi3d_1quarter = nphi3d / 4 * 1
@@ -1250,7 +1256,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
 *     --------------------------------------------------------
@@ -1271,7 +1278,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 *     -----------------------------------------------------------
 *     plot electric field in poloidal cross-section (three quarter)
@@ -1291,7 +1299,8 @@ c      end do
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag)
 
       if (iflag .eq. 0) call boundary (capr, capz, rho, ff, nnodex,
-     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity)
+     &   nnodey, numb, nxmx, nymx, nlevmax, title, titx, tity,
+     &   1.0)
 
 
 *     --------------------------------------------------------------
