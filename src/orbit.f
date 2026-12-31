@@ -357,6 +357,66 @@ c*** ceez.f arrays:
 c
 c***************************************************************************
 c
+*     surf2 (in ceez.f) for several functions at the same point: the weights of the
+*     spline under tension are the same for all of them. The spline is
+*        sum over a, b = 1, 4 of  wx(a) * wy(b) * c(a, b)
+*     with the values (1, 2) and second derivatives (3, 4) at i-1 and i, j-1 and j.
+*     surf1 stores the derivatives with the dimensions m, n of the grid in use.
+
+      subroutine surf2_weights(xx, yy, m, n, x, y, sigma, i, j, wx, wy)
+      implicit none
+      integer m, n, i, j, intrvl
+      real xx, yy, x(m), y(n), sigma, wx(4), wy(4)
+      external intrvl
+
+      j = intrvl(yy, y, n) + 1
+      i = intrvl(xx, x, m) + 1
+      call tension(xx - x(i-1), x(i) - xx, x(i) - x(i-1),
+     &   abs(sigma) * (m - 1) / (x(m) - x(1)), wx)
+      call tension(yy - y(j-1), y(j) - yy, y(j) - y(j-1),
+     &   abs(sigma) * (n - 1) / (y(n) - y(1)), wy)
+
+      contains
+
+      subroutine tension(del1, del2, dels, s, w)
+      real del1, del2, dels, s, w(4), sinhm1, sinhm2, sinhms, dummy, c
+      w(1) = del2 / dels
+      w(2) = del1 / dels
+      if (s .eq. 0.0) then
+         c = - del1 * del2 / (6.0 * dels)
+         w(3) = c * (del2 + dels)
+         w(4) = c * (del1 + dels)
+      else
+         call snhcsh(sinhm1, dummy, s * del1, -1)
+         call snhcsh(sinhm2, dummy, s * del2, -1)
+         call snhcsh(sinhms, dummy, s * dels, -1)
+         c = 1.0 / (s * s * dels * (1.0 + sinhms))
+         w(3) = c * del2 * (sinhm2 - sinhms)
+         w(4) = c * del1 * (sinhm1 - sinhms)
+      end if
+      end subroutine tension
+      end
+
+      real function surf2_sum(z, zp, m, n, i, j, wx, wy)
+      use size_mod
+      implicit none
+      integer m, n, i, j
+      real z(nmodesmax, mmodesmax), zp(m, n, 3)
+      real wx(4), wy(4)
+      surf2_sum =
+     &     wx(1) * (wy(1) * z(i-1, j-1)     + wy(2) * z(i-1, j)
+     &            + wy(3) * zp(i-1, j-1, 1) + wy(4) * zp(i-1, j, 1))
+     &   + wx(2) * (wy(1) * z(i, j-1)       + wy(2) * z(i, j)
+     &            + wy(3) * zp(i, j-1, 1)   + wy(4) * zp(i, j, 1))
+     &   + wx(3) * (wy(1) * zp(i-1, j-1, 2) + wy(2) * zp(i-1, j, 2)
+     &            + wy(3) * zp(i-1, j-1, 3) + wy(4) * zp(i-1, j, 3))
+     &   + wx(4) * (wy(1) * zp(i, j-1, 2)   + wy(2) * zp(i, j, 2)
+     &            + wy(3) * zp(i, j-1, 3)   + wy(4) * zp(i, j, 3))
+      end
+
+c
+c***************************************************************************
+c
       subroutine f2(x, y, dy)
       use size_mod        
 
@@ -373,7 +433,8 @@ c
      &   bzn(nmodesmax, mmodesmax), bmod(nmodesmax, mmodesmax),
      &   bratio(nmodesmax, mmodesmax)
 
-      real sigma, surf2
+      real sigma, surf2_sum, wx(4), wy(4)
+      integer i, j
       real zbxn (nmodesmax, mmodesmax, 3)
       real zbyn (nmodesmax, mmodesmax, 3)
       real zbzn (nmodesmax, mmodesmax, 3)
@@ -392,15 +453,14 @@ c
       xprime = y(1)
       yprime = y(2)
 
-      br = surf2 (xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bxn, nxmx, zbxn, sigma)
-
-      bz = surf2 (xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   byn, nxmx, zbyn, sigma)
-
-      bphi =surf2(xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bzn, nxmx, zbzn, sigma)
-
+      call surf2_weights(xprime, yprime, nnodex, nnodey, xprimea,
+     &   yprimea, sigma, i, j, wx, wy)
+      br = surf2_sum(bxn, zbxn, nnodex, nnodey,
+     &   i, j, wx, wy)
+      bz = surf2_sum(byn, zbyn, nnodex, nnodey,
+     &   i, j, wx, wy)
+      bphi = surf2_sum(bzn, zbzn, nnodex, nnodey,
+     &   i, j, wx, wy)
       x_extint = xprime + xwleft
       capr = x_extint + rt
       
@@ -444,7 +504,8 @@ c     integer, parameter:: nmodesmax = 450, mmodesmax = 450
      &   bzn(nmodesmax, mmodesmax), bmod(nmodesmax, mmodesmax),
      &   bratio(nmodesmax, mmodesmax)
 
-      real sigma, surf2
+      real sigma, surf2_sum, wx(4), wy(4)
+      integer i, j
       real zbxn (nmodesmax, mmodesmax, 3)
       real zbyn (nmodesmax, mmodesmax, 3)
       real zbzn (nmodesmax, mmodesmax, 3)
@@ -464,23 +525,18 @@ c     integer, parameter:: nmodesmax = 450, mmodesmax = 450
       yprime = y(2)
 
 
-      br = surf2 (xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bxn, nxmx, zbxn, sigma)
-
-      bz = surf2 (xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   byn, nxmx, zbyn, sigma)
-
-      bphi =surf2(xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bzn, nxmx, zbzn, sigma)
-
-      modb =surf2(xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bmod, nxmx, zbmod, sigma)
-     
-      bratio_phi=surf2(xprime, yprime, nnodex, nnodey, xprimea, yprimea,
-     &   bratio, nxmx, zbratio, sigma)
-
-
-
+      call surf2_weights(xprime, yprime, nnodex, nnodey, xprimea,
+     &   yprimea, sigma, i, j, wx, wy)
+      br = surf2_sum(bxn, zbxn, nnodex, nnodey,
+     &   i, j, wx, wy)
+      bz = surf2_sum(byn, zbyn, nnodex, nnodey,
+     &   i, j, wx, wy)
+      bphi = surf2_sum(bzn, zbzn, nnodex, nnodey,
+     &   i, j, wx, wy)
+      modb = surf2_sum(bmod, zbmod, nnodex, nnodey,
+     &   i, j, wx, wy)
+      bratio_phi = surf2_sum(bratio, zbratio, nnodex, nnodey,
+     &   i, j, wx, wy)
       x_extint = xprime + xwleft   != xprime + rwleft -rt
       capr = x_extint + rt         != xprime + rwleft
 
