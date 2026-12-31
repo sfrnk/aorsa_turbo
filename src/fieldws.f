@@ -1,7 +1,8 @@
       subroutine fieldws(dfquotient, rmin_zoom, rmax_zoom)
 
       use size_mod
-      use aorsa2din_mod, only: eqtype, nzeta_wdoti, plot_only
+      use aorsa2din_mod, only: eqtype, nzeta_wdoti, plot_only,
+     &   ql_plot_interp
       
       implicit none
       character(12):: lgp(4), lgq(3)
@@ -108,6 +109,9 @@
       real, dimension(:,:,:), allocatable :: cqlavg_i1
       real, dimension(:,:,:), allocatable :: eqlavg_i1
       real, dimension(:,:,:), allocatable :: fqlavg_i1
+
+!     bqlavg_i1 and cqlavg_i1 at the six flux surfaces that are plotted
+      real, dimension(:,:,:), allocatable :: bqlavg_s, cqlavg_s
 
 
       real:: capr_bpol_mid(nrhomax), capr_bpol_midavg(nrhomax)
@@ -3701,7 +3705,6 @@ c      end do
             call pgleg2_set('Wperp', 'Wpar')
             call ezplot2q(title, titll, titlr, titlb, rho_cql,
      &           wperp1_cql, wpar1_cql, size(rho_cql), nrhomax)
-            deallocate( rho_cql )
          end if
 
 
@@ -3711,16 +3714,17 @@ c      end do
             titlr='       '
             titlb = 'rho'
 
+            if (allocated(rho_cql)) deallocate( rho_cql )
             allocate( rho_cql(size(wperp2_cql)) )
             call read_cql3d_rho('cql3d_f2.out', size(rho_cql), rho_cql)
             call pgleg2_set('Wperp', 'Wpar')
             call ezplot2q(title, titll, titlr, titlb, rho_cql,
      &           wperp2_cql, wpar2_cql, size(rho_cql), nrhomax)
-            deallocate( rho_cql )
          end if
 
         n_psi = size(f_cql_cart,3)        
-        i_psi_array = (/ ( min(i,n_psi), i=1,n_psi,int(n_psi/6.) ) /)
+        i_psi_array = (/ ( min(1 + (i-1) * max(1, n_psi/6), n_psi),
+     &     i=1,6 ) /)
         write(*,*) 'i_psi_array',n_psi,i_psi_array
         i_psi1 = i_psi_array(1)
         i_psi2 = i_psi_array(2)
@@ -3728,6 +3732,20 @@ c      end do
         i_psi4 = i_psi_array(4)
         i_psi5 = i_psi_array(5)
         i_psi6 = i_psi_array(6)
+
+!       ---------------------------------------------------------------
+!       i_psi1 to i_psi6 are CQL3D flux surfaces. The quasilinear
+!       coefficients are on the AORSA grid: get them at the same rho
+!       ---------------------------------------------------------------
+        allocate( bqlavg_s(nuper, nupar, 6) )
+        allocate( cqlavg_s(nuper, nupar, 6) )
+        do i = 1, 6
+           call ql_at_rho(bqlavg_i1, rhon, nuper * nupar, nnoderho,
+     &        rho_cql(i_psi_array(i)), ql_plot_interp, bqlavg_s(1,1,i))
+           call ql_at_rho(cqlavg_i1, rhon, nuper * nupar, nnoderho,
+     &        rho_cql(i_psi_array(i)), ql_plot_interp, cqlavg_s(1,1,i))
+        end do
+
 !       ---------------------------------
 !       1D plots of f(u, theta = const)
 !       ---------------------------------
@@ -3795,20 +3813,26 @@ c      end do
          titx = 'u_{para}'
          tity = 'u_{perp}'
 
-         write(6, *)"i_psi1 = ", i_psi1, "   rho1 = ", rhon(i_psi1)
-         write(6, *)"i_psi2 = ", i_psi2, "   rho2 = ", rhon(i_psi2)
-         write(6, *)"i_psi3 = ", i_psi3, "   rho3 = ", rhon(i_psi3)
-         write(6, *)"i_psi4 = ", i_psi4, "   rho4 = ", rhon(i_psi4)
-         write(6, *)"i_psi5 = ", i_psi5, "   rho5 = ", rhon(i_psi5)
-         write(6, *)"i_psi6 = ", i_psi6, "   rho6 = ", rhon(i_psi6)
+         write(6, *)"i_psi1 = ", i_psi1, "   rho1 = ", rho_cql(i_psi1)
+         write(6, *)"i_psi2 = ", i_psi2, "   rho2 = ", rho_cql(i_psi2)
+         write(6, *)"i_psi3 = ", i_psi3, "   rho3 = ", rho_cql(i_psi3)
+         write(6, *)"i_psi4 = ", i_psi4, "   rho4 = ", rho_cql(i_psi4)
+         write(6, *)"i_psi5 = ", i_psi5, "   rho5 = ", rho_cql(i_psi5)
+         write(6, *)"i_psi6 = ", i_psi6, "   rho6 = ", rho_cql(i_psi6)
 
          if (.not. plot_only) then
-            write(15,*)"i_psi1 = ", i_psi1, "   rho1 = ", rhon(i_psi1)
-            write(15,*)"i_psi2 = ", i_psi2, "   rho2 = ", rhon(i_psi2)
-            write(15,*)"i_psi3 = ", i_psi3, "   rho3 = ", rhon(i_psi3)
-            write(15,*)"i_psi4 = ", i_psi4, "   rho4 = ", rhon(i_psi4)
-            write(15,*)"i_psi5 = ", i_psi5, "   rho5 = ", rhon(i_psi5)
-            write(15,*)"i_psi6 = ", i_psi6, "   rho6 = ", rhon(i_psi6)
+            write(15,*)"i_psi1 = ", i_psi1,
+     &         "   rho1 = ", rho_cql(i_psi1)
+            write(15,*)"i_psi2 = ", i_psi2,
+     &         "   rho2 = ", rho_cql(i_psi2)
+            write(15,*)"i_psi3 = ", i_psi3,
+     &         "   rho3 = ", rho_cql(i_psi3)
+            write(15,*)"i_psi4 = ", i_psi4,
+     &         "   rho4 = ", rho_cql(i_psi4)
+            write(15,*)"i_psi5 = ", i_psi5,
+     &         "   rho5 = ", rho_cql(i_psi5)
+            write(15,*)"i_psi6 = ", i_psi6,
+     &         "   rho6 = ", rho_cql(i_psi6)
          end if
 
          numb = 20
@@ -3892,11 +3916,11 @@ c      end do
 !        2D plots of bqlavg(u_{perp}, u_{para})
 !        --------------------------------------
 
-         i_psi = i_psi1
+         i_psi = 1
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -3929,11 +3953,11 @@ c      end do
 
 
 
-         i_psi = i_psi2 !JCW bqlavg may have diff psi size than f
+         i_psi = 2
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -3952,11 +3976,11 @@ c      end do
 
 
 
-         i_psi = i_psi3
+         i_psi = 3
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -3974,11 +3998,11 @@ c      end do
 
 
 
-         i_psi = i_psi4
+         i_psi = 4
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -3997,11 +4021,11 @@ c      end do
 
 
 
-         i_psi = i_psi5
+         i_psi = 5
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -4018,11 +4042,11 @@ c      end do
 
 
 
-         i_psi = i_psi6
+         i_psi = 6
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                bqlavg_i1_2d(i_upara, i_uperp) =
-     &                     bqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+36
+     &                     bqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+36
             end do
          end do
 
@@ -4047,15 +4071,16 @@ c      end do
 !        --------------------------------------
 !     JCW make into loop, not arbitrary scale factor
          
-         i_psi = i_psi1
+         i_psi = 1
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          !title = 'cqlavg (ipsi=1,u_{perp},u_{para})'
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
@@ -4085,15 +4110,16 @@ c      end do
 
 
 
-         i_psi = i_psi2
+         i_psi = 2
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
 
@@ -4106,15 +4132,16 @@ c      end do
 
 
 
-         i_psi = i_psi3
+         i_psi = 3
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
 
@@ -4128,15 +4155,16 @@ c      end do
 
 
 
-         i_psi = i_psi4
+         i_psi = 4
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
 
@@ -4151,15 +4179,16 @@ c      end do
 
 
 
-         i_psi = i_psi5
+         i_psi = 5
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
 
@@ -4172,15 +4201,16 @@ c      end do
 
 
 
-         i_psi = i_psi6
+         i_psi = 6
          do  i_upara = 1, nupar
             do i_uperp = 1, nuper
                cqlavg_i1_2d(i_upara, i_uperp) =
-     &                     cqlavg_i1(i_uperp, i_upara, i_psi) / 1.0e+26
+     &                     cqlavg_s(i_uperp, i_upara, i_psi) / 1.0e+26
             end do
          end do
 
-         write(title, '("cqlavg(psi=", F6.3, ")")') rhon(i_psi)
+         write(title, '("cqlavg(psi=", F6.3, ")")')
+     &      rho_cql(i_psi_array(i_psi))
          call ezconc(upara, uperp, cqlavg_i1_2d, ff, nupar, nuper, numb,
      &      NUPAR, NUPER, nlevmax, title, titx, tity, iflag,1.0)
 
@@ -4205,7 +4235,7 @@ c      end do
          titz='Energy kick (eV)'
          numb = 15
 
-         i_psi = i_psi1
+         i_psi = 1
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4213,7 +4243,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -4223,7 +4253,7 @@ c      end do
 
 
 
-         i_psi = i_psi2
+         i_psi = 2
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4231,7 +4261,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -4241,7 +4271,7 @@ c      end do
 
 
 
-         i_psi = i_psi3
+         i_psi = 3
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4249,7 +4279,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -4259,7 +4289,7 @@ c      end do
 
 
 
-         i_psi = i_psi4
+         i_psi = 4
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4267,7 +4297,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -4277,7 +4307,7 @@ c      end do
 
 
 
-         i_psi = i_psi5
+         i_psi = 5
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4285,7 +4315,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -4295,7 +4325,7 @@ c      end do
 
 
 
-         i_psi = i_psi6
+         i_psi = 6
          do  i_upara = 1, nupar
             vpara_cgs = abs(upara(i_upara) + .001) * vc_cgs
             vpara_mks = vpara_cgs * 1.0e-02
@@ -4303,7 +4333,7 @@ c      end do
                vperp_mks = uperp(i_uperp) * vc_cgs * 1.0e-02
                E_eV = 0.5 * xmi * (vperp_mks**2 + vpara_mks**2) / q
                bqlavg_i1_2d(i_upara, i_uperp) = (xmi / q) *
-     &            sqrt(2.* bqlavg_i1(i_uperp, i_upara, i_psi)/vpara_cgs)
+     &            sqrt(2.* bqlavg_s(i_uperp, i_upara, i_psi)/vpara_cgs)
      &            * 1.0e-04
             end do
          end do
@@ -5017,6 +5047,7 @@ c        black and white movie:
          deallocate( cqlavg_i1_2d )
 
          deallocate( E_kick_2d  )
+         deallocate( bqlavg_s, cqlavg_s, rho_cql )
          deallocate( f_cql_cart)
          deallocate( f_cql_cart_2d)
       end if
@@ -6047,6 +6078,42 @@ c
 c***************************************************************************
 c
 
+
+      subroutine ql_at_rho(coef, rhon, nu, nnoderho, rho0, interp,
+     &   coef0)
+
+!     Quasilinear coefficient at rho0. coef(:,n) is the average from
+!     rhon(n) to rhon(n+1), so it belongs to the point halfway. The last
+!     one is outside the plasma and is not used.
+!     interp = 1: linear in rho, constant beyond the first and last point
+!     interp = 0: nearest point
+
+      implicit none
+
+      integer, intent(in):: nu, nnoderho, interp
+      real, intent(in):: coef(nu, nnoderho), rhon(nnoderho), rho0
+      real, intent(out):: coef0(nu)
+      integer:: n
+      real:: x, w
+
+!     x = n at the point halfway between rhon(n) and rhon(n+1)
+      x = (rho0 - rhon(1)) / (rhon(2) - rhon(1)) + 0.5
+      x = min(max(x, 1.0), real(nnoderho - 1))
+
+      if (interp == 0) then
+         coef0 = coef(:, nint(x))
+      else
+         n = max(1, min(int(x), nnoderho - 2))
+         w = x - n
+         coef0 = (1.0 - w) * coef(:, n) + w * coef(:, n+1)
+      end if
+
+      return
+      end subroutine ql_at_rho
+
+c
+c***************************************************************************
+c
 
       subroutine read_cql3d_rho(filename, n_psi, rho)
 

@@ -494,6 +494,14 @@ Take from src/aorsa2din_mod.f90
 
                                           !-----if (plot_only .eq. .false.) run aorsa and do plots (default)
 
+      integer :: ql_plot_interp = 1       !-----ql_plot_interp: how the plots of bqlavg, cqlavg and the energy kicks get their values at the
+
+                                          !-----   CQL3D flux surfaces from the AORSA radial grid (used when ndisti1 or ndisti2 = 1):
+
+                                          !-----if (ql_plot_interp .eq. 1) linear interpolation in rho (default)
+
+                                          !-----if (ql_plot_interp .eq. 0) nearest AORSA radius
+
 					  
 
       logical :: curved_ant = .true.      !-----if (curved_ant .eq. .true.) antenna follows flux surface (default)                                 

@@ -257,6 +257,11 @@
 
       logical :: plot_only = .false.    !-----if (plot_only .eq. .true.) skip aorsa and just do plots                                 
                                         !-----if (plot_only .eq. .false.) run aorsa and do plots (default)
+
+      integer :: ql_plot_interp = 1     !-----ql_plot_interp: how the plots of bqlavg, cqlavg and the energy kicks get their values at the
+                                        !-----   CQL3D flux surfaces from the AORSA radial grid (used when ndisti1 or ndisti2 = 1):
+                                        !-----if (ql_plot_interp .eq. 1) linear interpolation in rho (default)
+                                        !-----if (ql_plot_interp .eq. 0) nearest AORSA radius
                                           
       logical :: curved_ant = .true.    !-----if (curved_ant .eq. .true.) antenna follows flux surface (default)                                 
                                         !-----if (curved_ant .eq. .false.) antenna is vertical
@@ -434,7 +439,7 @@
      &    netcdf_file2, upshift, xkperp_cutoff, damping, i_write,  &
      &    nstrap, xlt, wd, nphi_number, nphi_array, phase_array,  &
      &    enorm_factor, nphi_sum_only, odd_order, read_solution, read_ztable, &
-     &    eqdsk_special, nsmooth, plot_only, ydisp, xkydisp, dfquotient, &
+     &    eqdsk_special, nsmooth, plot_only, ql_plot_interp, ydisp, xkydisp, dfquotient, &
      &    anti_alias, scrape, nmin, rmin_zoom, rmax_zoom, root, rhomax, &
      &    xkx_ono, xky_ono, curved_ant, yplot, z2_electron, use_new_wdot,  &
      &    use_no_damp, nzeta_wdoti, norm, antang, write_for_azzam               
