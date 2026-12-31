@@ -39,6 +39,8 @@ test/529-JET-ql/test.sh             # 4 ranks, 1-2 minutes: wdot and quasilinear
 test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror', no electron Z table
 ```
 
+- `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
+  this as well after a change to the solver or the kernels.
 - `XAORSA=/path/to/exe` tests another binary; `RUNDIR=run_name` uses another scratch directory; `MPIRUN` sets the
   launcher. On failure, see `test/<case>/run/logfile`.
 - `out38` is compared quantity by quantity using `test/out38.layout`, so a failure names the arrays that changed. The
@@ -127,7 +129,8 @@ Run `mpirun -n N /path/to/xaorsa2d` in a directory containing `aorsa2d.in` and t
 
 Fastest on one machine: one rank (`nprow = npcol = 1`) and `OMP_NUM_THREADS` = number of cores. Always set it: without
 it the kernels use one thread per rank, but OpenBLAS one per core in every rank. `OMPI_MCA_pml=ob1` saves the 0.2 s that
-Open MPI 4 takes to look for a network (not for runs on several nodes). `run_case.sh` and `bench.py` set both.
+Open MPI 4 takes to look for a network (not for runs on several nodes). `run_case.sh` and `bench.py` set both. For
+threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:PE=<threads>`: its default is one core.
 
 ## Architecture
 
@@ -143,8 +146,9 @@ Open MPI 4 takes to look for a network (not for runs on several nodes). `run_cas
 5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
    turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
    conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes. The transpose is stored.
-6. Solve: `zgetrf` (threaded) on one rank, ScaLAPACK on several. The printed condition number is that of this matrix.
-   Then transform back to modes, and to real space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
+6. Solve: `lu_mod.f90` on one rank (own threaded LU with `zgemm3m` if the BLAS is OpenBLAS, otherwise `zgetrf`),
+   ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
+   space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
 7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90` with
    the kernels in `ql_kernel.f90`), CQL3D coefficient files (`dql_write.f`).
 8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.

@@ -14,6 +14,8 @@
 # env: XAORSA  path to the executable (default: <repo>/xaorsa2d)
 #      RUNDIR  scratch directory name inside <case-dir> (default: run)
 #      MPIRUN  launcher (default: mpirun)
+#      GRID    process grid instead of the one in aorsa2d.in. GRID=1x1 with
+#              OMP_NUM_THREADS=10 tests the threads and the solver for one rank
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -63,6 +65,11 @@ for f in ${extra[@]+"${extra[@]}"}; do
   [ -e "$casedir/$f" ] || { echo "run_case: missing input $casedir/$f" >&2; exit 2; }
   cp "$casedir/$f" "$run"/
 done
+
+if [ -n "${GRID:-}" ]; then
+  sed -E "s/^( *nprow *= *)[0-9]+/\1${GRID%x*}/; s/^( *npcol *= *)[0-9]+/\1${GRID#*x}/" "$casedir/aorsa2d.in" > "$run/aorsa2d.in"
+  nprocs=$(( ${GRID%x*} * ${GRID#*x} ))
+fi
 
 echo "== $name: $nprocs proc(s) in $run"
 ( cd "$run" && "$mpirun" -n "$nprocs" "$xaorsa" > logfile 2>&1 )

@@ -28,6 +28,7 @@ module wave_solver
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use sigma_kernel
   use fft_mod
+  use lu_mod
   use prof_mod
   use mpi
 
@@ -473,19 +474,17 @@ contains
     e = 0
     if (nprow*npcol == 1) then
        call profstart('LU factorization')
-       call zgetrf(nunk, nunk, a, nrl, ipiv, info)
+       call lu_factor(nunk, a, nrl, ipiv, info)
        call profend('LU factorization')
        if (info /= 0) return
        call profstart('condition number')
-       allocate(work(4*nunk), rwork(2*nunk))
-       call zgecon('I', nunk, a, nrl, anorm, rcond, work, rwork, info)
+       call lu_rcond(nunk, a, nrl, anorm, rcond)
        call profend('condition number')
-       if (info /= 0) return
        call profstart('triangular solve')
        do k = 1, nfree
           b(3*k-2:3*k) = src(ifree(k), :)*rowscale(:, k)
        end do
-       call zgetrs('T', nunk, 1, a, nrl, ipiv, b, nunk, info)
+       call lu_solve('T', nunk, a, nrl, ipiv, b)
        do k = 1, nfree
           e(ifree(k), :) = b(3*k-2:3*k)
        end do

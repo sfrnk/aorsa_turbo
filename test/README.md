@@ -45,6 +45,12 @@ This is loose enough for the gold files to hold across compilers and machines (f
 last digits), so a failure means the results changed. If you add, remove or move a write to unit 38, update
 `out38.layout` and the gold files.
 
+All cases on one rank with threads, instead of the process grid in `aorsa2d.in` (one rank has its own solver):
+
+```
+GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh
+```
+
 ## Checking that a change does not alter results
 
 On one machine with one compiler the output is repeatable to the last digit, so a refactoring can be checked more

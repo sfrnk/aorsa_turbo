@@ -47,8 +47,12 @@ apt-get install gfortran libblacs-openmpi1 libblacs-mpi-dev libopenmpi-dev pgplo
 cd examples/DIIID-helicon
 OMP_NUM_THREADS=1 mpirun -n 1 ../../xaorsa2d
 ```
-Fastest on one machine: one rank (`nprow = npcol = 1` in `aorsa2d.in`), `OMP_NUM_THREADS` = number of cores and
-`OMPI_MCA_pml=ob1` (Open MPI: shared memory only).
+Fastest on one machine: one rank (`nprow = npcol = 1` in `aorsa2d.in`), with threads on all cores:
+```
+OMPI_MCA_pml=ob1 OMP_NUM_THREADS=10 mpirun -n 1 --bind-to none ../../xaorsa2d
+```
+`OMP_NUM_THREADS` is the number of cores. Without `--bind-to none`, Open MPI keeps all threads of the rank on one core.
+`OMPI_MCA_pml=ob1` (shared memory only) makes Open MPI start 0.2 s faster.
 
 ## osx-mojave
 ### Build
