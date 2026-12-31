@@ -3548,7 +3548,7 @@ c      end do
 
          read (42, 309) nuper
          read (42, 309) nupar
-         read (42, 309) nnoderho  !Caution may be different sizes below
+         read (42, 309) nnoderho  !AORSA grid; CQL3D has n_psi surfaces
          allocate( UPERP(nuper) )
          allocate( UPARA(nupar) )
 
@@ -3620,24 +3620,24 @@ c      end do
 
          read (237, 309) nuper
          read (237, 309) nupar
-         read (237, 309) nnoderho
-         allocate( f_cql_cart(nuper, nupar, nnoderho) )
+         read (237, 309) n_psi
+         allocate( f_cql_cart(nuper, nupar, n_psi) )
          allocate( f_cql_cart_2d (nupar, nuper) )
          f_cql_cart = 0.0 ; f_cql_cart_2d = 0.0
-         allocate( wperp1_cql(nnoderho) )
-         allocate( wpar1_cql(nnoderho) )
+         allocate( wperp1_cql(n_psi) )
+         allocate( wpar1_cql(n_psi) )
          wperp1_cql = 0.; wpar1_cql = 0.;
 
          read (237, 310) (uperp(i_uperp), i_uperp = 1, nuper)
          read (237, 310) (upara(i_upara), i_upara = 1, nupar)
 
-         print *,'f_cql shape',shape(f_cql_cart),nuper,nupar,nnoderho
+         print *,'f_cql shape',shape(f_cql_cart),nuper,nupar,n_psi
          read (237, 310) (((f_cql_cart(i_uperp, i_upara, i_psi),
      &     i_uperp = 1, nuper), i_upara = 1, nupar),
-     &     i_psi = 1, nnoderho)
+     &     i_psi = 1, n_psi)
 
-         read (237, 310) (wperp1_cql(i_psi), i_psi = 1, nnoderho)
-         read (237, 310) (wpar1_cql(i_psi),  i_psi = 1, nnoderho)
+         read (237, 310) (wperp1_cql(i_psi), i_psi = 1, n_psi)
+         read (237, 310) (wpar1_cql(i_psi),  i_psi = 1, n_psi)
 
          close(unit=237,iostat=ierr,iomsg=errio)
          if (ierr/=0) then
@@ -3664,9 +3664,9 @@ c      end do
 
          read (238, 309) nuper
          read (238, 309) nupar
-         read (238, 309) nnoderho
-         allocate( wperp2_cql(nnoderho) )
-         allocate( wpar2_cql(nnoderho) )
+         read (238, 309) n_psi
+         allocate( wperp2_cql(n_psi) )
+         allocate( wpar2_cql(n_psi) )
          wperp2_cql = 0.; wpar2_cql = 0.;
 
          read (238, 310) (uperp(i_uperp), i_uperp = 1, nuper)
@@ -3674,10 +3674,10 @@ c      end do
 
          read (238, 310) (((f_cql_cart(i_uperp, i_upara, i_psi),
      &     i_uperp = 1, nuper), i_upara = 1, nupar),
-     &     i_psi = 1, nnoderho)
+     &     i_psi = 1, n_psi)
 
-         read (238, 310) (wperp2_cql(i_psi), i_psi = 1, nnoderho)
-         read (238, 310) (wpar2_cql(i_psi),  i_psi = 1, nnoderho)
+         read (238, 310) (wperp2_cql(i_psi), i_psi = 1, n_psi)
+         read (238, 310) (wpar2_cql(i_psi),  i_psi = 1, n_psi)
 
          close (238)
          end if
