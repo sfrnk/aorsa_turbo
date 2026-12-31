@@ -5829,7 +5829,7 @@ c              if (myid==0) then
                         end if
 
 
-                         if (use_fourier_z2 .eqv. .true. .and.
+                         if (use_fourier_z2 .and.
      &                                    psi(i,j) .lt. psiorb) then
 *                        ----------------------------------------------
 *                        Evaluate AORSA basis function along field line
@@ -5968,7 +5968,7 @@ c              if (myid==0) then
                         end if    !  if   use_fourier_z2 .eq. .false.
 
 
-                        if(use_fourier_z2 .eqv. .true. .and.
+                        if(use_fourier_z2 .and.
      &                                   psi(i,j) .ge. psiorb) then
 
                            sige3_new = 0.0

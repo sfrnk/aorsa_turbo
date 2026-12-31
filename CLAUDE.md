@@ -46,7 +46,7 @@ test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror'
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
 - 529-JET-ql, 529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
   changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.6-0.7 (D), 1.0-1.1 (He3); WHAM
-  0.47 (e), 0.99 (D). Do not tune the code to close these gaps.
+  0.43 (e), 1.00 (D). Do not tune the code to close these gaps.
 - For a change that should not alter results, also run the old binary (`XAORSA`, `RUNDIR`) and `cmp` the two `out38`
   files: on one machine they should be identical, which is stricter than the gold comparison.
 - Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
