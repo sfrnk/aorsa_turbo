@@ -246,7 +246,6 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod
 # CQL3D setup
 $(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
 $(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/read_cql3d.o $(OBJ_DIR)/size_mod.o
-$(OBJ_DIR)/f_expanded_m.o:     $(OBJ_DIR)/basis_functions_m.o $(OBJ_DIR)/global_data_m.o
 
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.f90
@@ -321,10 +320,6 @@ ${OBJ_DIR}/%.o: ${FFT_DIR}/%.f
 $(OBJ_DIR)/basis_functions_m.o: $(CQL3D_SETUP_DIR)/basis_functions_m.f90
 	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/basis_functions_m.o \
                                 $(CQL3D_SETUP_DIR)/basis_functions_m.f90 $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/f_expanded_m.o:      $(CQL3D_SETUP_DIR)/f_expanded_m.f90
-	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/f_expanded_m.o \
-                                $(CQL3D_SETUP_DIR)/f_expanded_m.f90 $(INCLUDE_DIRS)
 
 $(OBJ_DIR)/global_data_m.o:     $(CQL3D_SETUP_DIR)/global_data_m.f90
 	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/global_data_m.o \
