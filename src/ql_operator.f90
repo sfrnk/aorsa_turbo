@@ -117,9 +117,10 @@ contains
 
     ! largest argument of the Bessel functions
     xmax = 0
+    a = maxval(abs(md%kx))**2 + maxval(abs(md%ky))**2
     do ip = 1 + myid, nwork, nproc
        call new_point(ip_i(ip), ip_j(ip), pt)
-       kmax = sqrt(maxval(abs(md%kx))**2 + maxval(abs(md%ky))**2 + pt%kphi**2) + 1e-8_r8
+       kmax = sqrt(a + pt%kphi**2) + 1e-8_r8
        xmax = max(xmax, 1.001_r8*kmax*abs(bessel_factor(pt))*maxval(sp%up))
     end do
     call bessel_table(sp, xmax)
