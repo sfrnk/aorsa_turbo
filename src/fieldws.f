@@ -3665,6 +3665,11 @@ c      end do
          read (238, 309) nuper
          read (238, 309) nupar
          read (238, 309) n_psi
+!        the plots below show species 2 if both species are on
+         if (ndisti1 == 1) deallocate( f_cql_cart, f_cql_cart_2d )
+         allocate( f_cql_cart(nuper, nupar, n_psi) )
+         allocate( f_cql_cart_2d (nupar, nuper) )
+         f_cql_cart = 0.0 ; f_cql_cart_2d = 0.0
          allocate( wperp2_cql(n_psi) )
          allocate( wpar2_cql(n_psi) )
          wperp2_cql = 0.; wpar2_cql = 0.;
@@ -5014,10 +5019,10 @@ c        black and white movie:
          deallocate( E_kick_2d  )
          deallocate( f_cql_cart)
          deallocate( f_cql_cart_2d)
-
+      end if
+      if (ndisti1==1) then
          deallocate (wperp1_cql)
          deallocate (Wpar1_cql)
-
       end if
       if (ndisti2==1) then
          deallocate (wperp2_cql)
