@@ -1239,7 +1239,6 @@ c      end do
 
          titll= 'xjprl (A/cm2/MW)'
 
-         xjprlavg = 0.0
          if (prfin .ne. 0.0)
      &      xjprlavg = xjprlavg  / prfin * 1.0e+06 * 1.0e-04
 
@@ -1251,9 +1250,7 @@ c      end do
          call ezplot1(title, titll, titlr, rhon_half, xjprl_int,
      &      nnoderho_half, nrhomax)
 
-      end if
-
-      if(xjprl_int(nnoderho) .gt. 0.0) then
+      else if (xjprl_int(nnoderho) .gt. 0.0) then
 
          titll= 'xjprl (Amps/m2)'
          titlr= 'I (Amps)'
@@ -1263,7 +1260,6 @@ c      end do
 
          titll= 'xjprl (A/cm2/MW)'
 
-         xjprlavg = 0.0
          if (prfin .ne. 0.0)
      &      xjprlavg = xjprlavg  / prfin * 1.0e+06 * 1.0e-04
 
@@ -1553,6 +1549,7 @@ c
          fmid3(i)  = redotj3(i,jmid)
          fmid4(i)  = redotj4(i,jmid)
          fmid5(i)  = redotj5(i,jmid)
+         fmid6(i)  = redotj6(i,jmid)
          fmidt(i)  = redotjt(i,jmid)
       end do
 
@@ -1582,6 +1579,7 @@ c
          fmid3(i)  = wdoti3(i, jcut)
          fmid4(i)  = wdoti4(i, jcut)
          fmid5(i)  = wdoti5(i, jcut)
+         fmid6(i)  = wdoti6(i, jcut)
          fmidt(i)  = wdott(i, jcut)
       end do
 
@@ -1625,6 +1623,7 @@ c
          fmid3(i)  = fz0i3(i, jcut)
          fmid4(i)  = fz0i4(i, jcut)
          fmid5(i)  = fz0i5(i, jcut)
+         fmid6(i)  = fz0i6(i, jcut)
          fmidt(i)  = fz0(i, jcut)
       end do
 
@@ -2625,6 +2624,14 @@ c        white background
      &     scalex)
 
 
+      title = 'wdoti6'
+      call ezconc(capr, y,wdoti6, ff, nnodex, nnodey, numb,
+     &   nxmx, nymx, nlevmax, title, titx, tity, iflag,scalex)
+       if (iflag == 0) call boundary(capr, y, rho, [1.0], nnodex,
+     &     nnodey, numb, nxmx, nymx, 1, title, titx, tity,
+     &     scalex)
+
+
       title = 'wdot_{tot}'
       call ezconc(capr, y,wdott, ff, nnodex, nnodey, numb,
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag,scalex)
@@ -3294,7 +3301,7 @@ c      read(38, 310) (gradprlb2_avg(n), n = 1, nnoderho2)
 
 
       title= 'Quasilinear wdoti3'
-      titll= 'wdoti2 (watts/m3)'
+      titll= 'wdoti3 (watts/m3)'
       titlr= '       '
       titlb= 'rho'
 
@@ -3466,8 +3473,7 @@ c      end do
 
          titll= 'xjprl (MA/m2/MW)'
 
-         xjprlavg = 0.0
-         if(prfin .ne. 0.0) xjprlavg = xjprlavg  / prfin
+         if (prfin .ne. 0.0) xjprlavg = xjprlavg  / prfin
 
          call ezplot1(title, titll, titlr, rhon_half, xjprlavg,
      &      nnoderho2_half, nrhomax)
@@ -3477,9 +3483,7 @@ c      end do
          call ezplot1(title, titll, titlr, rhon_half, xjprl_int,
      &      nnoderho2_half, nrhomax)
 
-      end if
-
-      if(xjprl_int(nnoderho2) .gt. 0.0) then
+      else if (xjprl_int(nnoderho2) .gt. 0.0) then
 
          titll= 'xjprl (Amps/m2)'
          titlr= 'I (Amps)'
@@ -3487,9 +3491,8 @@ c      end do
          xjprlavg = xjprlavg
          xjprl_int = xjprl_int
 
-         titll= 'xjprl (MAmps/m2/MW)'
+         titll= 'xjprl (MA/m2/MW)'
 
-         xjprlavg = 0.0
          if (prfin .ne. 0.0) xjprlavg = xjprlavg  / prfin
 
          call ezplot1(title, titll, titlr, rhon_half, xjprlavg,
@@ -4414,6 +4417,7 @@ c      end do
       titx = 'R (m)'
       tity = 'Z (m)'
 
+      numb = 20
       title = 'Real Bx wave'
       call ezconc(capr, y, freal, ff, nnodex, nnodey, numb,
      &   nxmx, nymx, nlevmax, title, titx, tity, iflag, scalex)
