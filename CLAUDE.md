@@ -164,5 +164,5 @@ usually has to be repeated for each one.
   goes on to its edge.
 - In plots, use the `pgswin_g`, `pgwnad_g`, `pgenv_g` wrappers in `fieldws.f`, not the raw PGPLOT calls; giza
   rejects zero-width windows.
-- `src/unused_field_line_trace.f`, `src/dfftpack/` and `src/CQL3D_SETUP/SAVE/` are not built.
+- `src/CQL3D_SETUP/f_expanded_m.f90` has a rule in the makefile but is not built.
 - `.f` and `.F` files are fixed form with the 72-column limit; all files go through the preprocessor.
