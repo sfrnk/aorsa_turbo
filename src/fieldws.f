@@ -3242,7 +3242,7 @@ c      read(38, 310) (gradprlb2_avg(n), n = 1, nnoderho2)
       titll= 'Integral dl/B (m)'
       titlr='       '
 
-      call ezplot1_0(title, titll, titlr, rhon_half_save, dldbavg,
+      call ezplot10(title, titll, titlr, rhon_half_save, dldbavg,
      &    nnoderho_half, nrhomax)
 
 

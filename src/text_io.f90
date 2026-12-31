@@ -5,6 +5,9 @@
 !   call put_reals(unit, a, 14, 8)        ... '(1p,8e22.14)'
 !   call put_vtk(unit, a)                 ... '(6e17.4)'
 !
+!   call vtk_head(unit, 'title', x, y)    first lines of a VTK file with fields on the grid x, y
+!   call vtk_scalar(unit, 'name', a)      one field. short = .true. in both: fewer digits
+!
 !   call get_open('file')                 read a whole file into memory, one file at a time
 !   call get_reals(a)                     as read(unit, '(1p,6e12.4)') a; also a, b, c (scalars)
 !   call get_reals(a, 10)                 as read(unit, '(1p,6e18.10)') a
@@ -22,7 +25,7 @@ module text_io
   use, intrinsic :: iso_c_binding, only: c_loc, c_f_pointer
   implicit none
   private
-  public :: put_reals, put_vtk, put_fixed, get_open, get_reals, get_integers, get_close
+  public :: put_reals, put_vtk, put_fixed, vtk_head, vtk_scalar, get_open, get_reals, get_integers, get_close
 
   integer, parameter :: ndec = 125, chunk = 256              ! chunk: lines per task of a thread
   integer :: id
@@ -44,6 +47,14 @@ module text_io
   interface put_vtk
      module procedure vtk_r8_2, vtk_r4_2
   end interface put_vtk
+
+  interface vtk_head
+     module procedure vtk_head_r8, vtk_head_r4
+  end interface vtk_head
+
+  interface vtk_scalar
+     module procedure vtk_scalar_r8, vtk_scalar_r4
+  end interface vtk_scalar
 
   interface put_fixed
      module procedure fixed_r8, fixed_r4
@@ -275,6 +286,58 @@ contains
     real(r4), intent(in) :: a(:, :)
     call vtk_r8_2(unit, real(a, r8))
   end subroutine vtk_r4_2
+
+  subroutine vtk_head_core(unit, title, nx, ny, x1, y1, dx, dy, short)
+    integer, intent(in) :: unit, nx, ny
+    character(len=*), intent(in) :: title
+    real(r8), intent(in) :: x1, y1, dx, dy
+    logical, intent(in), optional :: short
+    character(len=16) :: f_origin, f_spacing
+    f_origin = '(a, 2f12.3, i8)'; f_spacing = '(a, 2f9.5, i8)'
+    if (present(short)) then
+       if (short) f_origin = '(a, 2f9.3, i8)'
+       if (short) f_spacing = f_origin
+    end if
+    write(unit, '(a)') '# vtk DataFile Version 2.0', title, 'ASCII', 'DATASET STRUCTURED_POINTS'
+    write(unit, '(a, 3i8)') 'DIMENSIONS', nx, ny, 1
+    write(unit, f_origin) 'ORIGIN', x1, y1, 0
+    write(unit, f_spacing) 'SPACING', dx, dy, 1
+    write(unit, '(a, i10)') 'POINT_DATA', nx*ny
+  end subroutine vtk_head_core
+  subroutine vtk_head_r8(unit, title, x, y, short)
+    integer, intent(in) :: unit
+    character(len=*), intent(in) :: title
+    real(r8), intent(in) :: x(:), y(:)
+    logical, intent(in), optional :: short
+    call vtk_head_core(unit, title, size(x), size(y), x(1), y(1), x(2) - x(1), y(2) - y(1), short)
+  end subroutine vtk_head_r8
+  subroutine vtk_head_r4(unit, title, x, y, short)
+    integer, intent(in) :: unit
+    character(len=*), intent(in) :: title
+    real(r4), intent(in) :: x(:), y(:)
+    logical, intent(in), optional :: short
+    call vtk_head_core(unit, title, size(x), size(y), real(x(1), r8), real(y(1), r8), &
+         real(x(2) - x(1), r8), real(y(2) - y(1), r8), short)
+  end subroutine vtk_head_r4
+
+  subroutine vtk_scalar_r8(unit, name, a, short)
+    integer, intent(in) :: unit
+    character(len=*), intent(in) :: name
+    real(r8), intent(in), contiguous :: a(:, :)
+    logical, intent(in), optional :: short
+    integer :: w
+    w = 17
+    if (present(short)) w = merge(16, 17, short)
+    write(unit, '(a)') 'SCALARS '//name//' float 1', 'LOOKUP_TABLE default'
+    call put_core(unit, size(a), a, 4, 6, 0, w)
+  end subroutine vtk_scalar_r8
+  subroutine vtk_scalar_r4(unit, name, a, short)
+    integer, intent(in) :: unit
+    character(len=*), intent(in) :: name
+    real(r4), intent(in) :: a(:, :)
+    logical, intent(in), optional :: short
+    call vtk_scalar_r8(unit, name, real(a, r8), short)
+  end subroutine vtk_scalar_r4
 
   ! 6f12.4
   subroutine fixed_r8(unit, a)

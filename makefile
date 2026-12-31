@@ -33,6 +33,7 @@ OBJ_FILES = \
  $(OBJ_DIR)/prof_mod.o \
  $(OBJ_DIR)/dump_mod.o \
  $(OBJ_DIR)/text_io.o \
+$(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
  $(OBJ_DIR)/profile_mod.o \
@@ -229,6 +230,12 @@ $(OBJ_DIR)/dql_write.o \
 $(OBJ_DIR)/scale.o \
 $(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/text_io.o $(OBJ_DIR)/prof_mod.o
 
+# plots
+$(OBJ_DIR)/eqdsk_plot.o \
+$(OBJ_DIR)/scale.o \
+$(OBJ_DIR)/plot.o \
+$(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/plot_lib.o $(OBJ_DIR)/text_io.o
+
 # main program
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod.o \
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
@@ -288,6 +295,10 @@ $(OBJ_DIR)/eqdsk_setup.o:    $(SRC_DIR)/eqdsk_setup.f
 $(OBJ_DIR)/orbit.o:          $(SRC_DIR)/orbit.f
 	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/orbit.o \
                              $(SRC_DIR)/orbit.f  ${ORBIT_F_WARNING_FLAGS}$(INCLUDE_DIRS)
+
+$(OBJ_DIR)/plot_lib.o:       $(SRC_DIR)/plot_lib.f90
+	                     $(COMPILE_r4) -o $(OBJ_DIR)/plot_lib.o \
+                             $(SRC_DIR)/plot_lib.f90 $(INCLUDE_DIRS)
 
 $(OBJ_DIR)/eqdsk_plot.o:     $(SRC_DIR)/eqdsk_plot.f90
 	                     $(COMPILE_r4) -o $(OBJ_DIR)/eqdsk_plot.o \
