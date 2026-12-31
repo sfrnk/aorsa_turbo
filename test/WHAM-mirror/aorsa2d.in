@@ -1,0 +1,87 @@
+ ! WHAM mirror, 26 MHz, deuterium, flat profiles, 16x32. Not resolved: it is
+ ! here to show changes in the results, not to be physical.
+ !
+ ! B on axis is 0.85 T at Z = 0 and 17 T in the throats (Z = +-0.98 m). The
+ ! domain is cut at |Z| of about 0.85 m, before the throats, which helps convergence.
+ ! 26 MHz is the second deuterium harmonic at the antenna (B/B0 = 2, Z = 0.58 m)
+ ! and the fundamental at B/B0 = 4 (Z = 0.72 m).
+
+ &aorsa2din
+
+ eqtype = 'mirror',
+ eqdsk = 'eqdsk_wham',
+
+ nmodesx = 16,
+ nmodesy = 32,
+ nprow = 2,
+ npcol = 2,
+
+ rwleft = 0.0,
+ rwright = 0.16,
+ ! Slightly off center on purpose: with +-0.85 two rows are equally close to
+ ! Z = 0 and rounding decides which one is the midplane (jmid). These values also
+ ! keep grid points from falling halfway between two printed digits in out138.
+ ybottom = -0.84,
+ ytop = 0.856,
+
+ ! wall on the flux surface at twice the LCFS radius (psi is normalized to 1 at
+ ! the LCFS, which is at R = 0.079 m at Z = 0 and 0.057 m at the antenna)
+ nboundary = 1,
+ psilim = 4.0,
+ rhomax = 1.0,
+ n_prof_flux = 0,
+
+ freqcy = 26.0e+06,
+ prfin = 1.0e+05,
+ nphi_number = 1,
+ nphi_array = 1,
+
+ ! azimuthal loop: antang = 90 with only curdnz gives a current along phi
+ i_antenna = 1,
+ antlc = 0.0,
+ curved_ant = .true.,
+ rant = 0.095,
+ yant = 0.58,
+ antlen = 0.15,
+ dpsiant0 = 0.3,
+ antang = 90.0,
+ curdnx = 0.0,
+ curdny = 0.0,
+ curdnz = 1.0,
+
+ ! flat profiles, also between the plasma and the wall
+ iprofile = 3,
+ xn0 = 1.0e+19,
+ xnlim = 1.0e+19,
+ nmin = 1.0e+19,
+ alphan = 0.0,
+ te0 = 200.0,
+ telim = 200.0,
+ alphate = 0.0,
+ ti0 = 5000.0,
+ tilim = 5000.0,
+ alphati = 0.0,
+ amu1 = 2.0,
+ z1 = 1.0,
+ eta = 0.0,
+ xn2 = 0.0,
+ xn3 = 0.0,
+
+ lmax = 6,
+ z2_electron = 0,
+ delta0 = 4.0e-05,
+ xkperp_cutoff = 0.9,
+ damping = 500.0,
+ upshift = 1,
+ zeffcd = 1.0,
+
+ ! keep nuper-1 and nupar-1 powers of two, see 529-JET-ql/aorsa2d.in
+ nzeta_wdote = 51,
+ nzeta_wdoti = 51,
+ use_new_wdot = .false.,
+ nuper = 33,
+ nupar = 65,
+ /
+
+ &STATE
+ /

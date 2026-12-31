@@ -26,40 +26,42 @@ Build first. Each case runs in a scratch `test/<case>/run/` (recreated every tim
 compared to the `gold-*` files. test/README.md has the details.
 
 ```
-ctest -j6 --output-on-failure       # all cases (Helicon, Whistler, JET, JET-ql, JET-cql3d)
+ctest -j6 --output-on-failure       # all cases (Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror)
 ./runtests.sh                       # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
 test/529-JET/test.sh                # 4 ranks, about 5 minutes, 3 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1-2 minutes: wdot and quasilinear power (also 529-JET-cql3d)
+test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror', no electron Z table
 ```
 
 - `XAORSA=/path/to/exe` tests another binary; `RUNDIR=run_name` uses another scratch directory; `MPIRUN` sets the
   launcher. On failure, see `test/<case>/run/logfile`.
 - `out38` is compared quantity by quantity using `test/out38.layout`, so a failure names the arrays that changed. The
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
-- 529-JET-ql and 529-JET-cql3d are not resolved (32x32) and not meant to be physical. They only show that results
+- 529-JET-ql, 529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
   changed. Quasilinear power and `wdot` differ by 10-30% in them; do not tune the code to close that gap.
 - For a change that should not alter results, also run the old binary (`XAORSA`, `RUNDIR`) and `cmp` the two `out38`
   files: on one machine they should be identical, which is stricter than the gold comparison.
 - Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
   Plot-only changes must leave `out38` and `out138` unchanged.
-- CI: Ubuntu runs `ctest`, macOS runs `runtests.sh`.
+- CI: Ubuntu runs `ctest`, macOS runs `runtests.sh`. Off for the `turbo` branch (`branches-ignore` in the workflows).
 
 ### Test coverage gaps (to be filled)
 
-Passing tests say nothing about the code below. 60 of the 256 quantities in `out38` are zero in every gold file. Add a
+Passing tests say nothing about the code below. 57 of the 256 quantities in `out38` are zero in every gold file. Add a
 case before overhauling any of these, and remove the entry here once it is covered.
 
 - [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): every case has `nphi_number = 1`. Can be a
       variant of DIIID-whistler.
-- [ ] Mirror geometry (`eqtype = 'mirror'`): needs a mirror eqdsk and input file.
+- [ ] Mirror geometry beyond WHAM-mirror, which has one ion species, flat profiles, Maxwellian distributions and a
+      domain that ends before the throats.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`, see Known bugs), a real CQL3D file, `mets2aorsa*.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
 - [ ] Quasilinear coefficients and power of ion species 3-6: zero in every case (hydrogen, species 3 in the JET cases,
       is not resonant; there are no species 4-6).
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
-- [ ] Options never varied: `z2_electron` (always 1), `read_ztable`, `isigma = 0`,
+- [ ] Options never varied: `read_ztable`, `isigma = 0`,
       `nzfun` other than 1, `odd_order`, `eqdsk_special`, slowing-down ions (`eta_slo`), `plot_only`, `read_solution`.
 - [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
       input is what was intended.
@@ -75,6 +77,11 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `wdot*_ql_int` is integrated before `pscale` is applied and never scaled, so it is not in watts as labelled.
 - `ndisti2 = 1`: `cql3d_setup2` writes `cql3d_f2.out` (since 7be5bd8), but `aorsa2dMain.F` reads `cql3d.out`, so
   species 2 gets species 1's distribution or an empty file.
+- `eqdsk_setup.f` adds `0.5 * dl_bratio(nphi)` at the end of the field-line sum, where `nphi` looks like a typo for
+  `n_phi`. Probably a small error in `dldbavg` for tokamaks.
+- `aorsa2dMain.F` uses `nmin6` in the scrape-off formula for `xn5a`, where `nmin5` looks intended.
+- `xnuome` and `xnuomi` are ignored without a warning unless `iprofile = 5`; with `nboundary = 0` they apply only
+  outside `rholim`.
 - `use_new_wdot = .true.` with `ndist = 1`: `wdot_new_maxwellian` calls `QLSUM_NON_MAXWELLIAN` but applies the
   Maxwellian prefactor (`pi**1.5 * aimag`) instead of `-pi/2 * real`.
 
@@ -121,6 +128,9 @@ usually has to be repeated for each one.
 - **Locals are SAVEd in files built with the default `COMPILE90` rule** (`-fno-automatic`), so an uninitialized local
   keeps its value from the last call. The 4-byte files above, `orbit.f`, `rf2x_setup2.f`, `profile_setup.f` and
   `CQL3D_SETUP/` have their own rules without it.
+- **Unset arrays look like zeros.** Large allocations usually start as zeros, so an array that is never set can pass
+  every test. Check a new case or code path with `MALLOC_PERTURB_=10` (fills memory with huge numbers; 90 gives tiny
+  ones and hides the problem) or with valgrind on a small grid.
 - **Few interfaces are checked.** Most routines are external with long positional argument lists. Check every call
   site when changing a signature.
 - **Module dependencies are listed by hand** in the makefile. A new file needs an `OBJ_FILES` entry; a new `use`

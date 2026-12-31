@@ -6,7 +6,7 @@ Each case directory has the inputs for one run and `gold-*` files with the expec
 ```
 ./runtests.sh                  # all cases, from the repository root
 ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
-ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql or JET-cql3d
+ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d or Mirror
 test/DIIID-helicon/test.sh     # one case directly
 ```
 
@@ -17,13 +17,17 @@ test/DIIID-helicon/test.sh     # one case directly
 | 529-JET        | 4     | 64x64 | 5 minutes  |
 | 529-JET-ql     | 4     | 32x32 | 2 minutes  |
 | 529-JET-cql3d  | 4     | 32x32 | 1 minute   |
+| WHAM-mirror    | 4     | 16x32 | under 1 minute |
 
-The last two turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there to
-show when results change.
+The last three turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
+to show when results change.
 
 - `529-JET-ql`: Maxwellian species. Compares `out38`, which has `wdot` and the quasilinear power.
 - `529-JET-cql3d`: the same, with deuterium read from `cql3d_maxwellian.nc`. Also compares the coefficients B, C, E
   and F in `out_cql3d.coef1`.
+- `WHAM-mirror`: mirror geometry (`eqtype = 'mirror'`), deuterium with flat profiles, a 26 MHz loop antenna at the
+  second harmonic, and the domain cut at |Z| of about 0.85 m. Uses the Z function directly (`z2_electron = 0`) instead
+  of the electron table. Compares `out38` and `out138`.
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
 directory and run it (needs numpy and scipy); the test itself only needs the `.nc` file.
@@ -58,7 +62,7 @@ change in the commit message.
 
 ## Not covered
 
-Large parts of the code are not exercised by these cases, including mirror geometry, real CQL3D distributions, and sums
-over several toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
+Large parts of the code are not exercised by these cases, including real CQL3D distributions and sums over several
+toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
 
 `pyctest-runner.py` runs the same cases through pyctest.
