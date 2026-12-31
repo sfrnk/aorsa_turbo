@@ -67,7 +67,8 @@ module wave_solver
 
   type eq_work_t
      real(r8), allocatable, dimension(:, :, :) :: dr, di
-     real(r8), allocatable, dimension(:) :: w1, w2, xr, xi
+     real(r8), allocatable, dimension(:, :) :: xr, xi
+     real(r8), allocatable, dimension(:) :: w1, w2
      integer, allocatable :: idx(:), all(:)
      type(dist_point_t) :: dp(0:nspecies)
   end type eq_work_t
@@ -421,8 +422,8 @@ contains
   subroutine new_eq_work(w)
     type(eq_work_t), intent(out) :: w
     integer :: l
-    allocate(w%dr(nmodes, 3, 3), w%di(nmodes, 3, 3), w%w1(nmodes), w%w2(nmodes), w%xr(nmodes), &
-         w%xi(nmodes), w%idx(nfree))
+    l = fft2_size(nx, ny)
+    allocate(w%dr(nmodes, 3, 3), w%di(nmodes, 3, 3), w%xr(l, 3), w%xi(l, 3), w%w1(l), w%w2(l), w%idx(nfree))
     w%all = [(l, l = 1, nmodes)]
   end subroutine new_eq_work
 
@@ -439,50 +440,27 @@ contains
     i = (ip-1)/ny; j = mod(ip-1, ny)
     do q = 1, nfree                                          ! place of r_q - r_p in the FFT
        l = rowperm(q) - 1
-       w%idx(q) = 1 + modulo(l/ny - i, nx) + nx*modulo(mod(l, ny) - j, ny)
+       w%idx(q) = fft2_place(ny, modulo(l/ny - i, nx), modulo(mod(l, ny) - j, ny))
     end do
     do x = 1, 3
        norm2 = 0
        do c = 1, 3
-          !$omp simd reduction(+: norm2)
-          do l = 1, nmodes
-             norm2 = norm2 + w%dr(l, c, x)**2 + w%di(l, c, x)**2
-          end do
+          call fft2(planx, plany, nx, ny, w%dr(1, c, x), w%di(1, c, x), w%xr(1, c), w%xi(1, c), &
+               w%w1, w%w2, norm2)
        end do
        norm2 = sqrt(norm2)
        f = 1
        if (norm2 >= 100*epsilon(f)) f = 1/norm2
        rowscale(x, k) = f
        f = f/nmodes
-       do c = 1, 3
-          call transform(w%dr(1, c, x), w%di(1, c, x), w%xr, w%xi, w%w1, w%w2)
-          do q = 1, nfree
-             eq(3*(q-1)+c, x) = cmplx(f*w%xr(w%idx(q)), f*w%xi(w%idx(q)), r8)
+       do q = 1, nfree
+          l = w%idx(q)
+          do c = 1, 3
+             eq(3*(q-1)+c, x) = cmplx(f*w%xr(l, c), f*w%xi(l, c), r8)
           end do
        end do
     end do
   end subroutine equations
-
-  ! 2D transform of b(ny, nx) to c(nx, ny). b is overwritten.
-  subroutine transform(br, bi, cr, ci, w1, w2)
-    real(r8), intent(inout), dimension(nmodes) :: br, bi
-    real(r8), intent(inout), dimension(nmodes) :: cr, ci, w1, w2
-    call fft(planx, ny, br, bi, w1, w2)
-    call transpose_xy(br, cr)
-    call transpose_xy(bi, ci)
-    call fft(plany, nx, cr, ci, w1, w2)
-  end subroutine transform
-
-  subroutine transpose_xy(b, c)
-    real(r8), intent(in) :: b(ny, nx)
-    real(r8), intent(out) :: c(nx, ny)
-    integer :: i, j
-    do i = 1, nx
-       do j = 1, ny
-          c(i, j) = b(j, i)
-       end do
-    end do
-  end subroutine transpose_xy
 
   ! Solve for the field e(point, component); src has the same layout
   subroutine wave_solve(src, e, info)
@@ -583,18 +561,21 @@ contains
   subroutine wave_field(to_modes, e, ek)
     logical, intent(in) :: to_modes
     complex(r8), intent(inout), dimension(npoints, 3) :: e, ek
-    real(r8), dimension(nmodes) :: xr, xi, yr, yi, w1, w2
+    real(r8), dimension(nmodes) :: xr, xi
+    real(r8), dimension(fft2_size(nx, ny)) :: yr, yi, w1, w2
+    real(r8) :: norm2
     complex(r8) :: t(ny, nx)
-    integer :: c, k, m, n
+    integer :: c, k, m, n, l
     do c = 1, 3
        if (to_modes) then
           xr = real(e(:, c)); xi = aimag(e(:, c))
-          call transform(xr, xi, yr, yi, w1, w2)
-          call transpose_yx(yr, xr); call transpose_yx(yi, xi)
+          norm2 = 0
+          call fft2(planx, plany, nx, ny, xr, xi, yr, yi, w1, w2, norm2)
           do n = 1, nx
              do m = 1, ny
                 k = m + ny*(n-1)
-                ek(k, c) = cmplx(xr(k), xi(k), r8)*conjg(phx(n, 1)*phy(m, 1))/nmodes
+                l = fft2_place(ny, n - 1, m - 1)
+                ek(k, c) = cmplx(yr(l), yi(l), r8)*conjg(phx(n, 1)*phy(m, 1))/nmodes
              end do
           end do
        else
@@ -603,17 +584,6 @@ contains
        end if
     end do
   end subroutine wave_field
-
-  subroutine transpose_yx(b, c)
-    real(r8), intent(in) :: b(nx, ny)
-    real(r8), intent(out) :: c(ny, nx)
-    integer :: i, j
-    do i = 1, nx
-       do j = 1, ny
-          c(j, i) = b(i, j)
-       end do
-    end do
-  end subroutine transpose_yx
 
   ! --- currents ---
 

@@ -36,10 +36,11 @@ module sigma_kernel
      real(r8) :: omega, k0, delta0, damping, xk_cutoff, akprl_min
   end type options_t
 
-  ! e^-g I_l(g), l = 0 ... lmax+1, as polynomials of x = k_perp rho = sqrt(2 g)
+  ! e^-g I_l(g), l = 0 ... lmax+1, as polynomials of x = k_perp rho = sqrt(2 g). t(j, n, i, k):
+  ! function 4*(k-1) + j, power n, cell i
   type bessel_t
      integer :: lmax = -1, nf = 0, ncell = 0
-     real(r8), allocatable :: t(:, :, :)
+     real(r8), allocatable :: t(:, :, :, :)
   end type bessel_t
 
   ! z0, z1, z2 of the l = 0 harmonic of electrons, as functions of k_par alpha/omega and
@@ -93,7 +94,7 @@ contains
     b%lmax = lmax
     b%nf = 4*((lmax + 2 + 3)/4)                              ! full vectors
     b%ncell = int(xmax*cells_per_unit) + 2
-    allocate(b%t(b%nf, 0:ndeg, 0:b%ncell-1), f(b%nf, 0:ndeg), c(b%nf, 0:ndeg), a(b%nf))
+    allocate(b%t(4, 0:ndeg, 0:b%ncell-1, b%nf/4), f(b%nf, 0:ndeg), c(b%nf, 0:ndeg), a(b%nf))
     cheb = 0                                                 ! coefficients of T_n
     cheb(0, 0) = 1; cheb(1, 1) = 1
     do n = 2, ndeg
@@ -124,7 +125,7 @@ contains
           end do
        end do
        do n = 0, ndeg
-          b%t(:, n, i) = real(c(:, n)*(2*cells_per_unit)**n, r8)
+          b%t(:, n, i, :) = reshape(real(c(:, n)*(2*cells_per_unit)**n, r8), [4, b%nf/4])
        end do
     end do
   end subroutine make_bessel_table
@@ -196,33 +197,45 @@ contains
     md%ki(1:n) = 1/md%kz(1:n)
   end subroutine mode_geometry
 
-  ! Four functions at a time, which stay in one register, for one mode after the other
   subroutine bessel_functions(b, n, x, nf, f)
     type(bessel_t), intent(in) :: b
     integer, intent(in) :: n, nf                             ! nf: multiple of 4
     real(r8), intent(in) :: x(n)
     real(r8), intent(out) :: f(nblock, nf)
-    real(r8) :: d, v(4), w(4, 4)
-    integer :: i, j, k, m, g, ic
-    do g = 0, nf - 4, 4
-       do k = 0, n - 1, 4
-          do m = 1, min(4, n - k)
-             ic = int(x(k+m)*cells_per_unit)
-             d = x(k+m) - (ic + 0.5_r8)/cells_per_unit
-             v = b%t(g+1:g+4, ndeg, ic)
-             !GCC$ unroll 8
-             do j = ndeg - 1, 0, -1
-                v = v*d + b%t(g+1:g+4, j, ic)
-             end do
-             w(:, m) = v
-          end do
-          !GCC$ unroll 4
-          do i = 1, 4
-             f(k+1:k+4, g+i) = w(i, :)
-          end do
-       end do
+    integer :: k
+    do k = 1, nf/4
+       call bessel4(n, x, b%t(1, 0, 0, k), f(1, 4*k-3))
     end do
   end subroutine bessel_functions
+
+  ! Four functions, which stay in one register, for one mode after the other
+  ! (with omp simd, because v = v*d + t(:, j, ic) became scalar code)
+  subroutine bessel4(n, x, t, f)
+    integer, intent(in) :: n
+    real(r8), intent(in) :: x(n), t(4, 0:ndeg, 0:*)
+    real(r8), intent(out) :: f(nblock, 4)
+    real(r8) :: d, v(4), w(4, 4)
+    integer :: i, j, k, m, ic
+    do k = 0, n - 1, 4
+       do m = 1, min(4, n - k)
+          ic = int(x(k+m)*cells_per_unit)
+          d = x(k+m) - (ic + 0.5_r8)/cells_per_unit
+          v = t(:, ndeg, ic)
+          !GCC$ unroll 8
+          do j = ndeg - 1, 0, -1
+             !$omp simd
+             do i = 1, 4
+                v(i) = v(i)*d + t(i, j, ic)
+             end do
+          end do
+          w(:, m) = v
+       end do
+       !GCC$ unroll 4
+       do i = 1, 4
+          f(k+1:k+4, i) = w(i, :)
+       end do
+    end do
+  end subroutine bessel4
 
   ! z0, z1, z2 from the table; elsewhere (far outside of it) they stay as they are
   subroutine lookup(t, n, x, y, z)

@@ -11,7 +11,9 @@ module fft_mod
 
   implicit none
   private
-  public :: plan_t, fft_plan, fft
+  public :: plan_t, fft_plan, fft, fft2, fft2_size, fft2_place
+
+  integer, parameter :: nseq = 8                             ! sequences at a time in fft2
 
   type plan_t
      integer :: n = 0, nf = 0
@@ -44,11 +46,12 @@ contains
     end do
   end subroutine fft_plan
 
-  ! x is transformed in place, w is work space of the same size
-  subroutine fft(p, nb, xr, xi, wr, wi)
+  ! x is overwritten, w is work space of the same size. The result is in w if in_w, otherwise in x
+  subroutine fft(p, nb, xr, xi, wr, wi, in_w)
     type(plan_t), intent(in) :: p
     integer, intent(in) :: nb
     real(r8), intent(inout), dimension(nb*p%n) :: xr, xi, wr, wi
+    logical, intent(out) :: in_w
     integer :: i, s, n, r
     s = 1; n = p%n
     do i = 1, p%nf
@@ -60,10 +63,99 @@ contains
        end if
        n = n/r; s = s*r
     end do
-    if (mod(p%nf, 2) == 1) then
-       xr = wr; xi = wi
-    end if
+    in_w = mod(p%nf, 2) == 1
   end subroutine fft
+
+  ! 2D transform of b(ny, nx) to c, and the sum of |b|**2 added to b2. A few sequences are done
+  ! at a time, so that they stay in the L1 cache with the work space. The layout of c avoids
+  ! copies: element (i, j), i = 0 ... nx-1, j = 0 ... ny-1, is at fft2_place(ny, i, j).
+  subroutine fft2(px, py, nx, ny, br, bi, cr, ci, tr, ti, b2)
+    type(plan_t), intent(in) :: px, py
+    integer, intent(in) :: nx, ny
+    real(r8), intent(in), dimension(ny, nx) :: br, bi
+    real(r8), intent(inout), dimension(nseq*ny, 0:(nx-1)/nseq) :: cr, ci, tr, ti      ! t: work space
+    real(r8), intent(inout) :: b2
+    real(r8), dimension(nseq*nx) :: xr, xi, wr, wi
+    logical :: in_w, in_t
+    integer :: k, m
+    in_t = mod(py%nf, 2) == 1                                ! where the second transform starts
+    do k = 0, ny - 1, nseq
+       m = min(nseq, ny - k)
+       call get(m, nx, ny, br(k+1, 1), bi(k+1, 1), xr, xi, b2)
+       call fft(px, m, xr, xi, wr, wi, in_w)
+       if (in_w .and. in_t) then
+          call put(m, nx, ny, k, wr, wi, tr, ti)
+       else if (in_w) then
+          call put(m, nx, ny, k, wr, wi, cr, ci)
+       else if (in_t) then
+          call put(m, nx, ny, k, xr, xi, tr, ti)
+       else
+          call put(m, nx, ny, k, xr, xi, cr, ci)
+       end if
+    end do
+    do k = 0, (nx - 1)/nseq
+       if (in_t) then
+          call fft(py, nseq, tr(1, k), ti(1, k), cr(1, k), ci(1, k), in_w)
+       else
+          call fft(py, nseq, cr(1, k), ci(1, k), tr(1, k), ti(1, k), in_w)
+       end if
+    end do
+  end subroutine fft2
+
+  pure integer function fft2_size(nx, ny)
+    integer, intent(in) :: nx, ny
+    fft2_size = nseq*ny*((nx - 1)/nseq + 1)
+  end function fft2_size
+
+  pure integer function fft2_place(ny, i, j)
+    integer, intent(in) :: ny, i, j
+    fft2_place = 1 + mod(i, nseq) + nseq*(j + ny*(i/nseq))
+  end function fft2_place
+
+  subroutine get(m, n, ld, ar, ai, xr, xi, s)
+    integer, intent(in) :: m, n, ld
+    real(r8), intent(in), dimension(ld, n) :: ar, ai
+    real(r8), intent(out), dimension(m, n) :: xr, xi
+    real(r8), intent(inout) :: s
+    integer :: i, j
+    do j = 1, n
+       !$omp simd reduction(+: s)
+       do i = 1, m
+          xr(i, j) = ar(i, j)
+          xi(i, j) = ai(i, j)
+          s = s + ar(i, j)**2 + ai(i, j)**2
+       end do
+    end do
+  end subroutine get
+
+  ! x(j, i) to a(i, k+j); zeros for the sequences after n in the last block
+  subroutine put(m, n, ld, k, xr, xi, ar, ai)
+    integer, intent(in) :: m, n, ld, k
+    real(r8), intent(in), dimension(m, n) :: xr, xi
+    real(r8), intent(inout), dimension(nseq, ld, 0:(n-1)/nseq) :: ar, ai
+    integer :: i, j, b
+    do b = 0, (n - 1)/nseq
+       if (n - nseq*b >= nseq) then
+          do j = 1, m
+             do i = 1, nseq
+                ar(i, k+j, b) = xr(j, nseq*b+i)
+             end do
+             do i = 1, nseq
+                ai(i, k+j, b) = xi(j, nseq*b+i)
+             end do
+          end do
+       else
+          do j = 1, m
+             do i = 1, nseq
+                ar(i, k+j, b) = 0; ai(i, k+j, b) = 0
+             end do
+             do i = 1, n - nseq*b
+                ar(i, k+j, b) = xr(j, nseq*b+i); ai(i, k+j, b) = xi(j, nseq*b+i)
+             end do
+          end do
+       end if
+    end do
+  end subroutine put
 
   subroutine pass(p, r, m, nv, s, xr, xi, yr, yi)
     type(plan_t), intent(in) :: p

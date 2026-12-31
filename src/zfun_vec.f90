@@ -195,9 +195,15 @@ contains
        wi(i) = 0
     end do
     m = 0
-    do i = 1, n
-       near(m+1) = i
-       m = m + merge(1, 0, g(i)*g(i) < exmax)
+    do k = 0, n - 1, 8                                       ! usually none of 8 neighbours is near
+       j = min(8, n - k)
+       if (j == 8) then
+          if (.not. any_near(g(k+1))) cycle
+       end if
+       do i = k + 1, k + j
+          near(m+1) = i
+          m = m + merge(1, 0, g(i)*g(i) < exmax)
+       end do
     end do
     if (m == 0) return
     do k = 1, m
@@ -229,6 +235,18 @@ contains
        end if
     end do
   end subroutine zw_real
+
+  pure logical function any_near(g)
+    real(r8), intent(in) :: g(8)
+    real(r8) :: a
+    integer :: i
+    a = huge(a)
+    !$omp simd reduction(min: a)
+    do i = 1, 8
+       a = min(a, g(i)*g(i))
+    end do
+    any_near = a < exmax
+  end function any_near
 
   subroutine zw_complex(n, g, h, fr, fi, wr, wi)
     integer, intent(in) :: n
