@@ -436,12 +436,12 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
 
       write(6,*) "finished reading out_swim"
 
-      i_psi1 = 2
-      i_psi2 = 10
-      i_psi3 = 20
-      i_psi4 = 30
-      i_psi5 = 40
-      i_psi6 = 50
+      i_psi1 = min(2, nnoderho)
+      i_psi2 = min(10, nnoderho)
+      i_psi3 = min(20, nnoderho)
+      i_psi4 = min(30, nnoderho)
+      i_psi5 = min(40, nnoderho)
+      i_psi6 = min(50, nnoderho)
 
 
 *     ----------------------------------------------------------------
@@ -537,7 +537,7 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
       tityr = ' '
 
       call ezplot1_sum(title, tityl, tityl, tityr, xnphi, cnmod2,
-     &    nt, nphimx)
+     &    nt_max, nphimx)
 
 
 
