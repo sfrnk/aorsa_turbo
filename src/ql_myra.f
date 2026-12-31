@@ -111,7 +111,8 @@ c
       real fy0(nnodex, nnodey)      
       real fz0(nnodex, nnodey)
       
-      real vol(nrhodim), dldbavg(nrhodim)
+!     vol: volume of each flux bin, sum of 2*pi*R*dx*dy (dvol in main)
+      real vol(nrhodim), dldbavg(nrhodim), dvol_ij
         
 
       complex exk(nkdim1 : nkdim2, mkdim1 : mkdim2),
@@ -310,6 +311,10 @@ c
         
             alpha = sqrt(2.0 * xkt(i, j) / xm)
             n = int(rho(i,j) / drho) + 1
+
+!           weight of this point in the flux average, same as in vol(n).
+!           Not normalized to r0, which is zero in a mirror.
+            dvol_ij = 2.0 * pi * capr(i) * dx * dy
         
             if (ndist .eq. 0) then 
                vc_mks =  3.0 * alpha    !--Maxwellian only--!
@@ -566,18 +571,18 @@ c                        factor = abs(sqrt(psic))
  
                         
                         bqlvol(ni0, mi0, n) = bqlvol(ni0, mi0, n)
-     &                      + dx * dy * bql * factor *capr(i)  !/r0 !jcw is this darea or dvol? check derivation
+     &                      + dvol_ij * bql * factor
 
                         cqlvol(ni0, mi0, n) = cqlvol(ni0, mi0, n)
-     &                      + dx * dy * cql * factor *capr(i) !/r0
+     &                      + dvol_ij * cql * factor
      &                      * costh / costh0 / sqrt(psic)  
 
                         eqlvol(ni0, mi0, n) = eqlvol(ni0, mi0, n)
-     &                      + dx * dy * eql * factor *capr(i) !/r0
+     &                      + dvol_ij * eql * factor
      &                      * costh / costh0 / psic
 
                         fqlvol(ni0, mi0, n) = fqlvol(ni0, mi0, n)
-     &                      + dx * dy * fql * factor *capr(i) !/r0
+     &                      + dvol_ij * fql * factor
      &                      * (costh / costh0)**2 / psic**1.5
 
                      end if
@@ -772,9 +777,7 @@ c              factvol(ni, mi, n) = factvol2d(ni, mi)
 *           --------------
 *           bounce average
 *           --------------
-            if (vol(n) .ne. 0.0) then !jcw check this, esp for mirror
-!check dx*dx*capr(n)/r0 / vol(n), but vol(n)=\int_psi dx dy 2pi capr(n)
-!check value of dldbavg/vol
+            if (vol(n) .ne. 0.0) then
             bqlavg(ni, mi, n) = bqlvol(ni, mi, n) / vol(n) * dldbavg(n)
             cqlavg(ni, mi, n) = cqlvol(ni, mi, n) / vol(n) * dldbavg(n)
             eqlavg(ni, mi, n) = eqlvol(ni, mi, n) / vol(n) * dldbavg(n)

@@ -4330,7 +4330,7 @@ c     write (6, *) "xmi1 = ", xmi1
             n = int(rho(i,j) / drho) + 1
             if(n .le. nnoderho)then
                dvol(n)  =  dvol(n) + dx * dy * twopi * capr(i)
-               darea(n) = darea(n) + dx * dy  !JCW wrong  * capr(i) / rt !also called 'vol' in ql_myra_write
+               darea(n) = darea(n) + dx * dy  !JCW wrong  * capr(i) / rt
             end if
          end do
       end do
@@ -8044,7 +8044,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 
 
       call ql_myra_write(bqlavg_e, cqlavg_e, eqlavg_e, fqlavg_e,
-     &   wdote, fx0e, fy0e, fz0e, darea, nrhomax, nnoderho, drho,
+     &   wdote, fx0e, fy0e, fz0e, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
@@ -8117,7 +8117,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       t1i1 = second1(dummy)
 
       call ql_myra_write(bqlavg_i1, cqlavg_i1, eqlavg_i1, fqlavg_i1,
-     &   wdoti1, fx0i1, fy0i1, fz0i1, darea, nrhomax, nnoderho, drho,
+     &   wdoti1, fx0i1, fy0i1, fz0i1, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi1, qi1, xn1a, xkti, omgci1, omgp12, lmax,
@@ -8184,7 +8184,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       if(eta2 >= 100.*epsilon(eta1))then
       t1i2 = second1(dummy)
       call ql_myra_write(bqlavg_i2, cqlavg_i2, eqlavg_i2, fqlavg_i2,
-     &   wdoti2, fx0i2, fy0i2, fz0i2, darea, nrhomax, nnoderho, drho,
+     &   wdoti2, fx0i2, fy0i2, fz0i2, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi2, qi2, xn2a, xkti2, omgci2, omgp22, lmax,
@@ -8251,7 +8251,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       if(eta3 >= 100.*epsilon(eta1))then
       t1i3 = second1(dummy)
       call ql_myra_write(bqlavg_i3, cqlavg_i3, eqlavg_i3, fqlavg_i3,
-     &   wdoti3, fx0i3, fy0i3, fz0i3, darea, nrhomax, nnoderho, drho,
+     &   wdoti3, fx0i3, fy0i3, fz0i3, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi3, qi3, xn3a, xkti3, omgci3, omgp32, lmax,
@@ -8320,7 +8320,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       if(eta4 >= 100.*epsilon(eta1))then
       t1i4 = second1(dummy)
       call ql_myra_write(bqlavg_i4, cqlavg_i4, eqlavg_i4, fqlavg_i4,
-     &   wdoti4, fx0i4, fy0i4, fz0i4, darea, nrhomax, nnoderho, drho,
+     &   wdoti4, fx0i4, fy0i4, fz0i4, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi4, qi4, xn4a, xkti4, omgci4, omgp42, lmax,
@@ -8387,7 +8387,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       if(eta5 >= 100.*epsilon(eta1))then
       t1i5 = second1(dummy)
       call ql_myra_write(bqlavg_i5, cqlavg_i5, eqlavg_i5, fqlavg_i5,
-     &   wdoti5, fx0i5, fy0i5, fz0i5, darea, nrhomax, nnoderho, drho,
+     &   wdoti5, fx0i5, fy0i5, fz0i5, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi5, qi5, xn5a, xkti5, omgci5, omgp52, lmax,
@@ -8455,7 +8455,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       if(eta6 >= 100.*epsilon(eta1))then
       t1i6 = second1(dummy)
       call ql_myra_write(bqlavg_i6, cqlavg_i6, eqlavg_i6, fqlavg_i6,
-     &   wdoti6, fx0i6, fy0i6, fz0i6, darea, nrhomax, nnoderho, drho,
+     &   wdoti6, fx0i6, fy0i6, fz0i6, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
      &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
      &   xmi6, qi6, xn6a, xkti6, omgci6, omgp62, lmax,
