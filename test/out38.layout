@@ -13,6 +13,9 @@
 # decides which bin they fall in and the profiles change by up to 1 percent
 # between compilers. The same profiles from fluxavg in aorsa2dMain.F (no rf2x:
 # prefix) do not have this problem and are held to the default tolerance.
+# rf2x:wdoti3_dvol has tol=5e-2: in 529-JET-ql wdoti3 is small and changes sign
+# between bins, so the same effect reaches 2.2 percent (wdoti3 and wdoti3avg are
+# identical in the two builds compared).
 # eb and xjpze follow the parallel electric field, which is small and comes out
 # of a cancellation, so they carry more rounding error than the other fields.
 int nmax mmax
@@ -243,7 +246,7 @@ rf2x:redotj6_dvol nnoderho tol=2e-2
 rf2x:wdote_dvol nnoderho tol=2e-2
 rf2x:wdoti1_dvol nnoderho tol=2e-2
 rf2x:wdoti2_dvol nnoderho tol=2e-2
-rf2x:wdoti3_dvol nnoderho tol=2e-2
+rf2x:wdoti3_dvol nnoderho tol=5e-2
 rf2x:wdoti4_dvol nnoderho tol=2e-2
 rf2x:wdoti5_dvol nnoderho tol=2e-2
 rf2x:wdoti6_dvol nnoderho tol=2e-2

@@ -6,7 +6,7 @@ Each case directory has the inputs for one run and `gold-*` files with the expec
 ```
 ./runtests.sh                  # all cases, from the repository root
 ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
-ctest -R Helicon               # one case: Helicon, Whistler or JET
+ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql or JET-cql3d
 test/DIIID-helicon/test.sh     # one case directly
 ```
 
@@ -15,13 +15,26 @@ test/DIIID-helicon/test.sh     # one case directly
 | DIIID-helicon  | 1     | 16x16 | seconds    |
 | DIIID-whistler | 1     | 16x16 | seconds    |
 | 529-JET        | 4     | 64x64 | 5 minutes  |
+| 529-JET-ql     | 4     | 32x32 | 2 minutes  |
+| 529-JET-cql3d  | 4     | 32x32 | 1 minute   |
+
+The last two turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there to
+show when results change.
+
+- `529-JET-ql`: Maxwellian species. Compares `out38`, which has `wdot` and the quasilinear power.
+- `529-JET-cql3d`: the same, with deuterium read from `cql3d_maxwellian.nc`. Also compares the coefficients B, C, E
+  and F in `out_cql3d.coef1`.
+
+`cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
+directory and run it (needs numpy and scipy); the test itself only needs the `.nc` file.
 
 ## Tolerances
 
 `out38` is compared quantity by quantity using `out38.layout`, which lists the arrays in the order the code writes
 them. A value passes if it is within one unit of the last printed digit, or within 1e-5 of the largest value in its
-array. A few quantities that are sensitive to rounding have a looser `tol=`; the layout file says why. Files without
-a layout (`out138`, `rho`) are compared number by number with a relative tolerance of 1e-6.
+array. A few quantities that are sensitive to rounding have a looser `tol=`; the layout file says why.
+`out_cql3d.coef1` is compared the same way. Files without a layout (`out138`, `rho`) are compared number by number with
+a relative tolerance of 1e-6.
 
 This is loose enough for the gold files to hold across compilers and machines (fused multiply-add alone changes the
 last digits), so a failure means the results changed. If you add, remove or move a write to unit 38, update
@@ -45,7 +58,7 @@ change in the commit message.
 
 ## Not covered
 
-Large parts of the code are not exercised by these cases, including mirror geometry, CQL3D distributions, `wdot` and
-quasilinear power, and sums over several toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
+Large parts of the code are not exercised by these cases, including mirror geometry, real CQL3D distributions, and sums
+over several toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
 
 `pyctest-runner.py` runs the same cases through pyctest.

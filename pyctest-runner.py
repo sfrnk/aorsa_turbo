@@ -35,4 +35,16 @@ test.SetProperty("WORKING_DIRECTORY","test/529-JET")
 test.SetProperty("PROCESSORS","4")
 test.SetCommand(["./test.sh"])
 
+test = pyctest.test()
+test.SetName("JET-ql")
+test.SetProperty("WORKING_DIRECTORY","test/529-JET-ql")
+test.SetProperty("PROCESSORS","4")
+test.SetCommand(["./test.sh"])
+
+test = pyctest.test()
+test.SetName("JET-cql3d")
+test.SetProperty("WORKING_DIRECTORY","test/529-JET-cql3d")
+test.SetProperty("PROCESSORS","4")
+test.SetCommand(["./test.sh"])
+
 pyctest.run()
