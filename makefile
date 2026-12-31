@@ -237,7 +237,7 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod
 
 # CQL3D setup
 $(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
-$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/read_cql3d.o $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/read_cql3d.o $(OBJ_DIR)/size_mod.o $(OBJ_DIR)/text_io.o
 
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.f90

@@ -4,6 +4,7 @@
       use size_mod
 
       USE read_CQL3D
+      use text_io
 
       IMPLICIT NONE
 
@@ -503,14 +504,13 @@
       write (237, 311) n_psi
       write (237, 310) vc
 
-      write (237, 310) (u(i_u), i_u = 1, n_u)
+      call put_reals(237, u(1:n_u))
       write (237, 311) (n_theta_(i_psi), i_psi = 1, n_psi)
       write (237, 310) ((theta(i_theta, i_psi), &
      &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
 
-      write (237, 310) (((f_aorsa(i_theta, i_u, i_psi), &
-           &     i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u),&
-           &     i_psi = 1, n_psi)
+      call put_reals(237, [(((f_aorsa(i_theta, i_u, i_psi), &
+     &   i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u), i_psi = 1, n_psi)])
 
 
 !     ----------------------------------------------
@@ -626,18 +626,18 @@
       write (50, 3310) vc_mks_aorsa
       write (50, 3310) UminPara, UmaxPara
 
-      write (50, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
-      write (50, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-      write (50, 3310) (upara(i_upara), i_upara = 1, nupar)
+      call put_reals(50, rho_a(1:n_psi), 10)
+      call put_reals(50, uperp(1:nuper), 10)
+      call put_reals(50, upara(1:nupar), 10)
 
-      write (50, 3310) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi), 10)
 
-      write (50, 3310) (((df_cql_uprp(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   df_cql_uprp(1:nuper, 1:nupar, 1:n_psi), 10)
 
-      write (50, 3310) (((df_cql_uprl(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   df_cql_uprl(1:nuper, 1:nupar, 1:n_psi), 10)
 
 
       rewind (50)
@@ -694,10 +694,10 @@
       write (237, 309) NUPAR
       write (237, 309) n_psi
 
-      write (237, 310) (uperp(i_uperp), i_uperp = 1, nuper)
-      write (237, 310) (upara(i_upara), i_upara = 1, nupar)
-      write (237, 310) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(237, uperp(1:nuper))
+      call put_reals(237, upara(1:nupar))
+      call put_reals(237, &
+     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
 
       write(237, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
       write(237, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
@@ -756,15 +756,15 @@
 
       write(140, 2842) nupar
  2842 format('X_COORDINATES', i8, ' float')
-      write (140, 3411) (upara(i_upara), i_upara = 1, nupar)
+      call put_fixed(140, upara(1:nupar))
 
       write(140, 2843) nuper
  2843 format('Y_COORDINATES', i8, ' float')
-      write (140, 3411) (uperp(i_uperp), i_uperp = 1, nuper)
+      call put_fixed(140, uperp(1:nuper))
 
       write(140, 2851) n_psi
  2851 format('Z_COORDINATES', i8, ' float')
-      write (140, 3411) (rho_a(i_psi), i_psi = 1, n_psi)
+      call put_fixed(140, rho_a(1:n_psi))
 
       write(140, 2844) number_points
  2844 format('POINT_DATA', i10)
@@ -775,8 +775,8 @@
       write(140, 2849)
  2849 format('LOOKUP_TABLE default')
 
-      write (140, 3411) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &   i_upara = 1, nupar), i_uperp = 1, nuper), i_psi = 1, n_psi)
+      call put_fixed(140, [(((f_cql_cart(i_uperp, i_upara, i_psi), &
+     &   i_upara = 1, nupar), i_uperp = 1, nuper), i_psi = 1, n_psi)])
 
 
  3410 format(1p,4e10.2)
@@ -830,6 +830,7 @@
       use size_mod
 
       USE read_CQL3D
+      use text_io
 
       IMPLICIT NONE
 
@@ -1312,13 +1313,13 @@
       write (238, 311) n_psi
       write (238, 310) vc
 
-      write (238, 310) (u(i_u), i_u = 1, n_u)
+      call put_reals(238, u(1:n_u))
       write (238, 311) (n_theta_(i_psi), i_psi = 1, n_psi)
       write (238, 310) ((theta(i_theta, i_psi), &
      &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
 
-      write (238, 310) (((f_aorsa(i_theta, i_u, i_psi), &
-     &     i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u), i_psi = 1, n_psi)
+      call put_reals(238, [(((f_aorsa(i_theta, i_u, i_psi), &
+     &   i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u), i_psi = 1, n_psi)])
 
 
 !     ----------------------------------------------
@@ -1429,18 +1430,18 @@
       write (50, 3310) vc_mks_aorsa
       write (50, 3310) UminPara, UmaxPara
 
-      write (50, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
-      write (50, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-      write (50, 3310) (upara(i_upara), i_upara = 1, nupar)
+      call put_reals(50, rho_a(1:n_psi), 10)
+      call put_reals(50, uperp(1:nuper), 10)
+      call put_reals(50, upara(1:nupar), 10)
 
-      write (50, 3310) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi), 10)
 
-      write (50, 3310) (((df_cql_uprp(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   df_cql_uprp(1:nuper, 1:nupar, 1:n_psi), 10)
 
-      write (50, 3310) (((df_cql_uprl(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(50, &
+     &   df_cql_uprl(1:nuper, 1:nupar, 1:n_psi), 10)
 
 
       rewind (50)
@@ -1498,10 +1499,10 @@
       write (238, 309) NUPAR
       write (238, 309) n_psi
 
-      write (238, 310) (uperp(i_uperp), i_uperp = 1, nuper)
-      write (238, 310) (upara(i_upara), i_upara = 1, nupar)
-      write (238, 310) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
+      call put_reals(238, uperp(1:nuper))
+      call put_reals(238, upara(1:nupar))
+      call put_reals(238, &
+     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
 
       write(238, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
       write(238, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
@@ -1559,15 +1560,15 @@
 
       write(140, 2842) nupar
  2842 format('X_COORDINATES', i8, ' float')
-      write (140, 3411) (upara(i_upara), i_upara = 1, nupar)
+      call put_fixed(140, upara(1:nupar))
 
       write(140, 2843) nuper
  2843 format('Y_COORDINATES', i8, ' float')
-      write (140, 3411) (uperp(i_uperp), i_uperp = 1, nuper)
+      call put_fixed(140, uperp(1:nuper))
 
       write(140, 2851) n_psi
  2851 format('Z_COORDINATES', i8, ' float')
-      write (140, 3411) (rho_a(i_psi), i_psi = 1, n_psi)
+      call put_fixed(140, rho_a(1:n_psi))
 
       write(140, 2844) number_points
  2844 format('POINT_DATA', i10)
@@ -1578,8 +1579,8 @@
       write(140, 2849)
  2849 format('LOOKUP_TABLE default')
 
-      write (140, 3411) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &   i_upara = 1, nupar), i_uperp = 1, nuper), i_psi = 1, n_psi)
+      call put_fixed(140, [(((f_cql_cart(i_uperp, i_upara, i_psi), &
+     &   i_upara = 1, nupar), i_uperp = 1, nuper), i_psi = 1, n_psi)])
 
 
  3410 format(1p,4e10.2)
@@ -1776,7 +1777,7 @@
 
       implicit none
 
-      integer m, n, nr, nth, nrmax, nthmax, i, j, mp1, np1
+      integer m, n, nr, nth, nrmax, nthmax, mp1, np1, mesh_cell
       real f(nrmax, nthmax), r(nrmax), theta(nthmax)
       real zeta, c, d, b, eta, a, fl, rgiv, thegiv
 
@@ -1787,16 +1788,12 @@
 
       fl = 0.0
 
-      do i = 1, nr - 1
-         if(rgiv .ge. r(i) .and. rgiv .lt. r(i+1)) n = i
-      end do
+      n = mesh_cell(rgiv, r, nr)
       if (rgiv .eq. r(nr)) n = nr
 
 
 
-      do j = 1, nth - 1
-         if(thegiv .ge. theta(j) .and. thegiv .lt. theta(j + 1)) m = j
-      end do
+      m = mesh_cell(thegiv, theta, nth)
       if(thegiv .ge. theta(nth)) m = nth
 
 
@@ -1840,11 +1837,30 @@
 !***********************************************************************
 !
 
+!     last i < n with r(i) <= x, for r in ascending order
+      integer function mesh_cell(x, r, n)
+      implicit none
+      integer, intent(in) :: n
+      real, intent(in) :: x, r(n)
+      integer i, k
+      mesh_cell = 1
+      k = n
+      do while (k - mesh_cell > 1)
+         i = (k + mesh_cell) / 2
+         if (r(i) .le. x) then
+            mesh_cell = i
+         else
+            k = i
+         end if
+      end do
+      end function mesh_cell
+
+
       subroutine intplt_1d(rgiv, fout, nr, fin, nrmax, r)
         !linear interpolation
       implicit none
 
-      integer n, nr, nrmax, i, np1
+      integer n, nr, nrmax, np1, mesh_cell
       real fin(nrmax), r(nrmax)
       real zeta, b,  a, fout, rgiv
 
@@ -1852,9 +1868,7 @@
 
       if (rgiv .gt. r(nr))return
 
-      do i = 1, nr - 1
-         if(rgiv .ge. r(i) .and. rgiv .lt. r(i+1)) n = i
-      end do
+      n = mesh_cell(rgiv, r, nr)
       if (rgiv .eq. r(nr)) n = nr
 
       if (n .gt. nr) then

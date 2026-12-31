@@ -22,7 +22,7 @@ module text_io
   use, intrinsic :: iso_c_binding, only: c_loc, c_f_pointer
   implicit none
   private
-  public :: put_reals, put_vtk, get_open, get_reals, get_integers, get_close
+  public :: put_reals, put_vtk, put_fixed, get_open, get_reals, get_integers, get_close
 
   integer, parameter :: ndec = 125, chunk = 256              ! chunk: lines per task of a thread
   integer :: id
@@ -44,6 +44,10 @@ module text_io
   interface put_vtk
      module procedure vtk_r8_2, vtk_r4_2
   end interface put_vtk
+
+  interface put_fixed
+     module procedure fixed_r8, fixed_r4
+  end interface put_fixed
 
   interface get_reals
      module procedure get_r4_0, get_r8_0, &
@@ -271,6 +275,52 @@ contains
     real(r4), intent(in) :: a(:, :)
     call vtk_r8_2(unit, real(a, r8))
   end subroutine vtk_r4_2
+
+  ! 6f12.4
+  subroutine fixed_r8(unit, a)
+    integer, intent(in) :: unit
+    real(r8), intent(in) :: a(:)
+    character(len=12*size(a) + (size(a) + 5)/6) :: text
+    integer :: k, p
+    p = 0
+    do k = 1, size(a)
+       call fixed_text(a(k), text(p+1:p+12))
+       p = p + 12
+       if (mod(k, 6) == 0 .or. k == size(a)) then
+          text(p+1:p+1) = newline; p = p + 1
+       end if
+    end do
+    write(unit, '(a)') text(1:p-1)
+  end subroutine fixed_r8
+  subroutine fixed_r4(unit, a)
+    integer, intent(in) :: unit
+    real(r4), intent(in) :: a(:)
+    call fixed_r8(unit, real(a, r8))
+  end subroutine fixed_r4
+
+  subroutine fixed_text(x, text)
+    real(r8), intent(in) :: x
+    character(len=12), intent(out) :: text
+    real(r8) :: y
+    integer :: m, l
+    y = abs(x)*1e4_r8
+    m = -1
+    if (y > 10 .and. y < 9e8_r8) m = int(y)                  ! room for the sign
+    if (m < 0 .or. abs(y - m - 0.5_r8) < 1e-5_r8) then       ! tiny, large or (nearly) a tie
+       write(text, '(f12.4)') x; return
+    end if
+    if (y - m > 0.5_r8) m = m + 1
+    text = ''
+    text(11:12) = pair(mod(m, 100)); m = m/100
+    text(9:10) = pair(mod(m, 100)); m = m/100
+    text(8:8) = '.'
+    l = 7
+    do
+       text(l:l) = achar(48 + mod(m, 10)); m = m/10; l = l - 1
+       if (m == 0) exit
+    end do
+    if (x < 0) text(l:l) = '-'
+  end subroutine fixed_text
 
   ! --- text to number ---
 
