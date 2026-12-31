@@ -10960,14 +10960,13 @@ c--      Calculate species fractions from Wdot:
             deallocate( fqlavg_i6 )
          end if
 
-
-      if(ndisti1   .ne. 0 .or.
-     &   ndisti2   .ne. 0 .or.
-     &   ndisti3   .ne. 0 .or.
-     &   ndisti4   .ne. 0 .or.
-     &   ndisti5   .ne. 0 .or.
-     &   ndisti6   .ne. 0 .or.
-     &   ndiste    .ne. 0)   then
+         if (allocated(fe_cql_cart)) deallocate( fe_cql_cart )
+         if (allocated(f1_cql_cart)) deallocate( f1_cql_cart )
+         if (allocated(f2_cql_cart)) deallocate( f2_cql_cart )
+         if (allocated(f3_cql_cart)) deallocate( f3_cql_cart )
+         if (allocated(f4_cql_cart)) deallocate( f4_cql_cart )
+         if (allocated(f5_cql_cart)) deallocate( f5_cql_cart )
+         if (allocated(f6_cql_cart)) deallocate( f6_cql_cart )
 
          deallocate( dfe_cql_uprp )
          deallocate( dfe_cql_uprl )
@@ -10989,8 +10988,6 @@ c--      Calculate species fractions from Wdot:
 
          deallocate( df6_cql_uprp )
          deallocate( df6_cql_uprl )
-
-      end if
 
       if (read_solution .eqv. .false.) then
 
