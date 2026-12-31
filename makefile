@@ -208,7 +208,6 @@ $(OBJ_DIR)/eqdsk_setup.o \
 $(OBJ_DIR)/fieldws.o \
 $(OBJ_DIR)/scale.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/size_mod.o
 $(OBJ_DIR)/orbit.o \
-$(OBJ_DIR)/plot.o \
 $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
 # conductivity / Z-function routines

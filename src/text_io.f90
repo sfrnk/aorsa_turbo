@@ -62,7 +62,7 @@ module text_io
 
   interface get_reals
      module procedure get_r4_0, get_r8_0, &
-          get_r4_1, get_r4_2, get_r4_3, get_c4_2, get_r8_1, get_r8_2, get_r8_3, get_c8_2
+          get_r4_1, get_r4_2, get_r4_3, get_c4_2, get_c4_3, get_r8_1, get_r8_2, get_r8_3, get_c8_2
   end interface get_reals
 
   interface get_integers
@@ -547,6 +547,14 @@ contains
     call get_reals(t, digits, perline)
     a = cmplx(t, kind=r4)
   end subroutine get_c4_2
+  subroutine get_c4_3(a, digits, perline)
+    complex(r4), intent(out) :: a(:, :, :)
+    integer, intent(in), optional :: digits, perline
+    complex(r8), allocatable :: t(:, :)
+    allocate(t(size(a, 1), size(a, 2)*size(a, 3)))
+    call get_reals(t, digits, perline)
+    a = reshape(cmplx(t, kind=r4), shape(a))
+  end subroutine get_c4_3
   subroutine get_r8_1(a, digits, perline)
     real(r8), intent(out), contiguous :: a(:)
     integer, intent(in), optional :: digits, perline
