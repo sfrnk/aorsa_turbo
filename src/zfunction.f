@@ -91,7 +91,7 @@ c      use zfun_hilbert
 *     Finite k_parallel:
 *     ------------------
       real gamma, fgam, y0, y, sgn_kprl, descrim
-      complex zeta, z0, z1, z2, zfunct, zetat
+      complex zeta, z0, z1, z2, zfunct, zetat, w1
       complex z0_out, z1_out, z2_out
       logical :: flag
       integer :: ieer ! fft error flag 
@@ -119,13 +119,13 @@ c      use zfun_hilbert
 
          zetat = fgam * zeta
          
-         call zfun (zetat, zfunct)
+         call zfun_w(zetat, zfunct, w1)
 c        call zfun_hil(zetat, zfunct, flag)
          
          
          z0 = fgam * zfunct
-         z1 = fgam * (1.0 + fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 + fgam * zeta * zfunct)
+         z1 = fgam * w1
+         z2 =  fgam**2 * zeta * w1
                  
       end if
 
@@ -143,12 +143,12 @@ c        call zfun_hil(zetat, zfunct, flag)
 
          zetat = - fgam * zeta
          
-         call zfun (zetat, zfunct)
+         call zfun_w(zetat, zfunct, w1)
 c        call zfun_hil(zetat, zfunct, flag)      
                  
          z0 = - fgam * zfunct
-         z1 = y / abs(y) * fgam * (1.0 - fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 - fgam * zeta * zfunct)                     
+         z1 = y / abs(y) * fgam * w1
+         z2 =  fgam**2 * zeta * w1                     
          
       end if
       

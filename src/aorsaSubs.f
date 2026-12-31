@@ -499,7 +499,7 @@ c
       integer nx, ny, nxmax, nymax, n, m
       real x, y, xgiv, ygiv, dx, dy, zeta, eta
       complex f(nxmax, nymax), fout, a, b, c, d
-      real xa(nxmax), ya(nymax), xmin, xmax, ymin, ymax
+      real xa(nxmax), ya(nymax), xmin, xmax, ymin, ymax, tx, ty
 
       x = xgiv
       y = ygiv
@@ -510,16 +510,20 @@ c
       ymin = ya(1)
       ymax = ya(ny)                 
       
-      if(x .le. xmax .and. x .ge. xmin .and. 
-     &   y .le. ymax .and. y .ge. ymin) then
+c     The largest and smallest values in the run are on the edges of the
+c     table, so allow for round-off there
+      tx = 1.0e-09 * (xmax - xmin)
+      ty = 1.0e-09 * (ymax - ymin)
+      if(x .le. xmax + tx .and. x .ge. xmin - tx .and. 
+     &   y .le. ymax + ty .and. y .ge. ymin - ty) then
       
          dx = (xmax - xmin) / (nx - 1)
          dy = (ymax - ymin) / (ny - 1)
 
 c        clamp so that n+1 and m+1 stay inside the table when x or y
 c        falls exactly on the upper edge
-         n = min(int((x - xmin) / dx) + 1, nx - 1)
-         m = min(int((y - ymin) / dy) + 1, ny - 1)
+         n = max(1, min(int((x - xmin) / dx) + 1, nx - 1))
+         m = max(1, min(int((y - ymin) / dy) + 1, ny - 1))
                
          zeta = (x - (xmin + (n - 1) * dx)) / dx
          eta  = (y - (ymin + (m - 1) * dy)) / dy
