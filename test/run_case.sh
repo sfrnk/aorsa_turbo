@@ -26,6 +26,10 @@ mpirun=${MPIRUN:-mpirun}
 export OMPI_MCA_rmaps_base_oversubscribe=${OMPI_MCA_rmaps_base_oversubscribe:-1}
 export PRTE_MCA_rmaps_default_mapping_policy=${PRTE_MCA_rmaps_default_mapping_policy:-:oversubscribe}
 
+# One BLAS thread per rank. OpenBLAS otherwise starts one per core in every rank.
+export OMP_NUM_THREADS=${OMP_NUM_THREADS:-1}
+export OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-1}
+
 casedir=$(cd "$1" && pwd) || exit 2
 shift
 nprocs=1; rtol=1e-6; atol=1e-12; extra=()

@@ -17,6 +17,9 @@ make clean      # exits with an error if nothing has been built yet
   hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
   compiler family are in `compileropts.{gnu,intel,aocc}`.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
+- On Ubuntu, `-lblas` is OpenBLAS if `libopenblas-dev` is installed, otherwise the reference BLAS, whose solve is about
+  5 times slower. Changing `makeopts.*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
+  runs (`run_case.sh` does), or every rank starts one thread per core.
 - `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
 - `make cleanrepo` is broken; use the `cleanrun.sh` in a case directory.
 
@@ -29,7 +32,7 @@ compared to the `gold-*` files. test/README.md has the details.
 ctest -j6 --output-on-failure       # all cases (Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror)
 ./runtests.sh                       # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
-test/529-JET/test.sh                # 4 ranks, about 5 minutes, 3 GB of memory
+test/529-JET/test.sh                # 4 ranks, 2-3 minutes, 3 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1-2 minutes: wdot and quasilinear power (also 529-JET-cql3d)
 test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror', no electron Z table
 ```

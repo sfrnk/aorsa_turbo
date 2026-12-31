@@ -14,7 +14,7 @@ test/DIIID-helicon/test.sh     # one case directly
 | -------------- | ----- | ----- | ---------- |
 | DIIID-helicon  | 1     | 16x16 | seconds    |
 | DIIID-whistler | 1     | 16x16 | seconds    |
-| 529-JET        | 4     | 64x64 | 5 minutes  |
+| 529-JET        | 4     | 64x64 | 3 minutes  |
 | 529-JET-ql     | 4     | 32x32 | 2 minutes  |
 | 529-JET-cql3d  | 4     | 32x32 | 1 minute   |
 | WHAM-mirror    | 4     | 16x32 | under 1 minute |

@@ -40,7 +40,7 @@ srun -n 1 /path/to/xaorsa2d
 ## Ubuntu 18.04
 ### Build
 ```
-apt-get install gfortran libblacs-openmpi1 libblacs-mpi-dev libopenmpi-dev pgplot5 libnetcdff-dev libscalapack-openmpi-dev libpng-dev libblas-dev libx11-dev
+apt-get install gfortran libblacs-openmpi1 libblacs-mpi-dev libopenmpi-dev pgplot5 libnetcdff-dev libscalapack-openmpi-dev libpng-dev libblas-dev libopenblas-dev libx11-dev
 ```
 ### Run
 ```
@@ -64,8 +64,8 @@ ctest
 make
 ctest -j6 --output-on-failure   # all cases, or ./runtests.sh to run them one after the other
 ```
-Takes about 10 minutes. The cases and what they cover are described in [test/README.md](test/README.md). CI is currently
-off for the `turbo` branch.
+Takes 5 to 10 minutes with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and what they cover are described in
+[test/README.md](test/README.md). CI is currently off for the `turbo` branch.
 
 # Inputs
   - `ZTABLE.TXT` - numerical lookup table for Plasma Dispersion function 
