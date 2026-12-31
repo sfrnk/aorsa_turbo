@@ -1,205 +1,66 @@
       subroutine run_rf2x(nmodesx, nmodesy, rwleft, rwright,
      &   ytop, ybottom, myid, nxdim, nydim,
      &   rt, b0, rho,
-     &   redotje, redotji,
-     &   redotj1, redotj2,
-     &   redotj3, redotj4,
-     &   redotj5, redotj6,
-     &   xjprl,  wdote,
-     &   wdoti1, wdoti2,
-     &   wdoti3, wdoti4,
-     &   wdoti5, wdoti6, rhomax)
-      
+     &   redotj_sp, redotji, xjprl, wdot_sp, rhomax)
+
       use text_io
       use size_mod
-      
+
       implicit none
 
       integer::  nxdim, nydim, myid
       integer n
 
-      integer nxmx, nymx, ieq
-
-      integer mkdim1, mkdim2
-
-      integer nkdim1, nkdim2, nkx1, nkx2, nldim, nldim3,
-     1   nky1, nky2, iant
+      integer :: nxmx, nymx
 
       integer nrhomax
       integer nnodex_fine, nnodey_fine
 
       parameter (nnodex_fine = 500)
       parameter (nnodey_fine = 500)
-      
-
-*     -------------------------------------------------------------------
-*     450 x 450 modes:
-*     IMPORTANT: These numer must match EXACTLY those in main program!!!!
-*     -------------------------------------------------------------------
-c      parameter (nmodesmax = 450)
-c      parameter (mmodesmax = 450)
-      
-      
 
       parameter (nxmx = nmodesmax)
       parameter (nymx = mmodesmax)
       parameter (nrhomax = nmodesmax * 2)
 
-      parameter (nkdim1 = - nmodesmax / 2)
-      parameter (nkdim2 =   nmodesmax / 2)
-
-      parameter (mkdim1 = - mmodesmax / 2)
-      parameter (mkdim2 =   mmodesmax / 2)
-
-      parameter (nldim  = nxmx * nymx)
-      parameter (nldim3 = 3 * nldim)
-
-
-
       real rhomax
 
-      real gaussian_ne, gaussian_te, gaussian_ti1, gaussian_ti2,
-     &   gaussian_ti3
-
-
-      integer nmodesx, nmodesy,
-     &    inu, iprint, iexact,
-     &    nstep, nabs,
-     &    isigma, itemp,
-     &    nfreqm,  nkzm,
-     &    idens,  iabsorb,
-     &    nzfun, nnodex, nnodey, i, j,
-     &    iflag, liw, lw, nrhs, icenter
+      integer :: nmodesx, nmodesy, nnodex, nnodey, i, j
 
       integer nnoderho
 
-      integer m, nphi, iflag_gammab
+      real :: eta, b0, rt, ytop, ybottom, qavg0, ymax, xiota0,
+     &   psilim, rwleft, rwright, xwleft
 
-      real xant, te0,
-     &    xwall, xnwall,
-     &    epszet, amu1, amu2, z1, z2, eta,
-     &    b0, rt, ytop, ybottom, aplasm, xnlim, 
-     &    xn0, flat, b1rat, b2rat, curdnx, curdny, curdnz,
-     &    xbnch, 
-     &    rhoplasm,
-     &    dfreq,  dkz, reomg1, reomg2, reomg3,
-     &    r0, adip, efold,
-     &    amu3, z3, eta3,
-     &    q0, prfin,
-     &    alim, grad, qavg0, ymax,
-     &    ekappa, xiota0, rholim, psilim, psimol, yant,
-     &    rwleft, rwright, xwleft, psi_lim, psi1
+      real :: xmax, pi, twopi
 
-      real xktau, xkrho, rant, xnphi
-      real rlim
-
-      real domgk, 
-     &   vthi10, vthi, rnz, xn2, eta2,
-     &   eta1, xmh, xme, 
-     &   clight, xmu0, xlnlam,
-     &   omgci10, xmax, qe,i3, pi, eps0, xn3, qi3,
-     &   costh, sinth, radius, rnx,  rny, rnphi, twopi
-
-      real capr(nxmx), xprime(nxmx), x(nxmx), dx, dxc
-
+      real :: capr(nxmx), xprime(nxmx), x(nxmx), dx
 
       integer maxpair, npair
       parameter (maxpair = nnodex_fine * nnodey_fine)
       integer, allocatable :: ipair(:, :)
       real, allocatable :: wpair(:, :)
 
-      real rhon(nrhomax),   wdoti1avg(nrhomax), wdoti2avg(nrhomax),
-     &  wdoti3avg(nrhomax), wdoti4avg(nrhomax), wdoti5avg(nrhomax),
-     &  wdoti6avg(nrhomax),
-     &  wdoteavg(nrhomax),  wdotavg(nrhomax), drho
-     
-      real wdoti1_dvol(nrhomax), wdoti2_dvol(nrhomax),
-     &     wdoti3_dvol(nrhomax), wdoti4_dvol(nrhomax), 
-     &     wdoti5_dvol(nrhomax), wdoti6_dvol(nrhomax),
-     &     wdote_dvol(nrhomax)
-     
-      real redotj1_dvol(nrhomax), redotj2_dvol(nrhomax),
-     &     redotj3_dvol(nrhomax), redotj4_dvol(nrhomax),
-     &     redotj5_dvol(nrhomax), redotj6_dvol(nrhomax),
-     &     redotje_dvol(nrhomax)
-     
-      real capr_bpol_mid(nrhomax)
-      real capr_bpol_mid2(nxmx, nymx)
+*     by species: 0 electrons, 1 to 6 ions, 7 slowing-down ions
+      real redotj_sp(nxdim, nydim, 0:7), wdot_sp(nxdim, nydim, 0:6)
+      real, dimension(nrhomax, 0:6) :: redotjavg, wdotavg, redotj_int,
+     &   wdot_int, redotj_dvol, wdot_dvol
+      integer is
 
-      real fyavg(nrhomax), qhat, omgte, omgti
+      real rhon(nrhomax), drho
 
-      real redotj1avg(nrhomax), redotj2avg(nrhomax),
-     &     redotjeavg(nrhomax), redotj3avg(nrhomax),
-     &     redotj4avg(nrhomax),
-     &     redotj5avg(nrhomax), redotj6avg(nrhomax),
-     &     redotjsavg(nrhomax),
-     &     redotjiavg(nrhomax), xjprlavg(nrhomax) 
+      real redotjiavg(nrhomax), xjprlavg(nrhomax)
       real darea(nrhomax), dvol(nrhomax), volume(nrhomax)
 
-      real xjprl_int(nrhomax), fyp_int(nrhomax), redotje_int(nrhomax)
-      
-      real redotji1_int(nrhomax), redotji2_int(nrhomax),
-     &     redotji3_int(nrhomax), redotji4_int(nrhomax), 
-     &     redotji5_int(nrhomax), redotji6_int(nrhomax)
-     
-      real wdote_int(nrhomax),
-     &     wdoti1_int(nrhomax), wdoti2_int(nrhomax), 
-     &     wdoti3_int(nrhomax), wdoti4_int(nrhomax),
-     &     wdoti5_int(nrhomax), wdoti6_int(nrhomax)
-     
-     
+      real :: xjprl_int(nrhomax)
 
-      real fypavg(nrhomax), fypi1avg(nrhomax), fypi2avg(nrhomax),
-     &     fypeavg(nrhomax), fypi3avg(nrhomax)
-      real vyavg(nrhomax),  vyi1avg(nrhomax),  vyi2avg(nrhomax)
-      real rhomavg(nrhomax)
+      real :: rho(nxdim, nydim), theta(nxmx, nymx), theta0(nxmx, nymx)
 
-      real drhodx, drhodxx, drhody, drhodyy, gradrho
+      real :: xjprl(nxdim, nydim)
 
-      real dxpsi, dxxpsi, dxypsi, dypsi, dyypsi
-        
+      real redotji(nxdim, nydim)
 
-      real rho(nxdim, nydim), theta(nxmx, nymx),
-     &     rhohatx(nxmx, nymx), rhohaty(nxmx, nymx),
-     &     theta0(nxmx, nymx),
-     &     bx(nxmx, nymx), by(nxmx, nymx), bz(nxmx, nymx),
-     &     btau(nxmx, nymx), bzeta(nxmx, nymx),
-     &     dxdth(nxmx, nymx), dzdth(nxmx, nymx), xntau(nxmx, nymx),
-     &     xn(nxmx, nymx), xkte(nxmx, nymx),
-     &     omgce(nxmx, nymx),
-     &     omgci1(nxmx, nymx), omgci2(nxmx, nymx), omgci3(nxmx, nymx),
-     &     omgpe2(nxmx, nymx),
-     &     omgp12(nxmx, nymx), omgp22(nxmx, nymx), omgp32(nxmx, nymx),
-     &     xiota(nxmx, nymx), xlprl(nxmx, nymx),
-     &     xlprl_e(nxmx, nymx), rho_tor2d(nxmx, nymx)
-     
-      real dxbx, dxxbx, dxybx, dybx, dyybx
-      real dxby, dxxby, dxyby, dyby, dyyby
-      real dxbz, dxxbz, dxybz, dybz, dyybz
-     
-      real dxbmod, dxxbmod, dxybmod, dybmod, dyybmod
-          
-          
-      real wdote(nxdim, nydim), wdoti1(nxmx, nymx),
-     &     wdoti2(nxmx, nymx), wdoti3(nxmx, nymx), wdot(nxmx, nymx)
-      real wdoti4(nxdim, nydim), wdoti5(nxmx, nymx),
-     &     wdoti6(nxmx, nymx)
-
-      real xjprl(nxdim, nydim), xjtot, fyptot
-
-      real redotj1(nxdim, nydim), redotj2(nxdim, nydim),
-     &     redotj3(nxdim, nydim), redotj4(nxdim, nydim),
-     &     redotj5(nxdim, nydim), redotj6(nxdim, nydim),
-     &     redotje(nxdim, nydim), redotji(nxdim, nydim)
-
-      real redotjs(nxmx, nymx)
-
-      real betan, betan2, betan3, betate, betati, betati2,
-     &    betati3, taue
-
-      real yprimec(nymx), ycourse(nymx),
-     &     yprime(nymx), y(nymx), dy, dyc
-
+      real :: yprime(nymx), y(nymx), dy
 
 !------------------end of declarations----------------------------------
 
@@ -209,97 +70,24 @@ c      parameter (mmodesmax = 450)
 
       nnoderho = nmodesx/2 !50  !JCW bad magic number
 
-      rant = 1.6
-
       psilim = .99
-      psimol = 0.90
 
-      yant = .1
-
-      inu = 0
-      iprint = 50
-      iexact = 1
-      xwall = 0.0000E+00
-
-      epszet = 1.0000E-07
-      nphi = 33
-      amu1 = 2.0000E+00
-      amu2 = 1.0000E+00
-      z1 = 1.0000E+00
-      z2 = 1.0000E+00
       eta = 4.5000E-01
-      q0 = 1.0
-      ekappa = 2.0
 
       ymax = 0.0
-      aplasm = 7.0000E-01
-      alim = 100.0
-      grad = 0.0
 
-      xn0 = 3.1100E+19
-      flat = 0.0000E+00
-      b1rat = 7.0000E-01
-      b2rat = 1.3000E+00
-      curdnx = 0.0000E+00
-      curdny = 1.0
-      curdnz = 0.0000E+00
-      prfin = 0.0
-      nstep  = 16
-      nabs = 2
-      xbnch = 0.0000E+00
-
-      isigma = 1
-      nzfun = 1
       qavg0 = 1.0
-      iabsorb = 2
-      itemp = 0
 
-      xnlim  = 0.0000E+00
-
-      nfreqm = 1
-      dfreq = 0.0000E+00
-      nkzm = 1
-      dkz = 0.0000E+00
-      idens = 0
-      r0 = 2.3000E+00
-      adip = 0.0000E+00
-      efold = 0.0000E+00
-      amu3 = 1.2000E+01
-      z3 = 6.0000E+00
-      eta3 = 4.6600E-02
-
-
-      nrhs = 1
-
-      nkx2 = nmodesx / 2
-      nkx1 = - nmodesx / 2 + 1
       nnodex = nmodesx
-
 
       nnodey = nmodesy
 
-      icenter = nnodex / 2
-
       if (qavg0 .ne. 0.0) xiota0 = 1./qavg0
 
-      rholim = sqrt(psilim)
-
-
-      qhat = qavg0
-
-
-      eps0 = 8.85e-12
       pi = 3.141592654
       twopi = 2. * pi
-      xlnlam = 20.0
-      xmu0 = 1.26e-06
-      clight = 1.0 / sqrt(eps0 * xmu0)
       xmax = rwright - rwleft
       ymax = ytop - ybottom
-
-      xn2 = xn0 * eta
-      eta2 = xn2 / xn0
-      xn3 = xn0 * eta3
 
       xwleft = rwleft - rt
 
@@ -318,7 +106,6 @@ c--   Note: the code gives slightly smoother results with dx/2.0 added
 
       end do
 
-
 *--------------------------------------------
 *     Define y mesh: y(j), yprime(j)
 *     yprime: 0 to ymax
@@ -332,7 +119,6 @@ c--      Note: the code gives slightly smoother results with dy/2.0 added
 
          y(j) = yprime(j) + ybottom
       end do
-
 
 *-----------------------
 *     define theta0(i,j)
@@ -348,8 +134,6 @@ c--      Note: the code gives slightly smoother results with dy/2.0 added
          end do
       end do
 
-
-
 *-----------------------------
 *     Define rho mesh: rhon(n)
 *     rhon: 0 to rhomax
@@ -364,7 +148,6 @@ c      rhomax = 1.0
          rhon(n) = (n-1) * drho
       end do
 
-      
 *     --------------------------------------------------------------
 *     Weights of the flux surface averages and differential volumes,
 *     on a fine 2-D grid
@@ -377,177 +160,62 @@ c      rhomax = 1.0
 
 *     --------------------------------------------
 *     Calculate the integrated volume on even mesh:
-*     --------------------------------------------     
-      
+*     --------------------------------------------
+
       volume = 0.0
-            
-      volume(1) = 0.0      
+
+      volume(1) = 0.0
       do n = 1, nnoderho - 1
          volume(n+1) = volume(n) + dvol(n)
       end do
-           
 
-
-*     -------------------------
-*     Do flux surface averages:
-*     -------------------------
-
-      call fluxavg2(redotje, redotjeavg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj1, redotj1avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj2, redotj2avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj3, redotj3avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj4, redotj4avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj5, redotj5avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(redotj6, redotj6avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
+*     -------------------------------------------------------------------
+*     Flux surface averages, their integrals over rhon, and the power in
+*     each shell
+*     -------------------------------------------------------------------
       call fluxavg2(redotji, redotjiavg, nxmx, nymx, nrhomax,
      &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(xjprl, xjprlavg, nxmx, nymx, nrhomax,
      &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdote, wdoteavg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti1, wdoti1avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti2, wdoti2avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti3, wdoti3avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti4, wdoti4avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti5, wdoti5avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-      call fluxavg2(wdoti6, wdoti6avg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
-*     --------------------------------------------
-*     Integrate flux averaged quantities over rhon:
-*     --------------------------------------------
+      call rhograte(rhon, xjprlavg, 1, nnoderho, xjprl_int,
+     &   nrhomax, darea)
 
-      call rhograte(rhon, xjprlavg, 1, nnoderho, xjprl_int, 
-     &                                               nrhomax, darea)
-     
-      call rhograte(rhon, redotjeavg, 1, nnoderho, redotje_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj1avg, 1, nnoderho, redotji1_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj2avg, 1, nnoderho, redotji2_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj3avg, 1, nnoderho, redotji3_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj4avg, 1, nnoderho, redotji4_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj5avg, 1, nnoderho, redotji5_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, redotj6avg, 1, nnoderho, redotji6_int, 
-     &                                                nrhomax, dvol)
-     
-     
-      call rhograte(rhon, wdoteavg,  1, nnoderho, wdote_int, 
-     &                                                nrhomax, dvol)
-      call rhograte(rhon, wdoti1avg, 1, nnoderho, wdoti1_int, 
-     &                                                nrhomax, dvol) 
-      call rhograte(rhon, wdoti2avg, 1, nnoderho, wdoti2_int, 
-     &                                                nrhomax, dvol) 
-      call rhograte(rhon, wdoti3avg, 1, nnoderho, wdoti3_int, 
-     &                                                nrhomax, dvol) 
-      call rhograte(rhon, wdoti4avg, 1, nnoderho, wdoti4_int, 
-     &                                                nrhomax, dvol) 
-      call rhograte(rhon, wdoti5avg, 1, nnoderho, wdoti5_int, 
-     &                                                nrhomax, dvol) 
-      call rhograte(rhon, wdoti6avg, 1, nnoderho, wdoti6_int, 
-     &                                                nrhomax, dvol)
-     
-     
-      wdoti1_dvol = 0.0 
-      wdoti2_dvol = 0.0
-      wdoti3_dvol = 0.0
-      wdoti4_dvol = 0.0
-      wdoti5_dvol = 0.0
-      wdoti6_dvol = 0.0
-      wdote_dvol  = 0.0
-     
-      redotj1_dvol = 0.0
-      redotj2_dvol = 0.0
-      redotj3_dvol = 0.0
-      redotj4_dvol = 0.0
-      redotj5_dvol = 0.0
-      redotj6_dvol = 0.0
-      redotje_dvol = 0.0
-     
-      do n = 1, nnoderho - 1
+      redotj_dvol = 0.0
+      wdot_dvol = 0.0
+      do is = 0, 6
+         call fluxavg2(redotj_sp(:,:,is), redotjavg(:,is), nxmx, nymx,
+     &      nrhomax, nnoderho, npair, ipair, wpair, dvol)
+         call fluxavg2(wdot_sp(:,:,is), wdotavg(:,is), nxmx, nymx,
+     &      nrhomax, nnoderho, npair, ipair, wpair, dvol)
+         call rhograte(rhon, redotjavg(:,is), 1, nnoderho,
+     &      redotj_int(:,is), nrhomax, dvol)
+         call rhograte(rhon, wdotavg(:,is), 1, nnoderho,
+     &      wdot_int(:,is), nrhomax, dvol)
+         do n = 1, nnoderho - 1
+            redotj_dvol(n+1,is) = redotjavg(n,is) * dvol(n)
+            wdot_dvol(n+1,is) = wdotavg(n,is) * dvol(n)
+         end do
+      end do
 
-         wdoti1_dvol(n+1) = wdoti1avg(n) * dvol(n) 
-         wdoti2_dvol(n+1) = wdoti2avg(n) * dvol(n)
-         wdoti3_dvol(n+1) = wdoti3avg(n) * dvol(n)
-         wdoti4_dvol(n+1) = wdoti4avg(n) * dvol(n)
-         wdoti5_dvol(n+1) = wdoti5avg(n) * dvol(n)
-         wdoti6_dvol(n+1) = wdoti6avg(n) * dvol(n)
-         wdote_dvol (n+1) = wdoteavg(n)  * dvol(n)
-     
-         redotj1_dvol(n+1) = redotj1avg(n) * dvol(n)
-         redotj2_dvol(n+1) = redotj2avg(n) * dvol(n)
-         redotj3_dvol(n+1) = redotj3avg(n) * dvol(n)
-         redotj4_dvol(n+1) = redotj4avg(n) * dvol(n)
-         redotj5_dvol(n+1) = redotj5avg(n) * dvol(n)
-         redotj6_dvol(n+1) = redotj6avg(n) * dvol(n)
-         redotje_dvol(n+1) = redotjeavg(n) * dvol(n)
-      end do      
-                    
 *     --------------------------------
 *     Open and write SWIM output file:
 *     --------------------------------
-      if (myid.eq.0) then        
-                  
+      if (myid.eq.0) then
+
          open(unit=99, file='out_swim', status='unknown',
      &                                              form='formatted')
-         
+
             write(99, 309) nnoderho
             call put_reals(99, rhon(1:nnoderho))
-         
+
             call put_reals(99, dvol(1:nnoderho - 1))
-         
-            call put_reals(99, redotje_int(1:nnoderho))
-            call put_reals(99, redotji1_int(1:nnoderho))
-            call put_reals(99, redotji2_int(1:nnoderho))
-            call put_reals(99, redotji3_int(1:nnoderho))
-            call put_reals(99, redotji4_int(1:nnoderho))
-            call put_reals(99, redotji5_int(1:nnoderho))
-            call put_reals(99, redotji6_int(1:nnoderho))
 
+            call put_by_species(99, redotj_int)
+            call put_by_species(99, wdot_int)
+            call put_by_species(99, redotj_dvol)
+            call put_by_species(99, wdot_dvol)
+         close (99)
 
-            call put_reals(99, wdote_int(1:nnoderho))
-            call put_reals(99, wdoti1_int(1:nnoderho))
-            call put_reals(99, wdoti2_int(1:nnoderho))
-            call put_reals(99, wdoti3_int(1:nnoderho))
-            call put_reals(99, wdoti4_int(1:nnoderho))
-            call put_reals(99, wdoti5_int(1:nnoderho))
-            call put_reals(99, wdoti6_int(1:nnoderho))
-            
-            call put_reals(99, redotje_dvol(1:nnoderho))
-            call put_reals(99, redotj1_dvol(1:nnoderho))
-            call put_reals(99, redotj2_dvol(1:nnoderho))
-            call put_reals(99, redotj3_dvol(1:nnoderho))
-            call put_reals(99, redotj4_dvol(1:nnoderho))
-            call put_reals(99, redotj5_dvol(1:nnoderho))
-            call put_reals(99, redotj6_dvol(1:nnoderho))
-
-
-            call put_reals(99, wdote_dvol(1:nnoderho))
-            call put_reals(99, wdoti1_dvol(1:nnoderho))
-            call put_reals(99, wdoti2_dvol(1:nnoderho))
-            call put_reals(99, wdoti3_dvol(1:nnoderho))
-            call put_reals(99, wdoti4_dvol(1:nnoderho))
-            call put_reals(99, wdoti5_dvol(1:nnoderho))
-            call put_reals(99, wdoti6_dvol(1:nnoderho))
-                         
-         close (99)      
-                 
-                  
          write(38, 309) nnodex, nnodey
          write(38, 310) psilim
          call put_reals(38, x(1:nnodex))
@@ -556,83 +224,45 @@ c      rhomax = 1.0
 
          call put_reals(38, rho(1:nnodex, 1:nnodey))
          call put_reals(38, theta(1:nnodex, 1:nnodey))
-        
 
          write(38, 309) nnoderho
          call put_reals(38, rhon(1:nnoderho))
-         
+
          call put_reals(38, dvol(1:nnoderho))
          call put_reals(38, volume(1:nnoderho))
-         
-         call put_reals(38, redotjeavg(1:nnoderho))
-         call put_reals(38, redotj1avg(1:nnoderho))
-         call put_reals(38, redotj2avg(1:nnoderho))
-         call put_reals(38, redotj3avg(1:nnoderho))
-         call put_reals(38, redotj4avg(1:nnoderho))
-         call put_reals(38, redotj5avg(1:nnoderho))
-         call put_reals(38, redotj6avg(1:nnoderho))
+
+         call put_by_species(38, redotjavg)
          call put_reals(38, redotjiavg(1:nnoderho))
 
          call put_reals(38, xjprlavg(1:nnoderho))
          call put_reals(38, xjprl_int(1:nnoderho))
-         
-         call put_reals(38, wdoteavg(1:nnoderho))
-         call put_reals(38, wdoti1avg(1:nnoderho))
-         call put_reals(38, wdoti2avg(1:nnoderho))
-         call put_reals(38, wdoti3avg(1:nnoderho))
-         call put_reals(38, wdoti4avg(1:nnoderho))
-         call put_reals(38, wdoti5avg(1:nnoderho))
-         call put_reals(38, wdoti6avg(1:nnoderho))
-         
-                
 
-         call put_reals(38, redotje_int(1:nnoderho))
-         call put_reals(38, redotji1_int(1:nnoderho))
-         call put_reals(38, redotji2_int(1:nnoderho))
-         call put_reals(38, redotji3_int(1:nnoderho))
-         call put_reals(38, redotji4_int(1:nnoderho))
-         call put_reals(38, redotji5_int(1:nnoderho))
-         call put_reals(38, redotji6_int(1:nnoderho))
-
-         call put_reals(38, wdote_int(1:nnoderho))
-         call put_reals(38, wdoti1_int(1:nnoderho))
-         call put_reals(38, wdoti2_int(1:nnoderho))
-         call put_reals(38, wdoti3_int(1:nnoderho))
-         call put_reals(38, wdoti4_int(1:nnoderho))
-         call put_reals(38, wdoti5_int(1:nnoderho))
-         call put_reals(38, wdoti6_int(1:nnoderho))
-
-
-         call put_reals(38, redotje_dvol(1:nnoderho))
-         call put_reals(38, redotj1_dvol(1:nnoderho))
-         call put_reals(38, redotj2_dvol(1:nnoderho))
-         call put_reals(38, redotj3_dvol(1:nnoderho))
-         call put_reals(38, redotj4_dvol(1:nnoderho))
-         call put_reals(38, redotj5_dvol(1:nnoderho))
-         call put_reals(38, redotj6_dvol(1:nnoderho))
-
-
-         call put_reals(38, wdote_dvol(1:nnoderho))
-         call put_reals(38, wdoti1_dvol(1:nnoderho))
-         call put_reals(38, wdoti2_dvol(1:nnoderho))
-         call put_reals(38, wdoti3_dvol(1:nnoderho))
-         call put_reals(38, wdoti4_dvol(1:nnoderho))
-         call put_reals(38, wdoti5_dvol(1:nnoderho))
-         call put_reals(38, wdoti6_dvol(1:nnoderho))
-         
+         call put_by_species(38, wdotavg)
+         call put_by_species(38, redotj_int)
+         call put_by_species(38, wdot_int)
+         call put_by_species(38, redotj_dvol)
+         call put_by_species(38, wdot_dvol)
       end if
-     
 
   310 format(1p,6e12.4)
   309 format(10i10)
-  311 format(1p,10e12.4)
-
-
 
       deallocate(ipair, wpair)
 
-      return
-      end
+      contains
+
+*     electrons first, then ions 1 to 6
+      subroutine put_by_species(unit, f)
+      integer, intent(in) :: unit
+      real, intent(in) :: f(nrhomax, 0:6)
+      integer :: is
+
+      do is = 0, 6
+         call put_reals(unit, f(1:nnoderho, is))
+      end do
+      end subroutine put_by_species
+
+      end subroutine run_rf2x
 
 c
 c***************************************************************************
@@ -724,7 +354,7 @@ c
       real, intent(out):: fout
 
       integer:: n, m
-      real:: xgiv, ygiv, zeta, eta, dx, dy, xmax, ymax, xmin, ymin
+      real :: zeta, eta, dx, dy, xmax, ymax, xmin, ymin
       real:: a, b, c, d
       
       fout = 0.0      !default return

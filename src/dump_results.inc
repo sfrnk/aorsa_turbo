@@ -44,107 +44,61 @@
       call dump('bywave', bywave(1:nnodex, 1:nnodey))
       call dump('bzwave', bzwave(1:nnodex, 1:nnodey))
       call dump('ntilda_e', ntilda_e(1:nnodex, 1:nnodey))
-      call dump('xjpxe', xjp_sp(1:nnodex, 1:nnodey, 1, 0))
-      call dump('xjpye', xjp_sp(1:nnodex, 1:nnodey, 2, 0))
-      call dump('xjpze', xjp_sp(1:nnodex, 1:nnodey, 3, 0))
-      call dump('xjpx1', xjp_sp(1:nnodex, 1:nnodey, 1, 1))
-      call dump('xjpy1', xjp_sp(1:nnodex, 1:nnodey, 2, 1))
-      call dump('xjpz1', xjp_sp(1:nnodex, 1:nnodey, 3, 1))
-      call dump('xjpx2', xjp_sp(1:nnodex, 1:nnodey, 1, 2))
-      call dump('xjpy2', xjp_sp(1:nnodex, 1:nnodey, 2, 2))
-      call dump('xjpz2', xjp_sp(1:nnodex, 1:nnodey, 3, 2))
-      call dump('xjpx3', xjp_sp(1:nnodex, 1:nnodey, 1, 3))
-      call dump('xjpy3', xjp_sp(1:nnodex, 1:nnodey, 2, 3))
-      call dump('xjpz3', xjp_sp(1:nnodex, 1:nnodey, 3, 3))
-      call dump('xjpx4', xjp_sp(1:nnodex, 1:nnodey, 1, 4))
-      call dump('xjpy4', xjp_sp(1:nnodex, 1:nnodey, 2, 4))
-      call dump('xjpz4', xjp_sp(1:nnodex, 1:nnodey, 3, 4))
-      call dump('xjpx5', xjp_sp(1:nnodex, 1:nnodey, 1, 5))
-      call dump('xjpy5', xjp_sp(1:nnodex, 1:nnodey, 2, 5))
-      call dump('xjpz5', xjp_sp(1:nnodex, 1:nnodey, 3, 5))
-      call dump('xjpx6', xjp_sp(1:nnodex, 1:nnodey, 1, 6))
-      call dump('xjpy6', xjp_sp(1:nnodex, 1:nnodey, 2, 6))
-      call dump('xjpz6', xjp_sp(1:nnodex, 1:nnodey, 3, 6))
-      call dump('redotje', redotj_sp(1:nnodex, 1:nnodey, 0))
-      call dump('redotj1', redotj_sp(1:nnodex, 1:nnodey, 1))
-      call dump('redotj2', redotj_sp(1:nnodex, 1:nnodey, 2))
-      call dump('redotj3', redotj_sp(1:nnodex, 1:nnodey, 3))
-      call dump('redotj4', redotj_sp(1:nnodex, 1:nnodey, 4))
-      call dump('redotj5', redotj_sp(1:nnodex, 1:nnodey, 5))
-      call dump('redotj6', redotj_sp(1:nnodex, 1:nnodey, 6))
-      call dump('wdote', wdot_sp(1:nnodex, 1:nnodey, 0))
-      call dump('wdoti1', wdot_sp(1:nnodex, 1:nnodey, 1))
-      call dump('wdoti2', wdot_sp(1:nnodex, 1:nnodey, 2))
-      call dump('wdoti3', wdot_sp(1:nnodex, 1:nnodey, 3))
-      call dump('wdoti4', wdot_sp(1:nnodex, 1:nnodey, 4))
-      call dump('wdoti5', wdot_sp(1:nnodex, 1:nnodey, 5))
-      call dump('wdoti6', wdot_sp(1:nnodex, 1:nnodey, 6))
-      call dump('fx0e', fx0_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fy0e', fy0_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fz0e', fz0_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fx0i1', fx0_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fy0i1', fy0_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fz0i1', fz0_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fx0i2', fx0_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fy0i2', fy0_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fz0i2', fz0_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fx0i3', fx0_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fy0i3', fy0_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fz0i3', fz0_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fx0i4', fx0_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fy0i4', fy0_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fz0i4', fz0_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fx0i5', fx0_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fy0i5', fy0_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fz0i5', fz0_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fx0i6', fx0_sp(1:nnodex, 1:nnodey, 6))
-      call dump('fy0i6', fy0_sp(1:nnodex, 1:nnodey, 6))
-      call dump('fz0i6', fz0_sp(1:nnodex, 1:nnodey, 6))
+      do is = 0, 6
+         do k = 1, 3
+            call dump('xjp'//xyz(k:k)//sp_name(is),
+     &         xjp_sp(1:nnodex, 1:nnodey, k, is))
+         end do
+      end do
+      do is = 0, 6
+         call dump('redotj'//sp_name(is),
+     &      redotj_sp(1:nnodex, 1:nnodey, is))
+      end do
+      do is = 0, 6
+         call dump('wdot'//trim(ion_name(is)),
+     &      wdot_sp(1:nnodex, 1:nnodey, is))
+      end do
+      do is = 0, 6
+         call dump('fx0'//trim(ion_name(is)),
+     &      fx0_sp(1:nnodex, 1:nnodey, is))
+         call dump('fy0'//trim(ion_name(is)),
+     &      fy0_sp(1:nnodex, 1:nnodey, is))
+         call dump('fz0'//trim(ion_name(is)),
+     &      fz0_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('dldbavg', dldbavg(1:nnoderho))
-      call dump('redotjeavg', redotjavg_sp(1:nnoderho, 0))
-      call dump('redotj1avg', redotjavg_sp(1:nnoderho, 1))
-      call dump('redotj2avg', redotjavg_sp(1:nnoderho, 2))
-      call dump('redotj3avg', redotjavg_sp(1:nnoderho, 3))
-      call dump('wdoteavg', wdotavg_sp(1:nnoderho, 0))
-      call dump('wdoti1avg', wdotavg_sp(1:nnoderho, 1))
-      call dump('wdoti2avg', wdotavg_sp(1:nnoderho, 2))
-      call dump('wdoti3avg', wdotavg_sp(1:nnoderho, 3))
-      call dump('wdote_ql', wdot_ql_sp(1:nnoderho, 0))
-      call dump('wdoti1_ql', wdot_ql_sp(1:nnoderho, 1))
-      call dump('wdoti2_ql', wdot_ql_sp(1:nnoderho, 2))
-      call dump('wdoti3_ql', wdot_ql_sp(1:nnoderho, 3))
-      call dump('wdoti4_ql', wdot_ql_sp(1:nnoderho, 4))
-      call dump('wdoti5_ql', wdot_ql_sp(1:nnoderho, 5))
-      call dump('wdoti6_ql', wdot_ql_sp(1:nnoderho, 6))
-      call dump('xn1a', xn_sp(1:nnodex, 1:nnodey, 1))
-      call dump('xn2a', xn_sp(1:nnodex, 1:nnodey, 2))
-      call dump('xn3a', xn_sp(1:nnodex, 1:nnodey, 3))
-      call dump('xn4a', xn_sp(1:nnodex, 1:nnodey, 4))
-      call dump('xn5a', xn_sp(1:nnodex, 1:nnodey, 5))
-      call dump('xn6a', xn_sp(1:nnodex, 1:nnodey, 6))
+      do is = 0, 3
+         call dump('redotj'//sp_name(is)//'avg',
+     &      redotjavg_sp(1:nnoderho, is))
+      end do
+      do is = 0, 3
+         call dump('wdot'//trim(ion_name(is))//'avg',
+     &      wdotavg_sp(1:nnoderho, is))
+      end do
+      do is = 0, 6
+         call dump('wdot'//trim(ion_name(is))//'_ql',
+     &      wdot_ql_sp(1:nnoderho, is))
+      end do
+      do is = 1, 6
+         call dump('xn'//sp_name(is)//'a',
+     &      xn_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('xna_slo', xn_sp(1:nnodex, 1:nnodey, 7))
       call dump('xkti', xkt_sp(1:nnodex, 1:nnodey, 1))
-      call dump('xkti2', xkt_sp(1:nnodex, 1:nnodey, 2))
-      call dump('xkti3', xkt_sp(1:nnodex, 1:nnodey, 3))
-      call dump('xkti4', xkt_sp(1:nnodex, 1:nnodey, 4))
-      call dump('xkti5', xkt_sp(1:nnodex, 1:nnodey, 5))
-      call dump('xkti6', xkt_sp(1:nnodex, 1:nnodey, 6))
+      do is = 2, 6
+         call dump('xkt'//trim(ion_name(is)),
+     &      xkt_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('zeff', zeff(1:nnodex, 1:nnodey))
-      call dump('omgce', omgc_sp(1:nnodex, 1:nnodey, 0))
-      call dump('omgci1', omgc_sp(1:nnodex, 1:nnodey, 1))
-      call dump('omgci2', omgc_sp(1:nnodex, 1:nnodey, 2))
-      call dump('omgci3', omgc_sp(1:nnodex, 1:nnodey, 3))
-      call dump('omgci4', omgc_sp(1:nnodex, 1:nnodey, 4))
-      call dump('omgci5', omgc_sp(1:nnodex, 1:nnodey, 5))
-      call dump('omgci6', omgc_sp(1:nnodex, 1:nnodey, 6))
+      do is = 0, 6
+         call dump('omgc'//trim(ion_name(is)),
+     &      omgc_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('omgci_slo', omgc_sp(1:nnodex, 1:nnodey, 7))
-      call dump('omgpe2', omgp2_sp(1:nnodex, 1:nnodey, 0))
-      call dump('omgp12', omgp2_sp(1:nnodex, 1:nnodey, 1))
-      call dump('omgp22', omgp2_sp(1:nnodex, 1:nnodey, 2))
-      call dump('omgp32', omgp2_sp(1:nnodex, 1:nnodey, 3))
-      call dump('omgp42', omgp2_sp(1:nnodex, 1:nnodey, 4))
-      call dump('omgp52', omgp2_sp(1:nnodex, 1:nnodey, 5))
-      call dump('omgp62', omgp2_sp(1:nnodex, 1:nnodey, 6))
+      do is = 0, 6
+         call dump('omgp'//sp_name(is)//'2',
+     &      omgp2_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('omgp2_slo', omgp2_sp(1:nnodex, 1:nnodey, 7))
       call dump('pressi', pressi(1:nnodex, 1:nnodey))
       call dump('rhom1', rhom1(1:nnodex, 1:nnodey))
@@ -172,47 +126,39 @@
       call dump('redotji', redotji(1:nnodex, 1:nnodey))
       call dump('redotj_ehst', redotj_ehst(1:nnodex, 1:nnodey))
       call dump('wdot', wdot(1:nnodex, 1:nnodey))
-      call dump('fpol0e', fpol0_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fpol0i1', fpol0_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fpol0i2', fpol0_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fpol0i3', fpol0_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fpol0i4', fpol0_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fpol0i5', fpol0_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fpol0i6', fpol0_sp(1:nnodex, 1:nnodey, 6))
-      call dump('fprl0e', fprl0_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fprl0i1', fprl0_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fprl0i2', fprl0_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fprl0i3', fprl0_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fprl0i4', fprl0_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fprl0i5', fprl0_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fprl0i6', fprl0_sp(1:nnodex, 1:nnodey, 6))
-      call dump('fype', fyp_sp(1:nnodex, 1:nnodey, 0))
-      call dump('fypi1', fyp_sp(1:nnodex, 1:nnodey, 1))
-      call dump('fypi2', fyp_sp(1:nnodex, 1:nnodey, 2))
-      call dump('fypi3', fyp_sp(1:nnodex, 1:nnodey, 3))
-      call dump('fypi4', fyp_sp(1:nnodex, 1:nnodey, 4))
-      call dump('fypi5', fyp_sp(1:nnodex, 1:nnodey, 5))
-      call dump('fypi6', fyp_sp(1:nnodex, 1:nnodey, 6))
+      do is = 0, 6
+         call dump('fpol0'//trim(ion_name(is)),
+     &      fpol0_sp(1:nnodex, 1:nnodey, is))
+      end do
+      do is = 0, 6
+         call dump('fprl0'//trim(ion_name(is)),
+     &      fprl0_sp(1:nnodex, 1:nnodey, is))
+      end do
+      do is = 0, 6
+         call dump('fyp'//trim(ion_name(is)),
+     &      fyp_sp(1:nnodex, 1:nnodey, is))
+      end do
       call dump('fyp', fyp(1:nnodex, 1:nnodey))
       call dump('fx0', fx0(1:nnodex, 1:nnodey))
       call dump('fy0', fy0(1:nnodex, 1:nnodey))
       call dump('fz0', fz0(1:nnodex, 1:nnodey))
-      call dump('redotj4avg', redotjavg_sp(1:nnoderho, 4))
-      call dump('redotj5avg', redotjavg_sp(1:nnoderho, 5))
-      call dump('redotj6avg', redotjavg_sp(1:nnoderho, 6))
-      call dump('wdoti4avg', wdotavg_sp(1:nnoderho, 4))
-      call dump('wdoti5avg', wdotavg_sp(1:nnoderho, 5))
-      call dump('wdoti6avg', wdotavg_sp(1:nnoderho, 6))
-      call dump('fz0eavg', fz0avg_sp(1:nnoderho, 0))
-      call dump('fz0i1avg', fz0avg_sp(1:nnoderho, 1))
-      call dump('fz0i2avg', fz0avg_sp(1:nnoderho, 2))
-      call dump('fz0i3avg', fz0avg_sp(1:nnoderho, 3))
-      call dump('fz0i4avg', fz0avg_sp(1:nnoderho, 4))
-      call dump('fz0i5avg', fz0avg_sp(1:nnoderho, 5))
-      call dump('fz0i6avg', fz0avg_sp(1:nnoderho, 6))
+      do is = 4, 6
+         call dump('redotj'//sp_name(is)//'avg',
+     &      redotjavg_sp(1:nnoderho, is))
+      end do
+      do is = 4, 6
+         call dump('wdot'//trim(ion_name(is))//'avg',
+     &      wdotavg_sp(1:nnoderho, is))
+      end do
+      do is = 0, 6
+         call dump('fz0'//trim(ion_name(is))//'avg',
+     &      fz0avg_sp(1:nnoderho, is))
+      end do
       call dump('vyavg', vyavg(1:nnoderho))
-      call dump('xn1avg', xnavg_sp(1:nnoderho, 1))
-      call dump('xn2avg', xnavg_sp(1:nnoderho, 2))
+      do is = 1, 2
+         call dump('xn'//sp_name(is)//'avg',
+     &      xnavg_sp(1:nnoderho, is))
+      end do
       call dump('xn6avg', xnavg_sp(1:nnoderho, 6))
       call dump('xktiavg', xktavg_sp(1:nnoderho, 1))
       call dump('xkti6avg', xktavg_sp(1:nnoderho, 6))
