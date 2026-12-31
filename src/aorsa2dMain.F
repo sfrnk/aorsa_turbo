@@ -13,6 +13,7 @@
       program aorsa2dMain
 
       use rotation_mod
+      use fieldws_mod, only: fieldws
       use species_io
       use size_mod
 

@@ -21,6 +21,8 @@ module plot_lib
   public :: open_plot, plot_line, plot_pair, plot_re_im, plot_species, plot_curves, plot_two_axes, &
        plot_q, plot_contour, open_page, right_axis, draw, legend, y_range
 
+  public :: pgswin_g
+
   integer, parameter, public :: nblack = 1, nred = 2, ngreen = 3, nblue = 4, ncyan = 5, &
        nmagenta = 6, nyellow = 7, norange = 8
 
@@ -354,8 +356,6 @@ contains
     nx = size(f, 1)
     fmin = minval(f(2:nx-1, :))
     fmax = maxval(f(2:nx-1, :))
-    fmin = min(fmin, f(2, 1))
-    fmax = max(fmax, f(2, 1))
     if (all_zero(title, fmin, fmax)) return
 
     xs = x
