@@ -55,7 +55,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/sigma.o \
  $(OBJ_DIR)/zfunction.o \
  $(OBJ_DIR)/ztable.o \
- $(OBJ_DIR)/current.o \
  $(OBJ_DIR)/mets2aorsa_myra.o \
  $(OBJ_DIR)/slowDown.o \
  $(OBJ_DIR)/fourier.o \
@@ -202,7 +201,6 @@ $(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/dist_kernel.
 
 # users of aorsa2din_mod and size_mod
 $(OBJ_DIR)/aorsa2dSum.o \
-$(OBJ_DIR)/current.o \
 $(OBJ_DIR)/eqdsk_plot.o \
 $(OBJ_DIR)/eqdsk_setup.o \
 $(OBJ_DIR)/fieldws.o \
@@ -212,6 +210,7 @@ $(OBJ_DIR)/plot.o \
 $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
 # conductivity / Z-function routines
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/sigma.o
 $(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/cbessel_mod.o \
                                $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o

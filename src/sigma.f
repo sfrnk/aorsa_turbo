@@ -1,2085 +1,676 @@
-!
-!***************************************************************************
-!
+!     Conductivity of one species for one mode at one grid point, for the
+!     options that sigma_kernel.f90 and dist_kernel.f90 do not have
+!     (old_sigma in aorsa2dMain.F). Also the average of a CQL3D distribution
+!     over rho and the value of a function on the midplane.
 
-      subroutine dkw(i, j, n, m, rho, rho_a,
-     .   gradprlb, bmod, bmod0,
-     .   xm, q, xn, xnuomg,
-     .   xkt, omgc, omgp2,
-     .   lmin, lmax, nzfun, ibessel,
-     .   xkxsav, xkysav, nphi, capr,
-     .   bx,    by,    bz,
-     .   uxx, uxy, uxz,
-     .   uyx, uyy, uyz,
-     .   uzx, uzy, uzz,
-     .   dkwxx, dkwxy, dkwxz, 
-     .   dkwyx, dkwyy, dkwyz, 
-     .   dkwzx, dkwzy, dkwzz,
-     .   delta0, ndist, nupar, nuper, n_psi,
-     .   n_psi_dim, dfduper, dfdupar,
-     .   UminPara, UmaxPara, UPERP, UPARA,
-     .   vc_mks, df_cql_uprp, df_cql_uprl, nbessj,
-     .   nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     .   i_sav, j_sav, upshift, damping, xk_cutoff, rt, 
-     .   nkx2, nky2)
+      module sigma_mod
+*     ------------------------------------------------------------------
+*     s(a,b): conductivity, a and b = alpha, beta (perpendicular), b
+*     sig(0:5): the same in the Stix frame, in Swanson's notation
+*     u(a,:): unit vector a in the lab frame (x, y, phi)
+*     l: harmonic of the cyclotron frequency, from -lmax to lmax
+*     ------------------------------------------------------------------
       use zfun_mod
-        
-*     ---------------------------------------------------------
-*     This routine uses the modified Z functions Z0, Z1, Z2
-*     with the appropriate sign changes for k_parallel < 0.0
-*     No rotation is made.  Result is in the Stix frame.
-*     ---------------------------------------------------------
-c      use zfun_hilbert  
-
+      use aorsa2din_mod, only: eqtype
       implicit none
-      
-      complex dkwxx, dkwxy, dkwxz, 
-     .        dkwyx, dkwyy, dkwyz, 
-     .        dkwzx, dkwzy, dkwzz
-     
-      complex dkwxxl, dkwxyl, dkwxzl, 
-     .        dkwyxl, dkwyyl, dkwyzl, 
-     .        dkwzxl, dkwzyl, dkwzzl           
-      
-      real, dimension(:,:), allocatable :: DFDUPER0, DFDUPAR0
+      private
+      public :: local_wave_vector, sigmad_cql3d, sigmah_slow, dkw,
+     &   delta_
 
-      integer lmin, lmax, nzfun, lmaxdim, l, labs, ibessel,
-     .    i, j, n, m, nphi, ndist, myid, iflag, nproc, ni, mi,
-     .    i_sav, j_sav, ni0, mi0, upshift, nkx2, nky2
-      integer n_upper, n_lower, m_upper, m_lower     
-      
-     
-      real u0, u2, fnorm, f_cql, rt, sgn_xkalp, dkperp_dkalp
-      real fnmax, fmmax, nperp
-      real fna, fma, fstepn, fstepm, fstep
+      integer, parameter :: lmaxdim = 99
+      real, parameter :: xme = 9.11e-31
+      complex, parameter :: zi = cmplx(0.0, 1.0)
 
-      real xkperp, xkprl, xm, q, xn, xkt, omgc, omgp2, xme
-      real xkprl_eff, fgam, y0, y, sgn_kprl, reson, duperp, dupara
-      real xkprl_eff0
-      real dzetal(lmin:lmax), descrim
-      real dakbdkb, xnuomg, gradprlb, bmod, bmod0, nu_coll
-      real akprl,  rho, alpha, eps0, omgrf, v0i, emax, akprl_min
-      real gammab(lmin:lmax), gamma_coll(lmin:lmax)
-      real a, b, xnurf, pi, delta0, rhol
-      real bx, by, bz, bratio, denom
-      real dfdth, dfdupar_check, dfduper_check, dfdth_check
-      real uperp0_grid, upara0_grid, zeta, eta, ai, bi, ci, di
-      real dfduper0_intplt, dfdupar0_intplt
+      contains
 
-      real xkxsav, xkysav, capr, argd
-      real xkphi
-      real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
+*     ==================================================================
+*     Wave vector in the local frame
+*     ==================================================================
+      subroutine local_wave_vector(u, xkx, xky, xkphi, upshift,
+     &   xk_cutoff, kperp_max, xkalp, xkbet, xkprl, xkperp)
+      real, intent(in) :: u(3,3), xkx, xky, xkphi, xk_cutoff, kperp_max
+      integer, intent(in) :: upshift
+      real, intent(out) :: xkalp, xkbet, xkprl, xkperp
+      real :: akprl_min
+      common/upcom/akprl_min
 
-      complex zi, zfunct, omgrfc
-
-      complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
-
-      complex sig0, sig1, sig2, sig3, sig4, sig5
-      complex sig0_a, sig1_a, sig2_a, sig3_a, sig4_a, sig5_a
-      complex sig0_h, sig1_h, sig2_h, sig3_h, sig4_h, sig5_h
-
-      complex sig0l, sig1l, sig2l, sig3l, sig4l, sig5l
-      logical :: l_interp   !new
-      logical :: l_first  !new
-      integer :: nkperp
-      real :: kperp_max !new
-
-
-      complex sigxx, sigxy, sigxz,
-     1        sigyx, sigyy, sigyz,
-     1        sigzx, sigzy, sigzz
-
-      real uxx, uxy, uxz,
-     1     uyx, uyy, uyz,
-     2     uzx, uzy, uzz
-
-      parameter (lmaxdim = 99)
-
-      complex xil(0: lmaxdim), xilp(0: lmaxdim)
-      complex exil(0: lmaxdim), exilp(0: lmaxdim),
-     .                    exilovergam(0: lmaxdim)
-
-      complex zetal(lmin:lmax)
-      complex  zieps0, arg,
-     .   al, bl, cl,
-     .   gamma, zeta_eff
-
-      integer  :: n_psi_dim
-      integer :: nuper, nupar, n_psi
-
-      integer NBESSJ
-
-      real :: UPERP(NUPER),UPARA(NUPAR)
-      real :: UPERP0, UPARA0
-
-      real :: DFDUPER(NUPER,NUPAR),DFDUPAR(NUPER,NUPAR)
-      real :: W,K1(3),K2(3),KPER1,KPER2,ENORM,ZSPEC,ASPEC,BMAG,DensSPEC
-      integer :: NSBESSJ,IFAIL
-      COMPLEX WSPEC(3,3)
-      complex :: factor
-      real :: UminPara,UmaxPara
-      real :: XI1(NUPER),JNXI1(NUPER, NBESSJ)
-      real :: XI2(NUPER),JNXI2(NUPER, NBESSJ)
-
-
-      real :: df_cql_uprp(NUPER, NUPAR, n_psi_dim)
-      real :: df_cql_uprl(NUPER, NUPAR, n_psi_dim)
-      real :: rho_a(n_psi_dim), vc_mks
-
-      integer :: ieer ! fft error flag
-      integer :: i_uperp, i_upara, i_psi
-      
-      common/upcom/akprl_min     
-      
-      allocate( dfduper0(nuper, nupar) )
-      allocate( dfdupar0(nuper, nupar) )
-
-      nu_coll =  .01 * omgrf
-      xme = 9.11e-31
-      zieps0 = zi * eps0
-      alpha = sqrt(2. * xkt / xm)
-      rhol = alpha / omgc
-      xkphi = nphi / capr
-      omgrfc = omgrf * (1. + zi * xnuomg)
-
-
-      xkalp = uxx * xkxsav + uxy * xkysav + uxz * xkphi
-      xkbet = uyx * xkxsav + uyy * xkysav + uyz * xkphi
-      xkprl = uzx * xkxsav + uzy * xkysav + uzz * xkphi
+      xkalp = u(1,1) * xkx + u(1,2) * xky + u(1,3) * xkphi
+      xkbet = u(2,1) * xkx + u(2,2) * xky + u(2,3) * xkphi
+      xkprl = u(3,1) * xkx + u(3,2) * xky + u(3,3) * xkphi
       xkperp = sqrt(xkalp**2 + xkbet**2)
-      
-      dkperp_dkalp = sign(1.0, xkalp)
-      
-         
-      
-*     ------------------------------------
-*     Optional: leave out upshift in xkprl
-*     --------------------------------- --          
-      if (upshift .eq. 0)  xkprl = uzz * xkphi
-c      if (upshift .eq. 0)   xkprl = nphi / rt
-      
-      if (upshift .eq. -1) then      
-         if (xkperp  .gt. xk_cutoff) xkprl = uzz * xkphi
-      end if
-      
+
+*     Optional: leave out the upshift of k_par (for upshift = -1 only at
+*     large k_perp)
+      if (upshift .eq. 0 .or.
+     &    upshift .eq. -1 .and. xkperp .gt. xk_cutoff)
+     &   xkprl = u(3,3) * xkphi
+
       if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
       if (xkperp .eq. 0.0) xkperp = 1.0e-08
-                        
-      sgn_kprl = sign(1.0, xkprl)
-      akprl = abs(xkprl)                      
-                     
-!     ----------------------------------------------
-!     Optional: Don't allow xkprl to be 0 (upshift = -2)
-!     ----------------------------------------------        
-      if (upshift .eq. -2) then
-         if (akprl .lt. akprl_min) then
-            xkprl = akprl_min* sgn_kprl
-         end if 
-      end if                       
-             
-      
-      
-      if(xkperp .gt. kperp_max)then
-         write (6, *)"xkperp is gt kperp_max in dkw"
-         write (15, *)"xkperp is gt kperp_max in dkw"
-      end if
-            
-      
-*     ---------------------------------
-*     Calculate zetal(l) and gammab(l)
-*     ---------------------------------      
-      
-      do l = lmin, lmax
-         labs = abs(l)
 
-         reson = (omgrf - l * real(omgc)) / omgrf
-c        if (abs(reson) .lt. 0.02)then
-         if (rho .gt. 1.0) then
+*     Optional: do not allow k_par to be 0
+      if (upshift .eq. -2 .and. abs(xkprl) .lt. akprl_min)
+     &   xkprl = sign(akprl_min, xkprl)
+
+      if (xkperp .gt. kperp_max) then
+         write (6, *)"xkperp gt kperp_max"
+         write (15, *)"xkperp gt kperp_max"
+      end if
+      end subroutine local_wave_vector
+
+*     ==================================================================
+*     Functions Z0, Z1, Z2 of all harmonics, with the sign changes for
+*     k_par < 0.
+*     collisions: use the collision frequency xnuomg * omgrf
+*     gamma_min: lower limit of the broadening by the gradient of B
+*     ==================================================================
+      subroutine z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
+     &   omgrf, xkprl, gradprlb, bmod, collisions, gamma_min,
+     &   zetal, gammab, z0, z1, z2)
+      integer, intent(in) :: lmax, nzfun
+      real, intent(in) :: xm, xnuomg, alpha, omgc, omgrf, xkprl,
+     &   gradprlb, bmod, gamma_min
+      logical, intent(in) :: collisions
+      complex, intent(out), dimension(-lmax:lmax) :: zetal, z0, z1, z2
+      real, intent(out) :: gammab(-lmax:lmax)
+      real :: nu_coll, gamma_coll, sgn_kprl
+      complex :: omgrfc
+      integer :: l
+
+      nu_coll =  .01 * omgrf
+      omgrfc = omgrf * (1. + zi * xnuomg)
+      sgn_kprl = sign(1.0, xkprl)
+
+      do l = -lmax, lmax
+         if (collisions) then
             zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-            dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
          else
             zetal(l) = (omgrf  - l * omgc) / (xkprl * alpha)
-            dzetal(l) = 0.0
-         end if
-         
-c        zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-c         dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-
-
-         gammab(l) = abs(l * omgc / (2.0 * alpha * xkprl**2)
-     .                                           * gradprlb / bmod)
-         gamma_coll(l) = nu_coll / (akprl * alpha)
-
-
-         if(xm .eq. xme)gammab(l) = 0.0
-c         if(abs(gammab(l)) .gt. 1000.0) gammab(l) = 1000.0
-         if(abs(gammab(l)) .lt. .01)gammab(l) = .01
-
-
-      enddo
-
-      
-      
-*     ------------------------------------------------
-*     Calculate Brambilla's xkrpl_eff using l = 1 only
-*     ------------------------------------------------
-      y0 = 1.5
-      y = y0
-      
-
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            y = y0
-            fgam = (sqrt(1. +  4. * gammab(1) * y) - 1.)
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            descrim = 1. - 4. * gammab(1) * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gammab(1) * y) )
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-                    
-
-*     -----------------------
-*     Maxwellian distribution
-*     -----------------------
-
-c      if(ndist .eq. 0)then
-
-         gamma = 0.5 * xkperp**2 * rhol**2
-         rgamma = real(gamma)
-
-         call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
-
-         dkwxx = 0.0
-         dkwxy = 0.0
-         dkwxz = 0.0
-         dkwyx = 0.0
-         dkwyy = 0.0
-         dkwyz = 0.0
-         dkwzx = 0.0
-         dkwzy = 0.0
-         dkwzz = 0.0
-
-         do l = lmin, lmax
-            labs = abs(l)
-
-           if(nzfun .eq. 0) call z_approx(sgn_kprl, zetal(l), 0.0,
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 1) call z_approx(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 2) call z_smithe(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 3) call z_table(sgn_kprl,zetal(l),gammab(l),
-     .                                      gamma_coll(l), z0, z1, z2)
-
-
-            al = 1.0 / (xkprl * alpha) * z0
-            bl = 1.0 / (xkprl * alpha) * z1
-            cl = 1.0 / (xkprl * alpha) * z2
-            
-            
-            dkwxxl = -zieps0 * omgp2 * l**2 / xkperp * (exilp(labs)
-     .         - exil(labs) * (1. + 1. / gamma) ) * al
-     
-            dkwxyl =  eps0 * omgp2 * l / xkperp * (
-     .         (2. * gamma + l**2 / gamma + 1.) * exil(labs)
-     .         - ( 1. + 2. * gamma) * exilp(labs)   ) * al
-     
-            dkwxzl = -zieps0 * omgp2 * rhol * l * (exilp(labs)
-     .         - exil(labs) - exil(labs) / gamma) * bl
-     
-     
-     
-            dkwyxl =  -eps0 * omgp2 * l / xkperp * (
-     .        (2. * gamma + l**2 / gamma - 1.) * exil(labs)
-     .        - ( 1. + 2. * gamma) * exilp(labs)   ) * al
-     
-            dkwyyl = zieps0 * omgp2 / xkperp * (
-     .        exil(labs) * (3. * l**2 - 2. * gamma + l**2 / gamma
-     .        + 4. * gamma**2)  - exilp(labs)* (l**2 + 4. * gamma**2) )
-     .        * al
-     
-            dkwyzl =  eps0 * omgp2 * rhol * (
-     .        (1. - l**2 / gamma - 2. * gamma) * exil(labs)
-     .        + ( 1. + 2. * gamma) * exilp(labs)   ) * bl
-     
-     
-     
-            dkwzxl = -zieps0 * omgp2 * rhol * 
-     .                l * (exilp(labs) - exil(labs)) * bl
-            
-            dkwzyl = - eps0 * omgp2 * rhol * (
-     .        ( -l**2 / gamma - 2. * gamma) * exil(labs)
-     .        + 2. * gamma * exilp(labs)   ) * bl
-     
-            dkwzzl = -zieps0 * omgp2 * xkperp * rhol**2
-     .                  * (exilp(labs) - exil(labs)) * cl
-
-            dkwxx = dkwxx + dkwxxl * dkperp_dkalp
-            dkwxy = dkwxy + dkwxyl * dkperp_dkalp
-            dkwxz = dkwxz + dkwxzl * dkperp_dkalp
-            dkwyx = dkwyx + dkwyxl * dkperp_dkalp
-            dkwyy = dkwyy + dkwyyl * dkperp_dkalp
-            dkwyz = dkwyz + dkwyzl * dkperp_dkalp
-            dkwzx = dkwzx + dkwzxl * dkperp_dkalp
-            dkwzy = dkwzy + dkwzyl * dkperp_dkalp
-            dkwzz = dkwzz + dkwzzl * dkperp_dkalp           
-
-         end do
-         
-         
-
-         
-
-c      end if
-      
-      go to 5600      
-
-*     -----------------------------------
-*     Funky METS calls for non Maxwellian:
-*     -----------------------------------
-      if (ndist .eq. 1) then
-      
-         if (upshift .ne. 0) xkprl = xkprl_eff
-         
-      
-         Emax = 0.5 * xm * vc_mks**2
-         Enorm = Emax / 1.6e-19
-
-         W = omgrf
-         K1(1) = xkperp
-         K1(2) = 0.0
-         K1(3) = xkprl
-         K2(1) = K1(1)
-         K2(2) = K1(2)
-         K2(3) = K1(3)
-         KPER1 = xkperp
-         KPER2 = xkperp
-
-
-         ZSPEC = q / 1.6e-19
-         ASPEC = xm / 1.67e-27
-         BMAG = omgc * (xm / q)
-         NSBESSJ = 2 * NBESSJ + 8
-         DensSPEC = xn
-         bratio = bmod0 / bmod
-         if(bratio .gt. 1.0) bratio = 1.0
-
-         duperp = uperp(nuper) / (nuper - 1)
-         dupara = 2.0 * upara(nupar) / (nupar - 1)
-
-         if(i .ne. i_sav .or. j .ne. j_sav)then
-         
-            dfduper0 = 0.0
-            dfdupar0 = 0.0
-
-!           ------------------------------------------------
-!           get CQL3D distribution function on the midplane
-!           ------------------------------------------------
-            call cql3d_dist(nupar, nuper, n_psi,
-     .                 n_psi_dim, rho_a, rho,
-     .                 UminPara,UmaxPara,
-     .                 df_cql_uprp, df_cql_uprl,
-     .                 UPERP, UPARA, DFDUPER0, DFDUPAR0)
-     
-
-!           ------------------------------------------------
-!           map CQL3D distribution function off the midplane
-!           ------------------------------------------------
-
-            if(bratio .ge. 0.0)then
-            
-               dfduper = 0.0
-               dfdupar = 0.0
-            
-               do ni = 1, nuper
-                  do mi = 1, nupar
-
-                     argd = uperp(ni)**2 * (1. - bratio) 
-     .                                               + upara(mi)**2
-                     if (argd .le. 0.0) argd = 1.0e-06
-                     
-                     uperp0 = uperp(ni) * sqrt(bratio)
-                     upara0 = sign(1.0, upara(mi)) * sqrt(argd)
-                     
-                     dfduper(ni, mi) = 0.0
-                     dfdupar(ni, mi) = 0.0
-                     
-                     if(upara0 .ge. upara(1) .and. 
-     .                                   upara0 .le. upara(nupar)) then
-     
-                        ni0 = int((uperp0 - uperp(1)) / duperp) + 1
-                        mi0 = int((upara0 - upara(1)) / dupara) + 1
-                        
-                        dfduper0_intplt = dfduper0(ni0, mi0)
-                        dfdupar0_intplt = dfdupar0(ni0, mi0)
-                        
-                        if (ni0 .lt. nuper .and. mi0 .lt. nupar) then
-                        
-                        uperp0_grid = uperp(1) + (ni0 - 1) * duperp
-                        upara0_grid = upara(1) + (mi0 - 1) * dupara
-                                                
-                        zeta = (uperp0 - uperp0_grid) / duperp
-                        eta  = (upara0 - upara0_grid) / dupara
-                        
-                        ai = dfduper0(ni0, mi0)
-                        bi = dfduper0(ni0+1 ,mi0) - dfduper0(ni0, mi0)
-                        ci = dfduper0(ni0, mi0+1) - dfduper0(ni0, mi0)
-                        di = dfduper0(ni0+1, mi0+1)+ dfduper0(ni0, mi0) 
-     .                     - dfduper0(ni0+1, mi0) - dfduper0(ni0, mi0+1) 
-                           
-                        dfduper0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta                         
-
-                        ai = dfdupar0(ni0, mi0)
-                        bi = dfdupar0(ni0+1 ,mi0) - dfdupar0(ni0, mi0)
-                        ci = dfdupar0(ni0, mi0+1) - dfdupar0(ni0, mi0)
-                        di = dfdupar0(ni0+1, mi0+1)+ dfdupar0(ni0, mi0) 
-     .                     - dfdupar0(ni0+1, mi0) - dfdupar0(ni0, mi0+1) 
-                           
-                        dfdupar0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta
-     
-                        end if                  
-
-                        
-                        if (upara0 .ne. 0.0)then
-                                             
-                           dfdupar(ni, mi) = dfdupar0_intplt * 
-     .                        upara(mi) / upara0
-     
-                           dfduper(ni, mi) = dfduper0_intplt * 
-     .                        sqrt(bratio) + dfdupar0_intplt * 
-     .                        uperp(ni) / upara0 * (1.0 - bratio)
-     
-c                          dfdth = upara(mi) * dfduper(ni, mi)
-c     .                           - uperp(ni) * dfdupar(ni, mi)
-
-
-                        end if
-                        
-                     end if
-                     
-                     
-                     go to 5000
-!                    ----------------------------
-!                    optional analytic Maxwellian
-!                    ----------------------------
-                     pi = 3.141592654
-                     
-                     alpha = sqrt(2.0 * xkt / xm)
-!                     vc_mks = 3.5 * alpha
-                     u0 = vc_mks / alpha
-                     
-                     fnorm = u0**3 / pi**1.5 
-                           
-                     u2 = uperp(ni)**2 + upara(mi)**2
-                     
-                     f_cql = exp(-u2 * u0**2) * fnorm
-                     dfduper(ni, mi) = -f_cql * 2. * uperp(ni) * u0**2
-                     dfdupar(ni, mi) = -f_cql * 2. * upara(mi) * u0**2
- 5000                continue                
-
-
-                  end do
-               end do
-               
-            end if
-            
-
-!           --------------------------------------
-!           Initialize the interpolation in k_perp:
-!           --------------------------------------
-            if (nkperp .ne. 0) then
-               l_first  = .true.
-               l_interp = .true.
-        
-               call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                          ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                          K1,XI1,JNXI1,
-     .                          K1,XI1,JNXI1,NBESSJ,
-     .                          Enorm,UminPara,UmaxPara,
-     .                          NUPAR,NUPER,UPERP,UPARA,
-     .                          DFDUPER,DFDUPAR,
-     .                          WSPEC,IFAIL,
-     .                          l_first, l_interp, kperp_max, nkperp,
-     .                          xkphi)
-            end if
-
-
-
-            i_sav = i
-            j_sav = j
-
          end if
 
-
-
-
-
-
-!        ------------------------------------
-!        Complete integrals; no interpolation
-!        ------------------------------------
-         if (nkperp .eq. 0)then
-
-            call WMATPRECALC_AORSA(ZSPEC,ASPEC,ENORM,BMAG,KPER1,UPERP,
-     &                   NUPER,NBESSJ,NSBESSJ,XI1,JNXI1,IFAIL)
-
-            call GETNONMAX_SIGMA_AORSA_NEW(W,
-     .                          ZSPEC, ASPEC, DensSPEC, BMAG,
-     .                          K1, XI1, JNXI1,
-     .                          K1, XI1, JNXI1, NBESSJ,
-     .                          Enorm, UminPara, UmaxPara,
-     .                          NUPAR, NUPER, UPERP, UPARA,
-     .                          DFDUPER, DFDUPAR,
-     .                          WSPEC, IFAIL)
-
-         else
-!        -----------------
-!        Use interpolation
-!        -----------------
-
-            l_first = .false.
-
-              call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                       ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                       K1, XI1, JNXI1,
-     .                       K1, XI1, JNXI1, NBESSJ,
-     .                       Enorm, UminPara, UmaxPara,
-     .                       NUPAR, NUPER, UPERP, UPARA,
-     .                       DFDUPER, DFDUPAR,
-     .                       WSPEC, IFAIL,
-     .                       l_first, l_interp, kperp_max, nkperp,
-     .                       xkphi)
-         end if
-
-
-
-         factor = cmplx(0.,-omgrf * eps0)
-
-         sig1 = WSPEC(1,1) * factor
-         sig2 = WSPEC(1,2) * factor
-         sig3 = WSPEC(3,3) * factor
-         sig4 = 0.0
-         sig5 = 0.0
-         sig0 = 0.0
-         if (xkperp .gt. 0.01) then
-            sig4 = WSPEC(3,1) / xkperp * factor
-            sig5 = WSPEC(3,2) / xkperp * factor
-            sig0 = (WSPEC(2,2) * factor - sig1) / xkperp**2
-         endif
-
-      end if
-
-      sig1 = sig1 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-      sig3 = sig3 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-            
-      
-      kr = xkperp / xk_cutoff
-      step = damping * kr**16 / (1. + kr**16)       
-      if (xm .eq. xme) sig3 = sig3 * (1.0 + step)            
-                                      
-      
-
-*     -----------------------------
-*     Swanson's rotation (original):
-*     -----------------------------
-      sigxx = sig1 + sig0 * xkbet**2
-      sigxy = sig2 - sig0 * xkbet * xkalp
-      sigxz = sig4 * xkalp + sig5 * xkbet
-
-      sigyx = - sig2 - sig0 * xkbet * xkalp
-      sigyy =   sig1 + sig0 * xkalp**2
-      sigyz =   sig4 * xkbet - sig5 * xkalp
-
-      sigzx = sig4 * xkalp - sig5 * xkbet
-      sigzy = sig4 * xkbet + sig5 * xkalp
-      sigzz = sig3
-      
- 5600 continue      
-      
-
-      deallocate( dfduper0 )
-      deallocate( dfdupar0 )
-      
-
-
-
-      return
-
-  101 format(i10, 1p8e12.4)
- 1314 format(4i10, 1p9e12.4)
- 1312 format(1p9e12.4)
-  102 format(2i10, 1p8e12.4)
-  103 format(4i10, 1p8e12.4)
-      end
-
-
-c
-c***************************************************************************
-c
-
-      subroutine delta_(i, j, n, m, rho, rho_a,
-     .   delta_x, delta_y, delta_z,
-     .   gradprlb, bmod, bmod0,
-     .   xm, q, xn, xnuomg,
-     .   xkt, omgc, omgp2,
-     .   lmin, lmax, nzfun, ibessel,
-     .   xkxsav, xkysav, nphi, capr,
-     .   bx,    by,    bz,
-     .   uxx, uxy, uxz,
-     .   uyx, uyy, uyz,
-     .   uzx, uzy, uzz,
-     .   delta0, ndist, nupar, nuper, n_psi,
-     .   n_psi_dim, dfduper, dfdupar,
-     .   UminPara, UmaxPara, UPERP, UPARA,
-     .   vc_mks, df_cql_uprp, df_cql_uprl, nbessj,
-     .   nkperp, zi, eps0, v0i, omgrf, xk0, 
-     .   kperp_max, i_sav, j_sav, upshift, 
-     .   damping, xk_cutoff, rt, nkx2, nky2, xkprl, xkperp, 
-     .   xkalp, xkbet, 
-     .   z0_table, z1_table, z2_table, zetai_table, dKdL_table, 
-     .   dKdL_giv, nmax, mmax,  use_new_z2, ntable, mtable)
-      use zfun_mod
-
-
-*     ---------------------------------------------------------
-*     This routine uses the modified Z functions Z0, Z1, Z2
-*     with the appropriate sign changes for k_parallel < 0.0
-*     No rotation is made.  Result is in the Stix frame.
-*     ---------------------------------------------------------
-c      use zfun_hilbert  
-      
-      implicit none
-      
-      integer :: ieer ! fft error flag
-      
-      integer lmin, lmax, nzfun, lmaxdim, l, labs, ibessel,
-     .    i, j, n, m, nphi, ndist, myid, iflag, nproc, ni, mi,
-     .    i_sav, j_sav, ni0, mi0, upshift, nkx2, nky2
-     
-      integer ntable, mtable, nmax, mmax     
-      
-      complex z0_table(ntable, mtable)
-      complex z1_table(ntable, mtable)
-      complex z2_table(ntable, mtable)            
-      real zetai_table(ntable), dKdL_table(mtable), dKdL_giv     
-     
-      real u0, u2, fnorm, f_cql, rt
-
-      real xkperp, xkprl, xm, q, xn, xkt, omgc, omgp2, xme
-      real xkprl_eff, fgam, y0, y, sgn_kprl, reson, duperp, dupara
-      real xkprl_eff0
-      real dzetal(lmin:lmax), descrim
-      real dakbdkb, xnuomg, gradprlb, bmod, bmod0, nu_coll
-      real akprl,  rho, alpha, eps0, omgrf, v0i, emax, akprl_min
-      real gammab(lmin:lmax), gamma_coll(lmin:lmax)
-      real a, b, xnurf, pi, delta0, rhol
-      real bx, by, bz, bratio, denom
-      real dfdth, dfdupar_check, dfduper_check, dfdth_check
-      real uperp0_grid, upara0_grid, zeta, eta, ai, bi, ci, di
-      real dfduper0_intplt, dfdupar0_intplt
-
-      real xkxsav, xkysav, capr, argd
-      real xkphi
-      real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
-
-      complex zi, zfunct, omgrfc
-
-      complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
-      complex z0_new, z1_new, z2_new
-
-      complex sig0, sig1, sig2, sig3, sig4, sig5
-      complex sig0_a, sig1_a, sig2_a, sig3_a, sig4_a, sig5_a
-      complex sig0_h, sig1_h, sig2_h, sig3_h, sig4_h, sig5_h
-
-      complex sig0l, sig1l, sig2l, sig3l, sig4l, sig5l
-      logical :: l_interp   !new
-      logical :: l_first  !new
-      logical :: use_new_z2
-      integer :: nkperp
-      real :: kperp_max !new
-      
-      complex delta_x,  delta_y,  delta_z
-      complex delta_xl, delta_yl, delta_zl
-
-      complex sigxx, sigxy, sigxz,
-     .        sigyx, sigyy, sigyz,
-     .        sigzx, sigzy, sigzz
-
-      real uxx, uxy, uxz,
-     .     uyx, uyy, uyz,
-     .     uzx, uzy, uzz
-
-      parameter (lmaxdim = 99)
-
-      complex xil(0: lmaxdim), xilp(0: lmaxdim)
-      complex exil(0: lmaxdim), exilp(0: lmaxdim),
-     .                    exilovergam(0: lmaxdim)
-
-      complex zetal(lmin:lmax)
-      complex  zieps0, arg,
-     .   al, bl, cl,
-     .   gamma, zeta_eff
-
-      integer  :: n_psi_dim
-      integer :: nuper, nupar, n_psi
-
-      integer NBESSJ
-
-      real :: UPERP(NUPER),UPARA(NUPAR)
-      real :: UPERP0, UPARA0
-
-      real :: DFDUPER(NUPER,NUPAR),DFDUPAR(NUPER,NUPAR)
-      real :: W,K1(3),K2(3),KPER1,KPER2,ENORM,ZSPEC,ASPEC,BMAG,DensSPEC
-      integer :: NSBESSJ,IFAIL
-      COMPLEX WSPEC(3,3)
-      complex :: factor
-        real :: UminPara,UmaxPara
-      real :: XI1(NUPER),JNXI1(NUPER, NBESSJ)
-      real :: XI2(NUPER),JNXI2(NUPER, NBESSJ)
-
-
-      real :: df_cql_uprp(NUPER, NUPAR, n_psi_dim)
-      real :: df_cql_uprl(NUPER, NUPAR, n_psi_dim)
-      real :: rho_a(n_psi_dim), vc_mks
-
-
-      integer :: i_uperp, i_upara, i_psi
-      
-      common/upcom/akprl_min
-      nu_coll =  .01 * omgrf
-      xme = 9.11e-31
-      zieps0 = zi * eps0
-      alpha = sqrt(2. * xkt / xm)
-      rhol = alpha / omgc
-      xkphi = nphi / capr
-      omgrfc = omgrf * (1. + zi * xnuomg)
-      
-      sgn_kprl = sign(1.0, xkprl)
-      akprl = abs(xkprl)       
-
-      
-*     ---------------------------------
-*     Calculate zetal(l) and gammab(l)
-*     ---------------------------------      
-      
-      do l = lmin, lmax
-         labs = abs(l)
-
-         reson = (omgrf - l * real(omgc)) / omgrf
-c         if (abs(reson) .lt. 0.02)then
-         if (rho .gt. 1.0) then
-            zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-            dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-         else
-            zetal(l) = (omgrf  - l * omgc) / (xkprl * alpha)
-            dzetal(l) = 0.0
-         end if
-         
-c        zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-c         dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-
-
-         gammab(l) = abs(l * omgc / (2.0 * alpha * xkprl**2)
-     .                                           * gradprlb / bmod)
-         gamma_coll(l) = nu_coll / (akprl * alpha)
-
-
-         if(xm .eq. xme)gammab(l) = 0.0
-c         if(abs(gammab(l)) .gt. 1000.0) gammab(l) = 1000.0
-         if(abs(gammab(l)) .lt. .01)gammab(l) = .01
-
-
-      enddo
-
-      
-      
-*     ------------------------------------------------
-*     Calculate Brambilla's xkrpl_eff using l = 1 only
-*     ------------------------------------------------
-      y0 = 1.5
-      y = y0
-      
-
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            y = y0
-            fgam = (sqrt(1. +  4. * gammab(1) * y) - 1.)
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            descrim = 1. - 4. * gammab(1) * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gammab(1) * y) )
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-                    
-
-*     -----------------------
-*     Maxwellian electrons
-*     -----------------------
-
-         gamma = 0.5 * xkperp**2 * rhol**2
-         rgamma = real(gamma)
-
-         call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
-
-         delta_x = 0.0 
-         delta_y = 0.0 
-         delta_z = 0.0
-
-         do l = lmin, lmax
-            labs = abs(l)
-
-            if(nzfun .eq. 0) call z_approx(sgn_kprl, zetal(l), 0.0,
-     .                                                     z0, z1, z2)
-            if(nzfun .eq. 1) then
-               call z_approx(sgn_kprl, zetal(l), gammab(l), z0, z1, z2)
-               
-               if(use_new_z2 .and. l .eq. 0) then
-                  call z_approx_e(sgn_kprl, zetal(l), gammab(l),
-     .               z0_new, z1_new, z2_new, zetai_table, 
-     .               dKdL_table, z0_table, z1_table, z2_table, 
-     .               dKdL_giv, nmax, mmax, ntable, mtable)
-                  z0 = z0_new
-                  z1 = z1_new
-                  z2 = z2_new
-               end if
-     
-            end if
-            
-            if(nzfun .eq. 2) call z_smithe(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-            if(nzfun .eq. 3) call z_table(sgn_kprl,zetal(l),gammab(l),
-     .                                      gamma_coll(l), z0, z1, z2)
-                    
-            delta_xl = - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
-     .         * xkperp * l * exilovergam(labs)  * omgrf / omgc * z0
-            
-            delta_yl = - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
-     .         * zi * xkperp * omgrf /omgc * (exilp(labs) - exil(labs))
-     .         * z0     
-         
-            delta_zl = - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
-     .         * xkprl * 2.0 * zetal(0) * exil(labs) * z1       
-                            
-            delta_x = delta_x + delta_xl 
-            delta_y = delta_y + delta_yl 
-            delta_z = delta_z + delta_zl            
-
-         end do
-
-
-      return
-
-  101 format(i10, 1p8e12.4)
- 1314 format(4i10, 1p9e12.4)
- 1312 format(1p9e12.4)
-  102 format(2i10, 1p8e12.4)
-  103 format(4i10, 1p8e12.4)
-      end
-c
-c***************************************************************************
-c
-
-      subroutine sigmad_cql3d(i, j, n, m, rho, rho_a,
-     .   gradprlb, bmod, bmod0,
-     .   xm, q, xn, xnuomg,
-     .   xkt, omgc, omgp2,
-     .   lmin, lmax, nzfun, ibessel,
-     .   xkxsav, xkysav, nphi, capr,
-     .   bx,    by,    bz,
-     .   uxx, uxy, uxz,
-     .   uyx, uyy, uyz,
-     .   uzx, uzy, uzz,
-     .   sigxx, sigxy, sigxz,
-     .   sigyx, sigyy, sigyz,
-     .   sigzx, sigzy, sigzz,
-     .   delta0, ndist, nupar, nuper, n_psi,
-     .   n_psi_dim, dfduper, dfdupar,
-     .   UminPara, UmaxPara, UPERP, UPARA,
-     .   vc_mks, df_cql_uprp, df_cql_uprl, nbessj,
-     .   nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     .   i_sav, j_sav, upshift, damping, xk_cutoff, 
-     .   rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-      use zfun_mod
-
-
-*     ---------------------------------------------------------
-*     This routine uses the modified Z functions Z0, Z1, Z2
-*     with the appropriate sign changes for k_parallel < 0.0
-*     No rotation is made.  Result is in the Stix frame.
-*     ---------------------------------------------------------
-c      use zfun_hilbert  
-      
-      implicit none
-      
-      real, dimension(:,:), allocatable :: DFDUPER0, DFDUPAR0
-
-      integer :: ieer ! fft error flag 
-
-      integer lmin, lmax, nzfun, lmaxdim, l, labs, ibessel,
-     .    i, j, n, m, nphi, ndist, myid, iflag, nproc, ni, mi,
-     .    i_sav, j_sav, ni0, mi0, upshift, nkx2, nky2
-      integer n_upper, n_lower, m_upper, m_lower     
-      
-     
-      real u0, u2, fnorm, f_cql, rt
-      real fnmax, fmmax, nperp
-      real fna, fma, fstepn, fstepm, fstep
-
-      real xkperp, xkprl, xm, q, xn, xkt, omgc, omgp2, xme
-      real xkprl_eff, fgam, y0, y, sgn_kprl, reson, duperp, dupara
-      real xkprl_eff0
-      real dzetal(lmin:lmax), descrim
-      real dakbdkb, xnuomg, gradprlb, bmod, bmod0, nu_coll
-      real akprl,  rho, alpha, eps0, omgrf, v0i, emax, akprl_min
-      real gammab(lmin:lmax), gamma_coll(lmin:lmax)
-      real a, b, xnurf, pi, delta0, rhol
-      real bx, by, bz, bratio, denom
-      real dfdth, dfdupar_check, dfduper_check, dfdth_check
-      real uperp0_grid, upara0_grid, zeta, eta, ai, bi, ci, di
-      real dfduper0_intplt, dfdupar0_intplt
-
-      real xkxsav, xkysav, capr, argd
-      real xkphi
-      real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
-
-      complex zi, zfunct, omgrfc
-
-      complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
-
-      complex sig0, sig1, sig2, sig3, sig4, sig5
-      complex sig0_a, sig1_a, sig2_a, sig3_a, sig4_a, sig5_a
-      complex sig0_h, sig1_h, sig2_h, sig3_h, sig4_h, sig5_h
-
-      complex sig0l, sig1l, sig2l, sig3l, sig4l, sig5l
-      logical :: l_interp   !new
-      logical :: l_first  !new
-      integer :: nkperp
-      real :: kperp_max !new
-
-
-      complex sigxx, sigxy, sigxz,
-     1        sigyx, sigyy, sigyz,
-     1        sigzx, sigzy, sigzz
-
-      real uxx, uxy, uxz,
-     1     uyx, uyy, uyz,
-     2     uzx, uzy, uzz
-
-      parameter (lmaxdim = 99)
-
-      complex xil(0: lmaxdim), xilp(0: lmaxdim)
-      complex exil(0: lmaxdim), exilp(0: lmaxdim),
-     .                    exilovergam(0: lmaxdim)
-
-      complex zetal(lmin:lmax)
-      complex  zieps0, arg,
-     .   al, bl, cl,
-     .   gamma, zeta_eff
-
-      integer  :: n_psi_dim
-      integer :: nuper, nupar, n_psi
-
-      integer NBESSJ
-
-      real :: UPERP(NUPER),UPARA(NUPAR)
-      real :: UPERP0, UPARA0
-
-      real :: DFDUPER(NUPER,NUPAR),DFDUPAR(NUPER,NUPAR)
-      real :: W,K1(3),K2(3),KPER1,KPER2,ENORM,ZSPEC,ASPEC,BMAG,DensSPEC
-      integer :: NSBESSJ,IFAIL
-      COMPLEX WSPEC(3,3)
-      complex :: factor
-        real :: UminPara,UmaxPara
-      real :: XI1(NUPER),JNXI1(NUPER, NBESSJ)
-      real :: XI2(NUPER),JNXI2(NUPER, NBESSJ)
-
-
-      real :: df_cql_uprp(NUPER, NUPAR, n_psi_dim)
-      real :: df_cql_uprl(NUPER, NUPAR, n_psi_dim)
-      real :: rho_a(n_psi_dim), vc_mks
-
-
-      integer :: i_uperp, i_upara, i_psi
-
-      common/upcom/akprl_min
-            
-      allocate( dfduper0(nuper, nupar) )
-      allocate( dfdupar0(nuper, nupar) )
-
-      nu_coll =  .01 * omgrf
-      xme = 9.11e-31
-      zieps0 = zi * eps0
-      alpha = sqrt(2. * xkt / xm)
-      rhol = alpha / omgc
-      xkphi = nphi / capr
-      omgrfc = omgrf * (1. + zi * xnuomg)
-      
-      
-      sgn_kprl = sign(1.0, xkprl)
-      akprl = abs(xkprl)              
-
-
-c      xkalp = uxx * xkxsav + uxy * xkysav + uxz * xkphi
-c      xkbet = uyx * xkxsav + uyy * xkysav + uyz * xkphi
-c      xkprl = uzx * xkxsav + uzy * xkysav + uzz * xkphi
-c      xkperp = sqrt(xkalp**2 + xkbet**2)
-      
-
-      
-*     ---------------------------------
-*     Calculate zetal(l) and gammab(l)
-*     ---------------------------------      
-      
-      do l = lmin, lmax
-         labs = abs(l)
-
-         reson = (omgrf - l * real(omgc)) / omgrf
-c         if (abs(reson) .lt. 0.02)then
-      !   if (rho .gt. 1.0) then
-            zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-            dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-      !   else
-      !      zetal(l) = (omgrf  - l * omgc) / (xkprl * alpha)
-      !      dzetal(l) = 0.0
-      !   end if
-         
-c        zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-c         dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-
-
-         gammab(l) = abs(l * omgc / (2.0 * alpha * xkprl**2)
-     .                                           * gradprlb / bmod)
-         gamma_coll(l) = nu_coll / (akprl * alpha)
-
-
-         if(xm .eq. xme)gammab(l) = 0.0
-c         if(abs(gammab(l)) .gt. 1000.0) gammab(l) = 1000.0
-         if(abs(gammab(l)) .lt. .01)gammab(l) = .01
-
-
-      enddo
-
-      
-      
-*     ------------------------------------------------
-*     Calculate Brambilla's xkrpl_eff using l = 1 only
-*     ------------------------------------------------
-      y0 = 1.5
-      y = y0
-      
-
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            y = y0
-            fgam = (sqrt(1. +  4. * gammab(1) * y) - 1.)
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-
-         if(gammab(1) .gt. 1.0e-05)then
-            descrim = 1. - 4. * gammab(1) * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gammab(1) * y) )
-     .         / (2. * gammab(1) * y)
-         endif
-
-         xkprl_eff = xkprl / fgam 
-
-      end if
-                    
-
-*     -----------------------
-*     Maxwellian distribution
-*     -----------------------
-
-      if(ndist .eq. 0)then
-
-         gamma = 0.5 * xkperp**2 * rhol**2
-         rgamma = real(gamma)
-
-         call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
-
-         sig0 = 0.0
-         sig1 = 0.0
-         sig2 = 0.0
-         sig3 = 0.0
-         sig4 = 0.0
-         sig5 = 0.0
-
-
-
-         do l = lmin, lmax
-c         do l = 0, 0
-            labs = abs(l)
-
-           if(nzfun .eq. 0) call z_approx(sgn_kprl, zetal(l), 0.0,
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 1) call z_approx(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 2) call z_smithe(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-           if(nzfun .eq. 3) call z_table(sgn_kprl,zetal(l),gammab(l),
-     .                                      gamma_coll(l), z0, z1, z2)
-
-
-            al = 1.0 / (xkprl * alpha) * z0
-            bl = 1.0 / (xkprl * alpha) * z1
-            cl = 1.0 / (xkprl * alpha) * z2
-
-
-            sig0l = - zieps0 * omgp2 * rhol**2
-     .                                 * (exil(labs) - exilp(labs)) * al
-            sig1l = - zieps0 * omgp2 * l**2 * exilovergam(labs) * al
-            sig2l = - eps0 * omgp2 * l * (exil(labs) - exilp(labs)) * al
-            sig3l = - zieps0 * omgp2 * 2.0 * exil(labs) * cl
-            sig4l = - zieps0 * omgp2 * rhol * l * exilovergam(labs) * bl
-            sig5l = - eps0 * omgp2 * rhol
-     .                                 * (exil(labs) - exilp(labs)) * bl
-
-
-            sig0 = sig0 + sig0l
-            sig1 = sig1 + sig1l
-            sig2 = sig2 + sig2l
-            sig3 = sig3 + sig3l
-            sig4 = sig4 + sig4l
-            sig5 = sig5 + sig5l
-
-         end do
-
-      end if
-
-*     -----------------------------------
-*     Funky METS calls for non Maxwellian:
-*     -----------------------------------
-      if (ndist .eq. 1) then
-      
-         if (upshift .ne. 0) xkprl = xkprl_eff
-         
-      
-         Emax = 0.5 * xm * vc_mks**2
-         Enorm = Emax / 1.6e-19
-
-         W = omgrf
-         K1(1) = xkperp
-         K1(2) = 0.0
-         K1(3) = xkprl
-         K2(1) = K1(1)
-         K2(2) = K1(2)
-         K2(3) = K1(3)
-         KPER1 = xkperp
-         KPER2 = xkperp
-
-
-         ZSPEC = q / 1.6e-19
-         ASPEC = xm / 1.67e-27
-         BMAG = omgc * (xm / q)
-         NSBESSJ = 2 * NBESSJ + 8
-         DensSPEC = xn
-         bratio = bmod0 / bmod
-         if(bratio .gt. 1.0) bratio = 1.0
-
-         duperp = uperp(nuper) / (nuper - 1)
-         dupara = 2.0 * upara(nupar) / (nupar - 1)
-
-         if(i .ne. i_sav .or. j .ne. j_sav)then
-         
-            dfduper0 = 0.0
-            dfdupar0 = 0.0
-
-!           ------------------------------------------------
-!           get CQL3D distribution function on the midplane
-!           ------------------------------------------------
-            call cql3d_dist(nupar, nuper, n_psi,
-     .                 n_psi_dim, rho_a, rho,
-     .                 UminPara,UmaxPara,
-     .                 df_cql_uprp, df_cql_uprl,
-     .                 UPERP, UPARA, DFDUPER0, DFDUPAR0)
-     
-
-!           ------------------------------------------------
-!           map CQL3D distribution function off the midplane
-!           ------------------------------------------------
-
-            if(bratio .ge. 0.0)then
-            
-               dfduper = 0.0
-               dfdupar = 0.0
-            
-               do ni = 1, nuper
-                  do mi = 1, nupar
-
-                     argd = uperp(ni)**2 * (1. - bratio) 
-     .                                               + upara(mi)**2
-                     if (argd .le. 0.0) argd = 1.0e-06
-                     
-                     uperp0 = uperp(ni) * sqrt(bratio)
-                     upara0 = sign(1.0, upara(mi)) * sqrt(argd)
-                     
-                     dfduper(ni, mi) = 0.0
-                     dfdupar(ni, mi) = 0.0
-                     
-                     if(upara0 .ge. upara(1) .and. 
-     .                                   upara0 .le. upara(nupar)) then
-     
-                        ni0 = int((uperp0 - uperp(1)) / duperp) + 1
-                        mi0 = int((upara0 - upara(1)) / dupara) + 1
-                        
-                        dfduper0_intplt = dfduper0(ni0, mi0)
-                        dfdupar0_intplt = dfdupar0(ni0, mi0)
-                        
-                        if (ni0 .lt. nuper .and. mi0 .lt. nupar) then
-                        
-                        uperp0_grid = uperp(1) + (ni0 - 1) * duperp
-                        upara0_grid = upara(1) + (mi0 - 1) * dupara
-                                                
-                        zeta = (uperp0 - uperp0_grid) / duperp
-                        eta  = (upara0 - upara0_grid) / dupara
-                        
-                        ai = dfduper0(ni0, mi0)
-                        bi = dfduper0(ni0+1 ,mi0) - dfduper0(ni0, mi0)
-                        ci = dfduper0(ni0, mi0+1) - dfduper0(ni0, mi0)
-                        di = dfduper0(ni0+1, mi0+1)+ dfduper0(ni0, mi0) 
-     .                     - dfduper0(ni0+1, mi0) - dfduper0(ni0, mi0+1) 
-                           
-                        dfduper0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta                         
-
-                        ai = dfdupar0(ni0, mi0)
-                        bi = dfdupar0(ni0+1 ,mi0) - dfdupar0(ni0, mi0)
-                        ci = dfdupar0(ni0, mi0+1) - dfdupar0(ni0, mi0)
-                        di = dfdupar0(ni0+1, mi0+1)+ dfdupar0(ni0, mi0) 
-     .                     - dfdupar0(ni0+1, mi0) - dfdupar0(ni0, mi0+1) 
-                           
-                        dfdupar0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta
-     
-                        end if                  
-
-                        
-                        if (upara0 .ne. 0.0)then
-                                             
-                           dfdupar(ni, mi) = dfdupar0_intplt * 
-     .                        upara(mi) / upara0
-     
-                           dfduper(ni, mi) = dfduper0_intplt * 
-     .                        sqrt(bratio) + dfdupar0_intplt * 
-     .                        uperp(ni) / upara0 * (1.0 - bratio)
-     
-c                          dfdth = upara(mi) * dfduper(ni, mi)
-c     .                           - uperp(ni) * dfdupar(ni, mi)
-
-
-                        end if
-                        
-                     end if
-                     
-                     
-                     go to 5000
-!                    ----------------------------
-!                    optional analytic Maxwellian
-!                    ----------------------------
-                     pi = 3.141592654
-                     
-                     alpha = sqrt(2.0 * xkt / xm)
-!                     vc_mks = 3.5 * alpha
-                     u0 = vc_mks / alpha
-                     
-                     fnorm = u0**3 / pi**1.5 
-                           
-                     u2 = uperp(ni)**2 + upara(mi)**2
-                     
-                     f_cql = exp(-u2 * u0**2) * fnorm
-                     dfduper(ni, mi) = -f_cql * 2. * uperp(ni) * u0**2
-                     dfdupar(ni, mi) = -f_cql * 2. * upara(mi) * u0**2
- 5000                continue                
-
-
-                  end do
-               end do
-               
-            end if
-            
-
-!           --------------------------------------
-!           Initialize the interpolation in k_perp:
-!           --------------------------------------
-            if (nkperp .ne. 0) then
-               l_first  = .true.
-               l_interp = .true.
-        
-               call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                          ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                          K1,XI1,JNXI1,
-     .                          K1,XI1,JNXI1,NBESSJ,
-     .                          Enorm,UminPara,UmaxPara,
-     .                          NUPAR,NUPER,UPERP,UPARA,
-     .                          DFDUPER,DFDUPAR,
-     .                          WSPEC,IFAIL,
-     .                          l_first, l_interp, kperp_max, nkperp,
-     .                          xkphi)
-            end if
-
-
-
-            i_sav = i
-            j_sav = j
-
-         end if
-
-
-
-
-
-
-!        ------------------------------------
-!        Complete integrals; no interpolation
-!        ------------------------------------
-         if (nkperp .eq. 0)then
-
-            call WMATPRECALC_AORSA(ZSPEC,ASPEC,ENORM,BMAG,KPER1,UPERP,
-     &                   NUPER,NBESSJ,NSBESSJ,XI1,JNXI1,IFAIL)
-
-            call GETNONMAX_SIGMA_AORSA_NEW(W,
-     .                          ZSPEC, ASPEC, DensSPEC, BMAG,
-     .                          K1, XI1, JNXI1,
-     .                          K1, XI1, JNXI1, NBESSJ,
-     .                          Enorm, UminPara, UmaxPara,
-     .                          NUPAR, NUPER, UPERP, UPARA,
-     .                          DFDUPER, DFDUPAR,
-     .                          WSPEC, IFAIL)
-
-         else
-!        -----------------
-!        Use interpolation
-!        -----------------
-
-            l_first = .false.
-
-              call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                       ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                       K1, XI1, JNXI1,
-     .                       K1, XI1, JNXI1, NBESSJ,
-     .                       Enorm, UminPara, UmaxPara,
-     .                       NUPAR, NUPER, UPERP, UPARA,
-     .                       DFDUPER, DFDUPAR,
-     .                       WSPEC, IFAIL,
-     .                       l_first, l_interp, kperp_max, nkperp,
-     .                       xkphi)
-         end if
-
-
-
-         factor = cmplx(0.,-omgrf * eps0)
-
-         sig1 = WSPEC(1,1) * factor
-         sig2 = WSPEC(1,2) * factor
-         sig3 = WSPEC(3,3) * factor
-         sig4 = 0.0
-         sig5 = 0.0
-         sig0 = 0.0
-         if (xkperp .gt. 0.01) then
-            sig4 = WSPEC(3,1) / xkperp * factor
-            sig5 = WSPEC(3,2) / xkperp * factor
-            sig0 = (WSPEC(2,2) * factor - sig1) / xkperp**2
-         endif
-
-      end if
-
-      sig1 = sig1 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-      sig3 = sig3 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-            
-      
-      kr = xkperp / xk_cutoff
-      step = damping * kr**16 / (1. + kr**16)       
-      if (xm .eq. xme) sig3 = sig3 * (1.0 + step)
-                      
-      
-
-*     -----------------------------
-*     Swanson's rotation (original):
-*     -----------------------------
-      sigxx = sig1 + sig0 * xkbet**2
-      sigxy = sig2 - sig0 * xkbet * xkalp
-      sigxz = sig4 * xkalp + sig5 * xkbet
-
-      sigyx = - sig2 - sig0 * xkbet * xkalp
-      sigyy =   sig1 + sig0 * xkalp**2
-      sigyz =   sig4 * xkbet - sig5 * xkalp
-
-      sigzx = sig4 * xkalp - sig5 * xkbet
-      sigzy = sig4 * xkbet + sig5 * xkalp
-      sigzz = sig3
-      
-
-      deallocate( dfduper0 )
-      deallocate( dfdupar0 )
-
-
-      return
-
-  101 format(i10, 1p8e12.4)
- 1314 format(4i10, 1p9e12.4)
- 1312 format(1p9e12.4)
-  102 format(2i10, 1p8e12.4)
-  103 format(4i10, 1p8e12.4)
-      end
-
-
-!
-!***************************************************************************
-!!JCW called for maxwellian sigma=1
-
-      subroutine sigmad_cql3d_e(i, j, n, m, rho, rho_a,
-     .   gradprlb, bmod, bmod0,
-     .   xm, q, xn, xnuomg,
-     .   xkt, omgc, omgp2,
-     .   lmin, lmax, nzfun, ibessel,
-     .   xkxsav, xkysav, nphi, capr,
-     .   bx,    by,    bz,
-     .   uxx, uxy, uxz,
-     .   uyx, uyy, uyz,
-     .   uzx, uzy, uzz,
-     .   sigxx, sigxy, sigxz,
-     .   sigyx, sigyy, sigyz,
-     .   sigzx, sigzy, sigzz,
-     .   delta0, ndist, nupar, nuper, n_psi,
-     .   n_psi_dim, dfduper, dfdupar,
-     .   UminPara, UmaxPara, UPERP, UPARA,
-     .   vc_mks, df_cql_uprp, df_cql_uprl, nbessj,
-     .   nkperp, zi, eps0, v0i, omgrf, xk0, 
-     .   kperp_max, i_sav, j_sav, upshift, damping, 
-     .   xk_cutoff, rt, nkx2, nky2, xkprl, xkperp, 
-     .   xkalp, xkbet, 
-     .   z0_table, z1_table, z2_table, zetai_table, dKdL_table, 
-     .   dKdL_giv, nmax, mmax,  use_new_z2, ntable, mtable, sige3_new)
-      use zfun_mod
-
-
-
-*     ---------------------------------------------------------
-*     This routine uses the modified Z functions Z0, Z1, Z2
-*     with the appropriate sign changes for k_parallel < 0.0
-*     No rotation is made.  Result is in the Stix frame.
-*     ---------------------------------------------------------
-
-!      use zfun_hilbert  
-      use aorsa2din_mod, only:eqtype
-      
-      implicit none
-      
-      real, dimension(:,:), allocatable :: DFDUPER0, DFDUPAR0
-
-      integer :: ieer ! fft error flag 
-
-      integer lmin, lmax, nzfun, lmaxdim, l, labs, ibessel,
-     .    i, j, n, m, nphi, ndist, myid, iflag, nproc, ni, mi,
-     .    i_sav, j_sav, ni0, mi0, upshift, nkx2, nky2
-      integer n_upper, n_lower, m_upper, m_lower, nmax, mmax
-      integer ntable, mtable     
-      
-      complex z0_table(ntable, mtable)
-      complex z1_table(ntable, mtable)
-      complex z2_table(ntable, mtable)            
-      real zetai_table(ntable), dKdL_table(mtable), dKdL_giv
-      
-      
-      real u0, u2, fnorm, f_cql, rt
-      real fnmax, fmmax, nperp
-      real fna, fma, fstepn, fstepm, fstep
-
-      real xkperp, xkprl, xm, q, xn, xkt, omgc, omgp2, xme
-      real xkprl_eff, fgam, y0, y, sgn_kprl, reson, duperp, dupara
-      real sgn_dkdl, abs_dkdl
-      real xkprl_eff0
-      real dzetal(lmin:lmax), descrim
-      real dakbdkb, xnuomg, gradprlb, bmod, bmod0, nu_coll
-      real akprl,  rho, alpha, eps0, omgrf, v0i, emax, akprl_min
-      real gammab(lmin:lmax), gamma_coll(lmin:lmax)
-      real a, b, xnurf, pi, delta0, rhol
-      real bx, by, bz, bratio, denom
-      real dfdth, dfdupar_check, dfduper_check, dfdth_check
-      real uperp0_grid, upara0_grid, zeta, eta, ai, bi, ci, di
-      real dfduper0_intplt, dfdupar0_intplt
-
-      real xkxsav, xkysav, capr, argd
-      real xkphi
-      real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
-
-      complex zi, zfunct, omgrfc
-
-      complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
-      complex z0_new, z1_new, z2_new
-
-      complex sig0, sig1, sig2, sig3, sig4, sig5
-      complex sig0_a, sig1_a, sig2_a, sig3_a, sig4_a, sig5_a
-      complex sig0_h, sig1_h, sig2_h, sig3_h, sig4_h, sig5_h
-
-      complex sig0l, sig1l, sig2l, sig3l, sig4l, sig5l
-      complex sige3_new
-      logical :: l_interp   !new
-      logical :: l_first  !new
-      logical :: use_new_z2
-      integer :: nkperp
-      real :: kperp_max !new
-
-
-      complex sigxx, sigxy, sigxz,
-     1        sigyx, sigyy, sigyz,
-     1        sigzx, sigzy, sigzz
-
-      real uxx, uxy, uxz,
-     1     uyx, uyy, uyz,
-     2     uzx, uzy, uzz
-
-      parameter (lmaxdim = 99)
-
-      complex xil(0: lmaxdim), xilp(0: lmaxdim)
-      complex exil(0: lmaxdim), exilp(0: lmaxdim),
-     .                    exilovergam(0: lmaxdim)
-
-      complex zetal(lmin:lmax)
-      complex  zieps0, arg,
-     .   al, bl, cl,
-     .   gamma, zeta_eff
-
-      integer  :: n_psi_dim
-      integer :: nuper, nupar, n_psi
-
-      integer NBESSJ
-
-      real :: UPERP(NUPER),UPARA(NUPAR)
-      real :: UPERP0, UPARA0
-
-      real :: DFDUPER(NUPER,NUPAR),DFDUPAR(NUPER,NUPAR)
-      real :: W,K1(3),K2(3),KPER1,KPER2,ENORM,ZSPEC,ASPEC,BMAG,DensSPEC
-      integer :: NSBESSJ,IFAIL
-      complex :: WSPEC(3,3)
-      complex :: factor
-      real :: UminPara,UmaxPara
-      real :: XI1(NUPER),JNXI1(NUPER, NBESSJ)
-      real :: XI2(NUPER),JNXI2(NUPER, NBESSJ)
-
-
-      real :: df_cql_uprp(NUPER, NUPAR, n_psi_dim)
-      real :: df_cql_uprl(NUPER, NUPAR, n_psi_dim)
-      real :: rho_a(n_psi_dim), vc_mks
-
-
-      integer :: i_uperp, i_upara, i_psi
-
-      common/upcom/akprl_min
-            
-      allocate( dfduper0(nuper, nupar) )
-      allocate( dfdupar0(nuper, nupar) )
-
-      nu_coll =  .01 * omgrf
-      xme = 9.11e-31
-      zieps0 = zi * eps0
-      alpha = sqrt(2. * xkt / xm)
-      rhol = alpha / omgc
-      xkphi = nphi / capr
-      omgrfc = omgrf * (1. + zi * xnuomg)
-
-      sgn_kprl = sign(1.0, xkprl)
-      akprl = abs(xkprl) 
-      
-      sgn_dKdL = sign(1.0, dKdL_giv)
-      abs_dKdL = abs(dKdL_giv)
-             
-!     -------------------------------------------------------------
-!     Optional: Don't allow xkprl = 0 and dKdL = 0 at the same time 
-!     -------------------------------------------------------------       
-c      if (akprl .lt. akprl_min .and. abs_dKdL .lt. 0.1) then
-c         xkprl = akprl_min * sgn_kprl
-c        dkdL_giv = 0.1 * sgn_dKdL
-c      end if                 
-            
-      
-*     ---------------------------------
-*     Calculate zetal(l) and gammab(l)
-*     ---------------------------------      
-      
-      do l = lmin, lmax
-         labs = abs(l)
-
-         reson = (omgrf - l * real(omgc)) / omgrf
-
-c     if (abs(reson) .lt. 0.02)then
-         if (eqtype=='mirror') then
-            zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-            dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-         else
-           if (rho > 1.0) then
-              zetal(l) = (omgrfc - l * omgc) / (xkprl * alpha)
-              dzetal(l) = omgrf * xnuomg / (xkprl * alpha)
-           else
-              zetal(l) = (omgrf  - l * omgc) / (xkprl * alpha)
-              dzetal(l) = 0.0
-           end if
-         end if
-
-
-         gammab(l) = abs(l * omgc / (2.0 * alpha * xkprl**2)
+         gammab(l) = broadening(l, xm, alpha, omgc, xkprl,
+     &                          gradprlb, bmod, gamma_min)
+         gamma_coll = nu_coll / (abs(xkprl) * alpha)
+
+         select case (nzfun)
+         case (0)
+            call z_approx(sgn_kprl, zetal(l), 0.0,
+     &                                       z0(l), z1(l), z2(l))
+         case (1)
+            call z_approx(sgn_kprl, zetal(l), gammab(l),
+     &                                       z0(l), z1(l), z2(l))
+         case (2)
+            call z_smithe(sgn_kprl, zetal(l), gammab(l),
+     &                                       z0(l), z1(l), z2(l))
+         case (3)
+            call z_table(sgn_kprl, zetal(l), gammab(l), gamma_coll,
+     &                                       z0(l), z1(l), z2(l))
+         end select
+      end do
+      end subroutine z_functions
+
+*     ==================================================================
+*     Broadening of harmonic l by the gradient of B; none for electrons
+*     ==================================================================
+      real function broadening(l, xm, alpha, omgc, xkprl, gradprlb,
+     &   bmod, gamma_min)
+      integer, intent(in) :: l
+      real, intent(in) :: xm, alpha, omgc, xkprl, gradprlb, bmod,
+     &   gamma_min
+      broadening = abs(l * omgc / (2.0 * alpha * xkprl**2)
      &                                           * gradprlb / bmod)
-         gamma_coll(l) = nu_coll / (akprl * alpha)
+      if (xm .eq. xme) broadening = 0.0
+      if (broadening .lt. gamma_min) broadening = gamma_min
+      end function broadening
 
+*     ==================================================================
+*     k_par with Brambilla's broadening by the gradient of B, gamma is
+*     that of l = 1
+*     ==================================================================
+      real function broadened_kprl(xkprl, gamma)
+      real, intent(in) :: xkprl, gamma
+      real :: fgam, y
+      real, parameter :: y0 = 1.5
 
-         if(xm .eq. xme)gammab(l) = 0.0
-c         if(abs(gammab(l)) .gt. 1000.0) gammab(l) = 1000.0
-c         if(abs(gammab(l)) .lt. .01)gammab(l) = .01
-
-
-      enddo
-
-      
-      
-*     ------------------------------------------------
-*     Calculate Brambilla's xkrpl_eff using l = 1 only
-*     ------------------------------------------------
-      y0 = 1.5
-      y = y0
-      
-
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-         if(lmax > 0) then
-         if(gammab(1) .gt. 1.0e-05)then
+      fgam = 1.0
+      if (gamma .gt. 1.0e-05) then
+         if (xkprl .ge. 0.0) then
             y = y0
-            fgam = (sqrt(1. +  4. * gammab(1) * y) - 1.)
-     &         / (2. * gammab(1) * y)
-         endif
-         endif
-         xkprl_eff = xkprl / fgam 
-
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-         if(lmax > 0) then
-         if(gammab(1) .gt. 1.0e-05)then
-            descrim = 1. - 4. * gammab(1) * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gammab(1) * y) )
-     &         / (2. * gammab(1) * y)
-         endif
-         endif
-         xkprl_eff = xkprl / fgam 
-
-      end if
-                    
-
-*     -----------------------
-*     Maxwellian distribution
-*     -----------------------
-
-      if(ndist .eq. 0)then
-
-         gamma = 0.5 * xkperp**2 * rhol**2
-         rgamma = real(gamma)
-
-         call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
-
-         sig0 = 0.0
-         sig1 = 0.0
-         sig2 = 0.0
-         sig3 = 0.0
-         sig4 = 0.0
-         sig5 = 0.0
-
-         do l = lmin, lmax
-            labs = abs(l)
-
-            if(nzfun .eq. 0) call z_approx(sgn_kprl, zetal(l), 0.0,
-     .           z0, z1, z2)
-     
-            if(nzfun .eq. 1) then
-               call z_approx(sgn_kprl, zetal(l), gammab(l), z0, z1, z2)
-               if(use_new_z2 .and. l .eq. 0) then      
-!                 write(*,*) 'z_approx',zetal(l),z0
-                  call z_approx_e(sgn_kprl, zetal(l), gammab(l),
-     .                 z0_new, z1_new, z2_new, zetai_table, 
-     .                 dKdL_table, z0_table, z1_table, z2_table, 
-     .                 dKdL_giv, nmax, mmax, ntable, mtable)
-                  z0 = z0_new
-                  z1 = z1_new
-                  z2 = z2_new
-!                 write(*,*) 'z_approx_e',zetal(l),z0
-               end if
-            end if
-                    
-         
-            if(nzfun .eq. 2) call z_smithe(sgn_kprl,zetal(l),gammab(l),
-     .                                                     z0, z1, z2)
-            if(nzfun .eq. 3) call z_table(sgn_kprl,zetal(l),gammab(l),
-     .                                      gamma_coll(l), z0, z1, z2)
-
-
-            al = 1.0 / (xkprl * alpha) * z0
-            bl = 1.0 / (xkprl * alpha) * z1
-            cl = 1.0 / (xkprl * alpha) * z2
-
-
-            sig0l = - zieps0 * omgp2 * rhol**2
-     .                                 * (exil(labs) - exilp(labs)) * al
-            sig1l = - zieps0 * omgp2 * l**2 * exilovergam(labs) * al
-            sig2l = - eps0 * omgp2 * l * (exil(labs) - exilp(labs)) * al
-            sig3l = - zieps0 * omgp2 * 2.0 * exil(labs) * cl
-            sig4l = - zieps0 * omgp2 * rhol * l * exilovergam(labs) * bl
-            sig5l = - eps0 * omgp2 * rhol
-     .                                 * (exil(labs) - exilp(labs)) * bl
-     
-*           -----------------------------------------------------------------
-*           Replace the l = 0 term with the Fourier expanded term if non-zero
-*           -----------------------------------------------------------------           
-            if (l .eq. 0 .and. sige3_new .ne. 0.0) sig3l = sige3_new     
-
-
-            sig0 = sig0 + sig0l
-            sig1 = sig1 + sig1l
-            sig2 = sig2 + sig2l
-            sig3 = sig3 + sig3l
-            sig4 = sig4 + sig4l
-            sig5 = sig5 + sig5l
-
-         end do
-
-      end if
-
-*     -----------------------------------
-*     Funky METS calls for non Maxwellian:
-*     -----------------------------------
-      if (ndist .eq. 1) then
-      
-         if (upshift .ne. 0) xkprl = xkprl_eff
-         
-      
-         Emax = 0.5 * xm * vc_mks**2
-         Enorm = Emax / 1.6e-19
-
-         W = omgrf
-         K1(1) = xkperp
-         K1(2) = 0.0
-         K1(3) = xkprl
-         K2(1) = K1(1)
-         K2(2) = K1(2)
-         K2(3) = K1(3)
-         KPER1 = xkperp
-         KPER2 = xkperp
-
-
-         ZSPEC = q / 1.6e-19
-         ASPEC = xm / 1.67e-27
-         BMAG = omgc * (xm / q)
-         NSBESSJ = 2 * NBESSJ + 8
-         DensSPEC = xn
-         bratio = bmod0 / bmod
-         if(bratio .gt. 1.0) bratio = 1.0
-
-         duperp = uperp(nuper) / (nuper - 1)
-         dupara = 2.0 * upara(nupar) / (nupar - 1)
-
-         if(i .ne. i_sav .or. j .ne. j_sav)then
-         
-            dfduper0 = 0.0
-            dfdupar0 = 0.0
-
-!           ------------------------------------------------
-!           get CQL3D distribution function on the midplane
-!           ------------------------------------------------
-            call cql3d_dist(nupar, nuper, n_psi,
-     .                 n_psi_dim, rho_a, rho,
-     .                 UminPara,UmaxPara,
-     .                 df_cql_uprp, df_cql_uprl,
-     .                 UPERP, UPARA, DFDUPER0, DFDUPAR0)
-     
-
-!           ------------------------------------------------
-!           map CQL3D distribution function off the midplane
-!           ------------------------------------------------
-
-            if(bratio .ge. 0.0)then
-            
-               dfduper = 0.0
-               dfdupar = 0.0
-            
-               do ni = 1, nuper
-                  do mi = 1, nupar
-
-                     argd = uperp(ni)**2 * (1. - bratio) 
-     .                                               + upara(mi)**2
-                     if (argd .le. 0.0) argd = 1.0e-06
-                     
-                     uperp0 = uperp(ni) * sqrt(bratio)
-                     upara0 = sign(1.0, upara(mi)) * sqrt(argd)
-                     
-                     dfduper(ni, mi) = 0.0
-                     dfdupar(ni, mi) = 0.0
-                     
-                     if(upara0 .ge. upara(1) .and. 
-     .                                   upara0 .le. upara(nupar)) then
-     
-                        ni0 = int((uperp0 - uperp(1)) / duperp) + 1
-                        mi0 = int((upara0 - upara(1)) / dupara) + 1
-                        
-                        dfduper0_intplt = dfduper0(ni0, mi0)
-                        dfdupar0_intplt = dfdupar0(ni0, mi0)
-                        
-                        if (ni0 .lt. nuper .and. mi0 .lt. nupar) then
-                        
-                        uperp0_grid = uperp(1) + (ni0 - 1) * duperp
-                        upara0_grid = upara(1) + (mi0 - 1) * dupara
-                                                
-                        zeta = (uperp0 - uperp0_grid) / duperp
-                        eta  = (upara0 - upara0_grid) / dupara
-                        
-                        ai = dfduper0(ni0, mi0)
-                        bi = dfduper0(ni0+1 ,mi0) - dfduper0(ni0, mi0)
-                        ci = dfduper0(ni0, mi0+1) - dfduper0(ni0, mi0)
-                        di = dfduper0(ni0+1, mi0+1)+ dfduper0(ni0, mi0) 
-     .                     - dfduper0(ni0+1, mi0) - dfduper0(ni0, mi0+1) 
-                           
-                        dfduper0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta                         
-
-                        ai = dfdupar0(ni0, mi0)
-                        bi = dfdupar0(ni0+1 ,mi0) - dfdupar0(ni0, mi0)
-                        ci = dfdupar0(ni0, mi0+1) - dfdupar0(ni0, mi0)
-                        di = dfdupar0(ni0+1, mi0+1)+ dfdupar0(ni0, mi0) 
-     .                     - dfdupar0(ni0+1, mi0) - dfdupar0(ni0, mi0+1) 
-                           
-                        dfdupar0_intplt = ai + bi * zeta 
-     .                                     + ci * eta + di * zeta * eta
-     
-                        end if                  
-
-                        
-                        if (upara0 .ne. 0.0)then
-                                             
-                           dfdupar(ni, mi) = dfdupar0_intplt * 
-     .                        upara(mi) / upara0
-     
-                           dfduper(ni, mi) = dfduper0_intplt * 
-     .                        sqrt(bratio) + dfdupar0_intplt * 
-     .                        uperp(ni) / upara0 * (1.0 - bratio)
-     
-c                          dfdth = upara(mi) * dfduper(ni, mi)
-c     .                           - uperp(ni) * dfdupar(ni, mi)
-
-
-                        end if
-                        
-                     end if
-                     
-                     
-                     go to 5000
-!                    ----------------------------
-!                    optional analytic Maxwellian
-!                    ----------------------------
-                     pi = 3.141592654
-                     
-                     alpha = sqrt(2.0 * xkt / xm)
-!                     vc_mks = 3.5 * alpha
-                     u0 = vc_mks / alpha
-                     
-                     fnorm = u0**3 / pi**1.5 
-                           
-                     u2 = uperp(ni)**2 + upara(mi)**2
-                     
-                     f_cql = exp(-u2 * u0**2) * fnorm
-                     dfduper(ni, mi) = -f_cql * 2. * uperp(ni) * u0**2
-                     dfdupar(ni, mi) = -f_cql * 2. * upara(mi) * u0**2
- 5000                continue                
-
-
-                  end do
-               end do
-               
-            end if
-            
-
-!           --------------------------------------
-!           Initialize the interpolation in k_perp:
-!           --------------------------------------
-            if (nkperp .ne. 0) then
-               l_first  = .true.
-               l_interp = .true.
-        
-               call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                          ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                          K1,XI1,JNXI1,
-     .                          K1,XI1,JNXI1,NBESSJ,
-     .                          Enorm,UminPara,UmaxPara,
-     .                          NUPAR,NUPER,UPERP,UPARA,
-     .                          DFDUPER,DFDUPAR,
-     .                          WSPEC,IFAIL,
-     .                          l_first, l_interp, kperp_max, nkperp,
-     .                          xkphi)
-            end if
-
-
-
-            i_sav = i
-            j_sav = j
-
-         end if
-
-
-
-
-
-
-!        ------------------------------------
-!        Complete integrals; no interpolation
-!        ------------------------------------
-         if (nkperp .eq. 0)then
-
-            call WMATPRECALC_AORSA(ZSPEC,ASPEC,ENORM,BMAG,KPER1,UPERP,
-     &                   NUPER,NBESSJ,NSBESSJ,XI1,JNXI1,IFAIL)
-
-            call GETNONMAX_SIGMA_AORSA_NEW(W,
-     .                          ZSPEC, ASPEC, DensSPEC, BMAG,
-     .                          K1, XI1, JNXI1,
-     .                          K1, XI1, JNXI1, NBESSJ,
-     .                          Enorm, UminPara, UmaxPara,
-     .                          NUPAR, NUPER, UPERP, UPARA,
-     .                          DFDUPER, DFDUPAR,
-     .                          WSPEC, IFAIL)
-
+            fgam = (sqrt(1. +  4. * gamma * y) - 1.)
+     &         / (2. * gamma * y)
          else
-!        -----------------
-!        Use interpolation
-!        -----------------
-
-            l_first = .false.
-
-              call GETNONMAXSIGMA_AORSA_NEWi(W,
-     .                       ZSPEC,ASPEC,DensSPEC,BMAG,
-     .                       K1, XI1, JNXI1,
-     .                       K1, XI1, JNXI1, NBESSJ,
-     .                       Enorm, UminPara, UmaxPara,
-     .                       NUPAR, NUPER, UPERP, UPARA,
-     .                       DFDUPER, DFDUPAR,
-     .                       WSPEC, IFAIL,
-     .                       l_first, l_interp, kperp_max, nkperp,
-     .                       xkphi)
+            y = y0
+            if (1. - 4. * gamma * y0 .lt. 0.0) y = - y0
+            fgam = (1. - sqrt(1. -  4. * gamma * y) )
+     &         / (2. * gamma * y)
          end if
+      end if
+      broadened_kprl = xkprl / fgam
+      end function broadened_kprl
 
+*     ==================================================================
+*     Conductivity of electrons (if the tables are present) or ions, for a
+*     Maxwellian (ndist = 0) or a CQL3D distribution (ndist = 1).
+*
+*     Electrons differ from ions in four ways:
+*     - collisions count only for rho > 1, except in a mirror
+*     - no lower limit of the broadening by the gradient of B
+*     - with use_new_z2 the functions Z of l = 0 come from the tables
+*     - sige3_new, if not 0, replaces the term l = 0 of s(3,3)
+*
+*     first: first mode for this species and grid point. The integrals over
+*     the CQL3D distribution are then calculated and kept.
+*     xkprl: with a CQL3D distribution, the broadened k_par on return
+*     ==================================================================
+      subroutine sigmad_cql3d(first, rho, rho_a, gradprlb, bmod, bmod0,
+     &   xm, q, xn, xnuomg, xkt, omgc, omgp2, lmax, nzfun, nphi, capr,
+     &   s, delta0, ndist, nupar, nuper, n_psi, n_psi_dim,
+     &   UminPara, UmaxPara, UPERP, UPARA, vc_mks,
+     &   df_cql_uprp, df_cql_uprl, nbessj, nkperp, eps0, omgrf, xk0,
+     &   kperp_max, upshift, damping, xk_cutoff,
+     &   xkprl, xkperp, xkalp, xkbet,
+     &   ntable, mtable, nmax, mmax, z0_table, z1_table, z2_table,
+     &   zetai_table, dKdL_table, dKdL_giv, use_new_z2, sige3_new)
 
+      logical, intent(in) :: first
+      real, intent(in) :: rho, gradprlb, bmod, bmod0, xm, q, xn, xnuomg,
+     &   xkt, omgc, omgp2, capr, delta0, UminPara, UmaxPara, vc_mks,
+     &   eps0, omgrf, xk0, kperp_max, damping, xk_cutoff,
+     &   xkperp, xkalp, xkbet
+      real, intent(inout) :: xkprl
+      integer, intent(in) :: lmax, nzfun, nphi, ndist, nupar, nuper,
+     &   n_psi, n_psi_dim, nbessj, nkperp, upshift, ntable, mtable
+      complex, intent(out) :: s(3,3)
+      real, intent(in) :: rho_a(n_psi_dim), UPERP(nuper), UPARA(nupar)
+      real, intent(in), dimension(nuper, nupar, n_psi_dim) ::
+     &   df_cql_uprp, df_cql_uprl
+      integer, intent(in), optional :: nmax, mmax
+      complex, intent(in), dimension(ntable, mtable), optional ::
+     &   z0_table, z1_table, z2_table
+      real, intent(in), optional :: zetai_table(ntable),
+     &   dKdL_table(mtable), dKdL_giv
+      logical, intent(in), optional :: use_new_z2
+      complex, intent(in), optional :: sige3_new
 
-         factor = cmplx(0.,-omgrf * eps0)
+      complex, dimension(-lmax:lmax) :: zetal, z0, z1, z2
+      real :: gammab(-lmax:lmax), alpha, gamma_min, kr, step
+      complex :: sig(0:5), sig3_l0
+      logical :: electrons, collisions
 
-         sig1 = WSPEC(1,1) * factor
-         sig2 = WSPEC(1,2) * factor
-         sig3 = WSPEC(3,3) * factor
-         sig4 = 0.0
-         sig5 = 0.0
-         sig0 = 0.0
-         if (xkperp .gt. 0.01) then
-            sig4 = WSPEC(3,1) / xkperp * factor
-            sig5 = WSPEC(3,2) / xkperp * factor
-            sig0 = (WSPEC(2,2) * factor - sig1) / xkperp**2
-         endif
+      electrons = present(z0_table)
+      collisions = .true.
+      if (electrons) collisions = eqtype .eq. 'mirror' .or. rho .gt. 1.0
+      gamma_min = 0.01
+      if (electrons) gamma_min = 0.0
 
+      alpha = sqrt(2. * xkt / xm)
+
+      if (ndist .eq. 0) then
+         call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
+     &      omgrf, xkprl, gradprlb, bmod, collisions, gamma_min,
+     &      zetal, gammab, z0, z1, z2)
+         sig3_l0 = 0.0
+         if (electrons) then
+            if (nzfun .eq. 1 .and. use_new_z2) call z_approx_e(
+     &         sign(1.0, xkprl), zetal(0), gammab(0),
+     &         z0(0), z1(0), z2(0), zetai_table,
+     &         dKdL_table, z0_table, z1_table, z2_table,
+     &         dKdL_giv, nmax, mmax, ntable, mtable)
+            sig3_l0 = sige3_new
+         end if
+         call maxwellian_sigma(lmax, alpha, omgc, omgp2, eps0, xkprl,
+     &      xkperp, z0, z1, z2, sig3_l0, sig)
+      else
+         if (upshift .ne. 0) xkprl = broadened_kprl(xkprl,
+     &      broadening(1, xm, alpha, omgc, xkprl, gradprlb, bmod,
+     &                 gamma_min))
+         call cql3d_sigma(first, rho, rho_a, bmod0 / bmod,
+     &      xm, q, xn, omgc, nphi / capr, nupar, nuper, n_psi,
+     &      n_psi_dim, UminPara, UmaxPara, UPERP, UPARA, vc_mks,
+     &      df_cql_uprp, df_cql_uprl, nbessj, nkperp, kperp_max,
+     &      eps0, omgrf, xkprl, xkperp, sig)
       end if
 
-      sig1 = sig1 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-      sig3 = sig3 + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
-            
-      
+*     artificial absorption
+      sig(1) = sig(1) + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
+      sig(3) = sig(3) + delta0 * eps0 * omgrf * xkperp**2 / xk0**2
+
+*     damping of the electrons at large k_perp
       kr = xkperp / xk_cutoff
-      step = damping * kr**16 / (1. + kr**16)       
-      if (xm .eq. xme) sig3 = sig3 * (1.0 + step)
+      step = damping * kr**16 / (1. + kr**16)
+      if (xm .eq. xme) sig(3) = sig(3) * (1.0 + step)
 
-              
-      
+      call rotate(sig, xkalp, xkbet, s)
+      end subroutine sigmad_cql3d
 
-*     -----------------------------
-*     Swanson's rotation (original):
-*     -----------------------------
-      sigxx = sig1 + sig0 * xkbet**2
-      sigxy = sig2 - sig0 * xkbet * xkalp
-      sigxz = sig4 * xkalp + sig5 * xkbet
+*     ==================================================================
+*     Swanson's rotation about B, from k_beta = 0 to the direction of k
+*     ==================================================================
+      subroutine rotate(sig, xkalp, xkbet, s)
+      complex, intent(in) :: sig(0:5)
+      real, intent(in) :: xkalp, xkbet
+      complex, intent(out) :: s(3,3)
 
-      sigyx = - sig2 - sig0 * xkbet * xkalp
-      sigyy =   sig1 + sig0 * xkalp**2
-      sigyz =   sig4 * xkbet - sig5 * xkalp
+      s(1,1) = sig(1) + sig(0) * xkbet**2
+      s(1,2) = sig(2) - sig(0) * xkbet * xkalp
+      s(1,3) = sig(4) * xkalp + sig(5) * xkbet
 
-      sigzx = sig4 * xkalp - sig5 * xkbet
-      sigzy = sig4 * xkbet + sig5 * xkalp
-      sigzz = sig3
-      
+      s(2,1) = - sig(2) - sig(0) * xkbet * xkalp
+      s(2,2) =   sig(1) + sig(0) * xkalp**2
+      s(2,3) =   sig(4) * xkbet - sig(5) * xkalp
 
-      deallocate( dfduper0 )
-      deallocate( dfdupar0 )
+      s(3,1) = sig(4) * xkalp - sig(5) * xkbet
+      s(3,2) = sig(4) * xkbet + sig(5) * xkalp
+      s(3,3) = sig(3)
+      end subroutine rotate
+
+*     ==================================================================
+*     Maxwellian distribution
+*     sig3_l0: replaces the term l = 0 of sig(3), if it is not 0
+*     ==================================================================
+      subroutine maxwellian_sigma(lmax, alpha, omgc, omgp2, eps0, xkprl,
+     &   xkperp, z0, z1, z2, sig3_l0, sig)
+      integer, intent(in) :: lmax
+      real, intent(in) :: alpha, omgc, omgp2, eps0, xkprl, xkperp
+      complex, intent(in), dimension(-lmax:lmax) :: z0, z1, z2
+      complex, intent(in) :: sig3_l0
+      complex, intent(out) :: sig(0:5)
+      complex, dimension(0:lmaxdim) :: exil, exilp, exilovergam
+      complex :: zieps0, gamma, al, bl, cl, sig3l
+      real :: rhol
+      integer :: l, labs
+
+      zieps0 = zi * eps0
+      rhol = alpha / omgc
+      gamma = 0.5 * xkperp**2 * rhol**2
+      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+
+      sig = 0.0
+      do l = -lmax, lmax
+         labs = abs(l)
+
+         al = 1.0 / (xkprl * alpha) * z0(l)
+         bl = 1.0 / (xkprl * alpha) * z1(l)
+         cl = 1.0 / (xkprl * alpha) * z2(l)
+
+         sig(0) = sig(0) - zieps0 * omgp2 * rhol**2
+     &                              * (exil(labs) - exilp(labs)) * al
+         sig(1) = sig(1) - zieps0 * omgp2 * l**2
+     &                              * exilovergam(labs) * al
+         sig(2) = sig(2) - eps0 * omgp2 * l
+     &                              * (exil(labs) - exilp(labs)) * al
+         sig3l = - zieps0 * omgp2 * 2.0 * exil(labs) * cl
+         if (l .eq. 0 .and. sig3_l0 .ne. 0.0) sig3l = sig3_l0
+         sig(3) = sig(3) + sig3l
+         sig(4) = sig(4) - zieps0 * omgp2 * rhol * l
+     &                              * exilovergam(labs) * bl
+         sig(5) = sig(5) - eps0 * omgp2 * rhol
+     &                              * (exil(labs) - exilp(labs)) * bl
+      end do
+      end subroutine maxwellian_sigma
+
+*     ==================================================================
+*     CQL3D distribution ("funky METS calls for non Maxwellian")
+*     bratio0: B on the midplane over B here
+*     ==================================================================
+      subroutine cql3d_sigma(first, rho, rho_a, bratio0,
+     &   xm, q, xn, omgc, xkphi, nupar, nuper, n_psi,
+     &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA, vc_mks,
+     &   df_cql_uprp, df_cql_uprl, nbessj, nkperp, kperp_max,
+     &   eps0, omgrf, xkprl, xkperp, sig)
+      logical, intent(in) :: first
+      real, intent(in) :: rho, bratio0, xm, q, xn, omgc, xkphi,
+     &   UminPara, UmaxPara, vc_mks, kperp_max, eps0, omgrf,
+     &   xkprl, xkperp
+      integer, intent(in) :: nupar, nuper, n_psi, n_psi_dim, nbessj,
+     &   nkperp
+      real, intent(in) :: rho_a(n_psi_dim), UPERP(nuper), UPARA(nupar)
+      real, intent(in), dimension(nuper, nupar, n_psi_dim) ::
+     &   df_cql_uprp, df_cql_uprl
+      complex, intent(out) :: sig(0:5)
+
+*     derivatives of the distribution here, kept from the first mode on
+      real, allocatable, save, dimension(:,:) :: dfduper, dfdupar
+      real, dimension(nuper, nupar) :: dfduper0, dfdupar0
+      real :: XI1(nuper), JNXI1(nuper, nbessj)
+      real :: bratio, K1(3), ENORM, ZSPEC, ASPEC, BMAG
+      complex :: WSPEC(3,3), factor
+      integer :: NSBESSJ, IFAIL
+
+      Enorm = 0.5 * xm * vc_mks**2 / 1.6e-19
+      K1 = [xkperp, 0.0, xkprl]
+      ZSPEC = q / 1.6e-19
+      ASPEC = xm / 1.67e-27
+      BMAG = omgc * (xm / q)
+      NSBESSJ = 2 * NBESSJ + 8
+      bratio = min(bratio0, 1.0)
+
+      if (first) then
+         call cql3d_dist(nupar, nuper, n_psi,
+     &              n_psi_dim, rho_a, rho,
+     &              UminPara, UmaxPara,
+     &              df_cql_uprp, df_cql_uprl,
+     &              UPERP, UPARA, DFDUPER0, DFDUPAR0)
+         if (allocated(dfduper)) deallocate(dfduper, dfdupar)
+         allocate(dfduper(nuper, nupar), dfdupar(nuper, nupar))
+         call map_off_midplane
+
+         if (nkperp .ne. 0) call new_integrals(.true.)
+      end if
+
+      if (nkperp .eq. 0) then
+*        no interpolation in k_perp
+         call WMATPRECALC_AORSA(ZSPEC, ASPEC, ENORM, BMAG, xkperp,
+     &                UPERP, NUPER, NBESSJ, NSBESSJ, XI1, JNXI1, IFAIL)
+         call GETNONMAX_SIGMA_AORSA_NEW(omgrf,
+     &                       ZSPEC, ASPEC, xn, BMAG,
+     &                       K1, XI1, JNXI1,
+     &                       K1, XI1, JNXI1, NBESSJ,
+     &                       Enorm, UminPara, UmaxPara,
+     &                       NUPAR, NUPER, UPERP, UPARA,
+     &                       DFDUPER, DFDUPAR,
+     &                       WSPEC, IFAIL)
+      else
+         call new_integrals(.false.)
+      end if
+
+      factor = cmplx(0., -omgrf * eps0)
+      sig = 0.0
+      sig(1) = WSPEC(1,1) * factor
+      sig(2) = WSPEC(1,2) * factor
+      sig(3) = WSPEC(3,3) * factor
+      if (xkperp .gt. 0.01) then
+         sig(4) = WSPEC(3,1) / xkperp * factor
+         sig(5) = WSPEC(3,2) / xkperp * factor
+         sig(0) = (WSPEC(2,2) * factor - sig(1)) / xkperp**2
+      end if
+
+      contains
+
+      subroutine new_integrals(l_first)
+      logical, intent(in) :: l_first
+      logical :: calculate
+      calculate = l_first
+      call GETNONMAXSIGMA_AORSA_NEWi(omgrf,
+     &                       ZSPEC, ASPEC, xn, BMAG,
+     &                       K1, XI1, JNXI1,
+     &                       K1, XI1, JNXI1, NBESSJ,
+     &                       Enorm, UminPara, UmaxPara,
+     &                       NUPAR, NUPER, UPERP, UPARA,
+     &                       DFDUPER, DFDUPAR,
+     &                       WSPEC, IFAIL,
+     &                       calculate, .true., kperp_max, nkperp,
+     &                       xkphi)
+      end subroutine new_integrals
+
+*     from the midplane to here, by conservation of energy and magnetic
+*     moment
+      subroutine map_off_midplane
+      real :: duperp, dupara, argd, uperp0, upara0, zeta, eta, d1, d2
+      integer :: ni, mi, ni0, mi0
+
+      dfduper = 0.0
+      dfdupar = 0.0
+      if (bratio .lt. 0.0) return
+      duperp = uperp(nuper) / (nuper - 1)
+      dupara = 2.0 * upara(nupar) / (nupar - 1)
+
+      do ni = 1, nuper
+         do mi = 1, nupar
+            argd = uperp(ni)**2 * (1. - bratio) + upara(mi)**2
+            if (argd .le. 0.0) argd = 1.0e-06
+            uperp0 = uperp(ni) * sqrt(bratio)
+            upara0 = sign(1.0, upara(mi)) * sqrt(argd)
+            if (upara0 .lt. upara(1) .or. upara0 .gt. upara(nupar)
+     &          .or. upara0 .eq. 0.0) cycle
+
+            ni0 = int((uperp0 - uperp(1)) / duperp) + 1
+            mi0 = int((upara0 - upara(1)) / dupara) + 1
+            zeta = (uperp0 - (uperp(1) + (ni0 - 1) * duperp)) / duperp
+            eta  = (upara0 - (upara(1) + (mi0 - 1) * dupara)) / dupara
+            d1 = between(dfduper0, ni0, mi0, zeta, eta)
+            d2 = between(dfdupar0, ni0, mi0, zeta, eta)
+
+            dfdupar(ni, mi) = d2 * upara(mi) / upara0
+            dfduper(ni, mi) = d1 * sqrt(bratio)
+     &                      + d2 * uperp(ni) / upara0 * (1.0 - bratio)
+         end do
+      end do
+      end subroutine map_off_midplane
+
+*     bilinear interpolation; on the last lines of the mesh, the value there
+      real function between(f, n, m, zeta, eta)
+      real, intent(in) :: f(nuper, nupar), zeta, eta
+      integer, intent(in) :: n, m
+      real :: b, c, d
+      between = f(n, m)
+      if (n .ge. nuper .or. m .ge. nupar) return
+      b = f(n+1, m) - f(n, m)
+      c = f(n, m+1) - f(n, m)
+      d = f(n+1, m+1) + f(n, m) - f(n+1, m) - f(n, m+1)
+      between = f(n, m) + b * zeta + c * eta + d * zeta * eta
+      end function between
+
+      end subroutine cql3d_sigma
+
+*     ==================================================================
+*     Derivative of the conductivity in the Stix frame with respect to
+*     k_alpha, for the terms of odd order (Maxwellian only)
+*     ==================================================================
+      subroutine dkw(rho, gradprlb, bmod, xm, xnuomg, xkt, omgc, omgp2,
+     &   lmax, nzfun, xkx, xky, nphi, capr, u, eps0, omgrf, kperp_max,
+     &   upshift, xk_cutoff, dk)
+      real, intent(in) :: rho, gradprlb, bmod, xm, xnuomg, xkt, omgc,
+     &   omgp2, xkx, xky, capr, u(3,3), eps0, omgrf, kperp_max,
+     &   xk_cutoff
+      integer, intent(in) :: lmax, nzfun, nphi, upshift
+      complex, intent(out) :: dk(3,3)
+
+      complex, dimension(-lmax:lmax) :: zetal, z0, z1, z2
+      complex, dimension(0:lmaxdim) :: exil, exilp, exilovergam
+      real :: gammab(-lmax:lmax), alpha, rhol
+      real :: xkalp, xkbet, xkprl, xkperp
+      complex :: zieps0, gamma, al, bl, cl, dl(3,3)
+      integer :: l, labs
+
+      call local_wave_vector(u, xkx, xky, nphi / capr, upshift,
+     &   xk_cutoff, kperp_max, xkalp, xkbet, xkprl, xkperp)
+
+      zieps0 = zi * eps0
+      alpha = sqrt(2. * xkt / xm)
+      rhol = alpha / omgc
+
+      call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
+     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0, 0.01,
+     &   zetal, gammab, z0, z1, z2)
+
+      gamma = 0.5 * xkperp**2 * rhol**2
+      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+
+      dk = 0.0
+      do l = -lmax, lmax
+         labs = abs(l)
+
+         al = 1.0 / (xkprl * alpha) * z0(l)
+         bl = 1.0 / (xkprl * alpha) * z1(l)
+         cl = 1.0 / (xkprl * alpha) * z2(l)
+
+         dl(1,1) = -zieps0 * omgp2 * l**2 / xkperp * (exilp(labs)
+     &      - exil(labs) * (1. + 1. / gamma) ) * al
+
+         dl(1,2) =  eps0 * omgp2 * l / xkperp * (
+     &      (2. * gamma + l**2 / gamma + 1.) * exil(labs)
+     &      - ( 1. + 2. * gamma) * exilp(labs)   ) * al
+
+         dl(1,3) = -zieps0 * omgp2 * rhol * l * (exilp(labs)
+     &      - exil(labs) - exil(labs) / gamma) * bl
+
+         dl(2,1) =  -eps0 * omgp2 * l / xkperp * (
+     &      (2. * gamma + l**2 / gamma - 1.) * exil(labs)
+     &      - ( 1. + 2. * gamma) * exilp(labs)   ) * al
+
+         dl(2,2) = zieps0 * omgp2 / xkperp * (
+     &      exil(labs) * (3. * l**2 - 2. * gamma + l**2 / gamma
+     &      + 4. * gamma**2)  - exilp(labs)* (l**2 + 4. * gamma**2) )
+     &      * al
+
+         dl(2,3) =  eps0 * omgp2 * rhol * (
+     &      (1. - l**2 / gamma - 2. * gamma) * exil(labs)
+     &      + ( 1. + 2. * gamma) * exilp(labs)   ) * bl
+
+         dl(3,1) = -zieps0 * omgp2 * rhol *
+     &                l * (exilp(labs) - exil(labs)) * bl
+
+         dl(3,2) = - eps0 * omgp2 * rhol * (
+     &      ( -l**2 / gamma - 2. * gamma) * exil(labs)
+     &      + 2. * gamma * exilp(labs)   ) * bl
+
+         dl(3,3) = -zieps0 * omgp2 * xkperp * rhol**2
+     &                  * (exilp(labs) - exil(labs)) * cl
+
+         dk = dk + dl * sign(1.0, xkalp)
+      end do
+      end subroutine dkw
+
+*     ==================================================================
+*     Coefficients of E_alpha, E_beta and E_b in the density fluctuation
+*     of the electrons
+*     ==================================================================
+      subroutine delta_(delta, rho, gradprlb, bmod, xm, q, xnuomg, xkt,
+     &   omgc, omgp2, lmax, nzfun, eps0, omgrf, xkprl, xkperp,
+     &   z0_table, z1_table, z2_table, zetai_table, dKdL_table,
+     &   dKdL_giv, nmax, mmax, use_new_z2, ntable, mtable)
+      complex, intent(out) :: delta(3)
+      real, intent(in) :: rho, gradprlb, bmod, xm, q, xnuomg, xkt, omgc,
+     &   omgp2, eps0, omgrf, xkprl, xkperp
+      integer, intent(in) :: lmax, nzfun, nmax, mmax, ntable, mtable
+      complex, intent(in), dimension(ntable, mtable) ::
+     &   z0_table, z1_table, z2_table
+      real, intent(in) :: zetai_table(ntable), dKdL_table(mtable),
+     &   dKdL_giv
+      logical, intent(in) :: use_new_z2
+
+      complex, dimension(-lmax:lmax) :: zetal, z0, z1, z2
+      complex, dimension(0:lmaxdim) :: exil, exilp, exilovergam
+      real :: gammab(-lmax:lmax), alpha, rhol
+      complex :: zieps0, gamma
+      integer :: l, labs
+
+      zieps0 = zi * eps0
+      alpha = sqrt(2. * xkt / xm)
+      rhol = alpha / omgc
+
+      call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
+     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0, 0.01,
+     &   zetal, gammab, z0, z1, z2)
+      if (nzfun .eq. 1 .and. use_new_z2) call z_approx_e(
+     &   sign(1.0, xkprl), zetal(0), gammab(0),
+     &   z0(0), z1(0), z2(0), zetai_table,
+     &   dKdL_table, z0_table, z1_table, z2_table,
+     &   dKdL_giv, nmax, mmax, ntable, mtable)
+
+      gamma = 0.5 * xkperp**2 * rhol**2
+      call besiexp(gamma, lmax, exil, exilp, lmaxdim, exilovergam)
+
+      delta = 0.0
+      do l = -lmax, lmax
+         labs = abs(l)
+         delta(1) = delta(1) - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
+     &      * xkperp * l * exilovergam(labs)  * omgrf / omgc * z0(l)
+         delta(2) = delta(2) - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
+     &      * zi * xkperp * omgrf /omgc * (exilp(labs) - exil(labs))
+     &      * z0(l)
+         delta(3) = delta(3) - zieps0 / q * omgp2 / omgrf**2 * zetal(0)
+     &      * xkprl * 2.0 * zetal(0) * exil(labs) * z1(l)
+      end do
+      end subroutine delta_
+
+*     ==================================================================
+*     Slowing-down distribution
+*     ==================================================================
+      subroutine sigmah_slow(xm, q, eslow, omgc, omgp2, lmax,
+     &   xkx, xky, xkphi, u, xkte, zeff, omgrf, s)
+      real, intent(in) :: xm, q, eslow, omgc, omgp2, xkx, xky, xkphi,
+     &   u(3,3), xkte, zeff, omgrf
+      integer, intent(in) :: lmax
+      complex, intent(inout) :: s(3,3)
+      complex :: sig(0:5), t(3,3)
+      real :: valpha, velect, xkalp, xkbet, xkprl, xkperp
+
+      valpha = sqrt(2. * eslow / xm)
+      velect = sqrt(2.0 * xkte / xme)
+      if (velect .eq. 0.0) return
+
+      xkalp = u(1,1) * xkx + u(1,2) * xky + u(1,3) * xkphi
+      xkbet = u(2,1) * xkx + u(2,2) * xky + u(2,3) * xkphi
+      xkprl = u(3,1) * xkx + u(3,2) * xky + u(3,3) * xkphi
+      xkperp = sqrt(xkalp**2 + xkbet**2)
+
+      call sigslo(q, zeff, velect, valpha, omgc, omgp2, omgrf,
+     &   t(1,1), t(1,2), t(1,3), t(2,1), t(2,2), t(2,3),
+     &   t(3,1), t(3,2), t(3,3), xkprl, xkperp, -lmax, lmax)
+
+      sig(1) = t(1,1)
+      sig(2) = t(1,2)
+      sig(3) = t(3,3)
+      sig(4) = t(1,3) / xkperp
+      sig(5) = - t(2,3) / xkperp
+      sig(0) = (t(2,2) - sig(1)) / xkperp**2
+      call rotate(sig, xkalp, xkbet, s)
+      end subroutine sigmah_slow
+
+*     ==================================================================
+      subroutine besiexp(gamma, lmax, expbes, expbesp, lmaxdim,
+     &   expbesovergam)
+
+      use Complex_Bessel
+!     ----------------------------------------------------------
+!     Calculates exp(-gamma) times the modified bessel functions
+!     (and derivatives) of order up to lmax
+!     ----------------------------------------------------------
+
+      implicit none
+
+      integer lmax, nmax, ier, l, lmaxdim, nz
+      real gammod
+      complex gamma, expbes(0: lmaxdim), expbesp(0: lmaxdim),
+     &   expbesovergam(0: lmaxdim),
+     &   xil(0: lmaxdim), xilp(0: lmaxdim), exgam
+
+      complex b(100) !jcw magic number
+
+      exgam = exp(-gamma)
+      gammod = cabs(gamma)
+
+      nmax = lmax + 1
+      call cbesi(gamma, 0.0, 2, nmax+1, b,nz, ier)
+      if(ier .ne. 0)write(6,100) ier
+
+      do l = 0, lmax
+         xil(l) = b(l+1)
+      end do
+
+      do l = 0, lmax
+        if(l .eq. 0) xilp(0) = xil(1)
+        if(l .ne. 0) xilp(l) = xil(l-1) - l / gamma * xil(l)  !derivative by recurrence
+        expbes(l) =  xil(l)  !*exgam JCW bad way to do this
+        expbesp(l) = xilp(l) !*exgam
+      end do
 
 
+      do l = 0, lmax
+         expbesovergam(l) = expbes(l) / gamma
+      end do
+
+  100 format('ier = ', i5, 'cbesi failed')
       return
+      end subroutine besiexp
 
-  101 format(i10, 1p8e12.4)
- 1314 format(4i10, 1p9e12.4)
- 1312 format(1p9e12.4)
-  102 format(2i10, 1p8e12.4)
-  103 format(4i10, 1p8e12.4)
-      end
-
+      end module sigma_mod
 
 c
 c***************************************************************************
 c
-
-
-
 
       subroutine cql3d_dist(nupar, nuper, n_psi,
      .                       n_psi_dim, rho_a, rho,
@@ -2214,181 +805,5 @@ c     DLG: for the z slice on the magnetic axis (jmid)
 
   100 format (1i10, 1p8e12.4)
   102 format (2i10)
-      return
-      end
-
-
-
-c
-c***************************************************************************
-c
-
-      subroutine sigmah_slow(i, j, n, m,
-     .   xm, q, xn, xnuomg,
-     .   eslow, omgc, omgp2,
-     .   lmin, lmax, nzfun, ibessel,
-     .   xkxsav, xkysav, nphi, capr,
-     .   bx,    by,    bz,
-     .   uxx, uxy, uxz,
-     .   uyx, uyy, uyz,
-     .   uzx, uzy, uzz,
-     .   sigxx, sigxy, sigxz,
-     .   sigyx, sigyy, sigyz,
-     .   sigzx, sigzy, sigzz,
-     .   xkte, zeff, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     .   i_sav, j_sav)
-
-
-
-*     ---------------------------------------------------------
-*     This routine uses call sigslo for the Hermitian part of
-*     dispersion tensor for  an arbitrary isotropic
-*     distribution function of a single plasma species
-*     No rotation is made.  Result is in the Stix frame.
-*     ---------------------------------------------------------
-
-      implicit none
-
-      integer lmin, lmax, nzfun, lmaxdim, l, labs, ibessel,
-     .    i, j, n, m, nphi,
-     .    i_sav, j_sav
-
-      real xkperp, xkprl, xm, q, xn, eslow, omgc, omgp2, xme
-      real xkprl_eff, fgam, y0, sgn_kprl
-      real dakbdkb, xnuomg
-      real akprl, gammab, valpha, eps0, omgrf, v0i, akprl_min
-      real a, b, xkte, velect, zeff
-      real bx, by, bz
-
-      real xkxsav, xkysav, capr
-      real xkphi
-      real xkalp, xkbet, xk0
-
-      complex zi, omgrfc
-      complex sig0, sig1, sig2, sig3, sig4, sig5
-
-
-      complex sigxx, sigxy, sigxz,
-     1        sigyx, sigyy, sigyz,
-     1        sigzx, sigzy, sigzz
-
-      real uxx, uxy, uxz,
-     1     uyx, uyy, uyz,
-     2     uzx, uzy, uzz
-
-      real :: kperp_max !new
-
-      common/upcom/akprl_min
-      
-      xme = 9.11e-31
-
-
-      valpha = sqrt(2. * eslow / xm)
-      velect = sqrt(2.0 * xkte / xme)
-      if (velect .eq. 0.0) return
-
-      xkphi = nphi / capr
-      omgrfc = omgrf * (1. + zi * xnuomg)
-
-      xkalp = uxx * xkxsav + uxy * xkysav + uxz * xkphi
-      xkbet = uyx * xkxsav + uyy * xkysav + uyz * xkphi
-      xkprl = uzx * xkxsav + uzy * xkysav + uzz * xkphi
-
-      xkperp = sqrt(xkalp**2 + xkbet**2)
-
-      akprl = abs(xkprl)
-      sgn_kprl = 1.0
-      if(akprl .ne. 0.0)sgn_kprl = xkprl / akprl
-    
-
-
-      call sigslo(q, zeff, velect, valpha, omgc, omgp2, omgrf,
-     .   sigxx, sigxy, sigxz,
-     .   sigyx, sigyy, sigyz,
-     .   sigzx, sigzy, sigzz,
-     .   xkprl, xkperp, lmin, lmax)
-
-*     -----------------------------
-*     Change to Swanson's notation
-*     -----------------------------
-      sig1 = sigxx
-      sig2 = sigxy
-      sig3 = sigzz
-      sig4 = sigxz / xkperp
-      sig5 = - sigyz / xkperp
-      sig0 = (sigyy - sig1) / xkperp**2
-
-
-*     -----------------------------
-*     Swanson's rotation (original)
-*     -----------------------------
-      sigxx = sig1 + sig0 * xkbet**2
-      sigxy = sig2 - sig0 * xkbet * xkalp
-      sigxz = sig4 * xkalp + sig5 * xkbet
-
-      sigyx = - sig2 - sig0 * xkbet * xkalp
-      sigyy =   sig1 + sig0 * xkalp**2
-      sigyz =   sig4 * xkbet - sig5 * xkalp
-
-      sigzx = sig4 * xkalp - sig5 * xkbet
-      sigzy = sig4 * xkbet + sig5 * xkalp
-      sigzz = sig3
-
-
-      return
-
-  101 format(i10, 1p8e12.4)
- 1314 format(4i10, 1p9e12.4)
- 1312 format(1p9e12.4)
-
-      end
-
-c
-c***************************************************************************
-c
-
-      subroutine besiexp(gamma, lmax, expbes, expbesp, lmaxdim,
-     &   expbesovergam)
-
-      use Complex_Bessel
-!     ----------------------------------------------------------
-!     Calculates exp(-gamma) times the modified bessel functions
-!     (and derivatives) of order up to lmax
-!     ----------------------------------------------------------
-
-      implicit none
-
-      integer lmax, nmax, ier, l, lmaxdim, nz
-      real gammod
-      complex gamma, expbes(0: lmaxdim), expbesp(0: lmaxdim),
-     &   expbesovergam(0: lmaxdim),
-     &   xil(0: lmaxdim), xilp(0: lmaxdim), exgam
-
-      complex b(100) !jcw magic number
-
-      exgam = exp(-gamma)
-      gammod = cabs(gamma)
-
-      nmax = lmax + 1
-      call cbesi(gamma, 0.0, 2, nmax+1, b,nz, ier)
-      if(ier .ne. 0)write(6,100) ier
-
-      do l = 0, lmax
-         xil(l) = b(l+1)
-      end do
-
-      do l = 0, lmax
-        if(l .eq. 0) xilp(0) = xil(1)
-        if(l .ne. 0) xilp(l) = xil(l-1) - l / gamma * xil(l)  !derivative by recurrence
-        expbes(l) =  xil(l)  !*exgam JCW bad way to do this
-        expbesp(l) = xilp(l) !*exgam
-      end do
-
-
-      do l = 0, lmax
-         expbesovergam(l) = expbes(l) / gamma
-      end do
-
-  100 format('ier = ', i5, 'cbesi failed')
       return
       end
