@@ -153,6 +153,7 @@
      &     capz_x(norb_dim2), phin_x(norb_dim2)
 
       real, external :: ispline
+      character(len=64), external :: git_version
 
 
       complex :: z0_table1(ntable, mtable)
@@ -1479,9 +1480,7 @@ c      jequat  = nnodey / 2
       if (myid==0) then
 
          write(15, *) "AORSA2D: version_number = ", version_number
-#ifdef GITHASH
-         write(15, *) "AORSA2D: GIT hash  = "//GITHASH
-#endif
+         write(15, *) "AORSA2D: GIT hash  = "//trim(git_version())
          write(15, *) "z2_electron = ", z2_electron
          write(15, *) "use_new_Z2 = ", use_new_Z2
          write(15, *) "use_fourier_Z2 = ", use_fourier_Z2
@@ -1491,9 +1490,7 @@ c      jequat  = nnodey / 2
 
 
          write(6, *) "AORSA2D: version_number = ", version_number
-#ifdef GITHASH
-         write(6, *) "AORSA2D: GIT hash  = "//GITHASH
-#endif
+         write(6, *) "AORSA2D: GIT hash  = "//trim(git_version())
          write(6, *) "z2_electron = ", z2_electron
          write(6, *) "use_new_Z2 = ", use_new_Z2
          write(6, *) "use_fourier_Z2 = ", use_fourier_Z2

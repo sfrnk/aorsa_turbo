@@ -1,8 +1,10 @@
 EXEC = xaorsa2d
 
-#check if git present. Might need logic for non-gnumakes
-GIT_VERSION := "$(shell git describe --abbrev=4 --dirty --always --tags)"
-DEFS += -DGITHASH=\"$(GIT_VERSION)\"
+# Commit of this build, for src/git_version.F90
+GIT_VERSION := $(strip $(shell git describe --dirty --always --tags 2>/dev/null))
+ifeq ($(GIT_VERSION),)
+  GIT_VERSION := unknown
+endif
 
 # Machine files (makeopts.<system>) and the compiler options they include
 # (compileropts.<compiler>). make runs in this directory, so they also include
@@ -29,6 +31,7 @@ ORBIT_F_WARNING_FLAGS =
 OBJ_FILES = \
  $(OBJ_DIR)/cauchy_mod.o \
  $(OBJ_DIR)/size_mod.o \
+ $(OBJ_DIR)/git_version.o \
  $(OBJ_DIR)/cbessel_mod.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
@@ -265,6 +268,15 @@ ${OBJ_DIR}/%.o: ${SRC_DIR}/%.F90
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.F
 	${COMPILE90} -c $< -o $@ ${INCLUDE_DIRS} ${WARNING_FLAGS}
+
+# obj/githash holds the hash of the last build. It is only rewritten when the hash
+# changes: then git_version.F90 is compiled again and the executable is linked again.
+.PHONY: FORCE
+$(OBJ_DIR)/githash: FORCE | $(OBJ_DIR)/
+	@echo '$(GIT_VERSION)' | cmp -s - $@ || echo '$(GIT_VERSION)' > $@
+
+$(OBJ_DIR)/git_version.o: DEFS += -DGITHASH=\"$(GIT_VERSION)\"
+$(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 
 #${OBJ_DIR}/orbit.o: ${SRC_DIR}/orbit.f
 #	${COMPILE90} -c $< -o $@ ${INCLUDE_DIRS} ${ORBIT_F_WARNING_FLAGS}

@@ -23,6 +23,8 @@ make clean      # exits with an error if nothing has been built yet
 - On Ubuntu, `-lblas` is OpenBLAS if `libopenblas-dev` is installed, otherwise the reference BLAS, whose solve is about
   5 times slower. Changing `machines/*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
   runs (`run_case.sh` does), or every rank starts one thread per core.
+- Each run writes the git commit of the build to `out15` and standard output (`-dirty`: uncommitted changes). `make`
+  compiles only `git_version.F90` again when the commit changes.
 - `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
 - `make cleanrepo` is broken; use the `cleanrun.sh` in a case directory.
 
