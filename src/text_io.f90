@@ -292,16 +292,15 @@ contains
     character(len=*), intent(in) :: title
     real(r8), intent(in) :: x1, y1, dx, dy
     logical, intent(in), optional :: short
-    character(len=16) :: f_origin, f_spacing
-    f_origin = '(a, 2f12.3, i8)'; f_spacing = '(a, 2f9.5, i8)'
+    character(len=16) :: f_origin
+    f_origin = '(a, 2f12.3, i8)'
     if (present(short)) then
        if (short) f_origin = '(a, 2f9.3, i8)'
-       if (short) f_spacing = f_origin
     end if
     write(unit, '(a)') '# vtk DataFile Version 2.0', title, 'ASCII', 'DATASET STRUCTURED_POINTS'
     write(unit, '(a, 3i8)') 'DIMENSIONS', nx, ny, 1
     write(unit, f_origin) 'ORIGIN', x1, y1, 0
-    write(unit, f_spacing) 'SPACING', dx, dy, 1
+    write(unit, '(a, 2f9.5, i8)') 'SPACING', dx, dy, 1
     write(unit, '(a, i10)') 'POINT_DATA', nx*ny
   end subroutine vtk_head_core
   subroutine vtk_head_r8(unit, title, x, y, short)

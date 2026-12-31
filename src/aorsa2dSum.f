@@ -877,7 +877,7 @@ c         read(166,310) ((bzwave(i, j), i = 1, nnodex), j = 1, nnodey)
      &        i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
             read (34, 3310) (((fqlavg_i2(i_uperp, i_upara, n),
      &        i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
-            read (34, 3310) xmi1
+            read (34, 3310) xmi2
          end if
 
 
@@ -1394,6 +1394,12 @@ c--   Calculate species fractions from Wdot:
 
 
 c--   Calculate species fractions from Wdot:
+      pcte  = 0.0
+      pcti1 = 0.0
+      pcti2 = 0.0
+      pcti3 = 0.0
+      pcti4 = 0.0
+      pcti5 = 0.0
       if (pt .ne. 0.0) then
          pcte =   wdote_int_ql(nnoderho)  / pt * 100.
          pcti1 =  wdoti1_int_ql(nnoderho) / pt * 100.
@@ -2228,7 +2234,7 @@ c      write(141, 2847)
       write (141, 3411) ((freal_phi(i, k), i = 1, nnodex), k = 1,nphi3d)
 
       write(141, 3849)
- 3849 format('SCALARS Im_E_alphafloat 1')
+ 3849 format('SCALARS Im_E_alpha float 1')
       write(141, 2849)
       write (141, 3411) ((fimag_phi(i, k), i = 1, nnodex), k = 1,nphi3d)
 
