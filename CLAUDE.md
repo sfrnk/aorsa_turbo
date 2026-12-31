@@ -89,8 +89,12 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `aorsa2dMain.F` uses `nmin6` in the scrape-off formula for `xn5a`, where `nmin5` looks intended.
 - `xnuome` and `xnuomi` are ignored without a warning unless `iprofile = 5`; with `nboundary = 0` they apply only
   outside `rholim`.
-- `use_new_wdot = .true.` with `ndist = 1`: `wdot_new_maxwellian` calls `QLSUM_NON_MAXWELLIAN` but applies the
-  Maxwellian prefactor (`pi**1.5 * aimag`) instead of `-pi/2 * real`.
+- For Maxwellian species `ql_myra_write` returns `vc_mks` of the last grid point on each rank, and the conversion of B, C,
+  E and F to cgs units uses the one of rank 0. So these coefficients (`fpm`, not the test outputs) depend on the number
+  of ranks: up to 15 % between 4 and 10 ranks in 529-JET-ql.
+- `aorsa2dMain.F` sets `eminus` from `eplus` (after `eplus` was scaled by `sqrt(pscale)`) in the power scaling. It goes to
+  `bharvey_3d`.
+- `fourier.f` uses `vthi`, which is never set. Only for `root = 'slow'` or `'fast'` and the `Ono_disp` file.
 - `ql_myra.f` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value. In a
   mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
   trapped away from the midplane have no midplane pitch angle.

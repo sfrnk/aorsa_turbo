@@ -466,7 +466,7 @@ Take from src/aorsa2din_mod.f90
 
       logical :: use_new_wdot = .false.   !-----if (use_new_wdot .eq. .false.) use original wdote - resonant terms only (default)                                 
 
-                                          !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms					 
+                                          !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
 
 					 
 

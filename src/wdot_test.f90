@@ -173,6 +173,10 @@
       logical :: has_work
       integer, dimension(nnodex*nnodey) :: i_table, j_table
       
+!     The formula is for a Maxwellian. For other distributions keep the wdot of
+!     ql_myra_write, which wdot_inout has on input.
+      if (ndist .eq. 1) return
+
       allocate( dfduper0(nuper, nupar) )
       allocate( dfdupar0(nuper, nupar) )
       

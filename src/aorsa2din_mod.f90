@@ -244,7 +244,7 @@
                                         !-----if (anti_alias .eq. .true. ) anti-aliasing filter (two-thirds rule)
                                           
       logical :: use_new_wdot = .false. !-----if (use_new_wdot .eq. .false.) use original wdote - resonant terms only (default)
-                                        !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms
+                                        !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
       logical :: use_no_damp = .false.  !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation
                                         !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)
       logical :: read_solution = .false.!-----if (read_solution .eq. .true.) skip scalapack solution and read fields from out_fields

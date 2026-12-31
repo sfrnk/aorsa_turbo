@@ -8,7 +8,7 @@
  ! Species 1 (D) is read from a CQL3D file that holds the same Maxwellian as
  ! in 529-JET-ql (make_cql3d.py).
  !
- ! use_new_wdot is .false. because wdot_new_maxwellian is wrong for ndist = 1.
+ ! use_new_wdot = .true. would change wdot of the Maxwellian species only.
  !
  ! Keep nuper-1 and nupar-1 powers of two. ql_myra_write bins velocities with
  ! int(u/du); with these sizes the grid is exact in binary, so points on a bin
