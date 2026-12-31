@@ -1104,19 +1104,15 @@ c      jequat  = nnodey / 2
          z0 = zmaxis
 
          if (myid==0)then
-            write (6, *) "rwleft  = ", rwleft
-            write (6, *) "rwright = ", rwright
-            write (6, *) "ybottom = ", ybottom
-            write (6, *) "ytop    = ", ytop
-
-            write (15, *)
-            write (15, *) "rwleft  = ", rwleft
-            write (15, *) "rwright = ", rwright
-            write (15, *) "ybottom = ", ybottom
-            write (15, *) "ytop    = ", ytop
-
-            write (6, *) "eqdsk       = ", eqdsk
-            write (15, *) "eqdsk       = ", eqdsk
+            do iu = 1, 2
+               u = out_units(iu)
+               write (u, *)
+               write (u, *) "rwleft  = ", rwleft
+               write (u, *) "rwright = ", rwright
+               write (u, *) "ybottom = ", ybottom
+               write (u, *) "ytop    = ", ytop
+               write (u, *) "eqdsk       = ", eqdsk
+            end do
          end if
 
 *        ----------------------------------------------------
@@ -1169,26 +1165,20 @@ c      jequat  = nnodey / 2
          rnz = xkphia / xk0
 
          if(myid==0)then
-            if(n_prof_flux .eq. 0)write(6, *)'use sqrt(poloidal flux)'
-            if(n_prof_flux .ne. 0)write(6, *)'use sqrt(toroidal flux)'
-
-            write(15, 1321)wphase
-            write(15, 1323)vthe
-c            write(15, 1022)rnz
-
-            write(6, 1321)wphase
-            write(6, 1323)vthe
-c            write(6, 1022)rnz
-
-            write(6, 1812)rt
-            write(6, 1809)b0
-            write(6, *) "rmaxis = ", rmaxis
-            write(6, *) "zmaxis = ", zmaxis
-
-            if(n_prof_flux .eq. 0)write(15,*)'use sqrt(poloidal flux)'
-            if(n_prof_flux .ne. 0)write(15,*)'use sqrt(toroidal flux)'
-            write(15, 1812)rt
-            write(15, 1809)b0
+            do iu = 1, 2
+               u = out_units(iu)
+               if (n_prof_flux .eq. 0) then
+                  write(u, *) 'use sqrt(poloidal flux)'
+               else
+                  write(u, *) 'use sqrt(toroidal flux)'
+               end if
+               write(u, 1321)wphase
+               write(u, 1323)vthe
+               write(u, 1812)rt
+               write(u, 1809)b0
+               write(u, *) "rmaxis = ", rmaxis
+               write(u, *) "zmaxis = ", zmaxis
+            end do
          end if
 
          do is = 1, 6
@@ -1746,46 +1736,31 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
 
       if (myid==0)then
 
-         write(6, *) "jmid = ", jmid
-         write(15, *) "jmid = ", jmid
-
-         write(6, *)  "psio = ", psio
-         write(15, *) "psio = ", psio
-         write(6, *)  "psi_tor_max = ", psi_tor_max
-         write(15, *) "psi_tor_max = ", psi_tor_max
-
          write(15, *)"rt = ", rt
          write(15, *)"b0 = ", b0
          write(15, *)"dx = ", dx
          write(15, *)"dy = ", dy
          write(15, *)"drho = ", drho
 
-         write(15, *)
-         write(15, *) "     i    capr  rhoij  capr_bpol  capr_bpol_mid2"
-         write(15, *)
-
-         write(6, *)
-         write(6, *)  "     i    capr  rhoij  capr_bpol  capr_bpol_mid2"
-         write(6, *)
-
-         do i = 1, nnodex
-            write(6,  1312)i, capr(i), rho(i, jequat),
-     &                   capr_bpol(i, jequat), capr_bpol_mid2(i, jequat)
-            write(15, 1312)i, capr(i), rho(i, jequat),
-     &                   capr_bpol(i, jequat), capr_bpol_mid2(i, jequat)
+         do iu = 1, 2
+            u = out_units(iu)
+            write(u, *) "jmid = ", jmid
+            write(u, *) "psio = ", psio
+            write(u, *) "psi_tor_max = ", psi_tor_max
+            write(u, *)
+            write(u, *) "     i    capr  rhoij  capr_bpol",
+     &                  "  capr_bpol_mid2"
+            write(u, *)
+            do i = 1, nnodex
+               write(u, 1312)i, capr(i), rho(i, jequat),
+     &            capr_bpol(i, jequat), capr_bpol_mid2(i, jequat)
+            end do
+            write(u, *)
+            write(u, *) "     n   capr_bpol_mid"
+            do n = 1, nnoderho
+               write(u, 1312)n, capr_bpol_mid(n)
+            end do
          end do
-
-         write(15, *)
-         write(15, *) "     n   capr_bpol_mid"
-
-         write(6, *)
-         write(6, *)  "     n   capr_bpol_mid"
-
-         do n = 1, nnoderho
-            write(6,  1312)n, capr_bpol_mid(n)
-            write(15, 1312)n, capr_bpol_mid(n)
-         end do
-
       end if
 
 *     -----------------------
@@ -1795,8 +1770,6 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
          do j = 1, nnodey
             call midplane(i, j, bmod, bmod_mid(i,j), rho,
      &                nxmx, nymx, nnodex, nnodey, capr, rt, b0, jmid)
-!         if(myid==0) write(*,*)'bratio',i,j,rho(i,j),
-!     &          bmod_mid(i,j),bmod(i,j),rt,b0,jmid
          end do
       end do
 
@@ -1806,15 +1779,11 @@ c         if (myid==0)write(6, 1312)n, rh(n), dh(n)
 
       if (myid==0)then
 
-         write(6, *)
-         write(15, *)
-
-         do i = 1, nnodex
-            do j = 1, nnodey
-              if(j .eq. jequat) then
-                 write(6,  1312)i, x(i), bmod(i, j), bmod_mid(i, j)
-                 write(15, 1312)i, x(i), bmod(i, j), bmod_mid(i, j)
-              end if
+         do iu = 1, 2
+            write(out_units(iu), *)
+            do i = 1, nnodex
+               write(out_units(iu), 1312)i, x(i), bmod(i, jequat),
+     &            bmod_mid(i, jequat)
             end do
          end do
 
@@ -2324,15 +2293,13 @@ c      call polavg(dldb_tot12, dldbavg, rho, nxmx, nymx, nrhomax,
 c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
 
       if(myid==0) then
-         write(6, *)
-         write(6, *)"        i    taup        tauii        nustar",
+         do iu = 1, 2
+            u = out_units(iu)
+            write(u, *)
+            write(u, *)"        i    taup        tauii        nustar",
      &                "     epsa         xnea        xkti"
-         write(6, *)
-
-         write(15,*)
-         write(15,*)"        i    taup        tauii        nustar",
-     &                "     epsa         xnea        xkti"
-         write(15,*)
+            write(u, *)
+         end do
       end if
 
       do i = 1, nnodex
@@ -2405,13 +2372,11 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
      &                             * 1.0 / (1.0 + xnustar * epsa**1.5)
                taup = 1.0 / taup_inv
 
-               if(myid==0) then
-                  if(j .eq. 16) then
-                     write(6, 1312) i, taup, tauii, xnustar, epsa,
-     &                  xn_sp(i,j, 0), xkt_sp(i,j, 1)
-                     write(15,1312) i, taup, tauii, xnustar, epsa,
-     &                  xn_sp(i,j, 0), xkt_sp(i,j, 1)
-                  end if
+               if (myid==0 .and. j .eq. 16) then
+                  do iu = 1, 2
+                     write(out_units(iu), 1312) i, taup, tauii, xnustar,
+     &                  epsa, xn_sp(i,j, 0), xkt_sp(i,j, 1)
+                  end do
                end if
 
 *              ---------------------
@@ -2568,8 +2533,7 @@ c     re_acold is still that of the last point above
          write (6, *) "kperp_max = ", kperp_max
          write(6, *) "xkydisp = ", xkydisp, "mdisp = ",mdisp
          write(6, *) "xkx_ono = ", xkx_ono, "xky_ono = ", xky_ono
-         write (6,  *) "xk_cutoff = ", xk_cutoff
-         write (15, *) "xk_cutoff = ", xk_cutoff
+         call echo("xk_cutoff", xk_cutoff)
       end if
 
 c     -----------------------------
@@ -2747,8 +2711,8 @@ c            end if
             alphae = sqrt(2.0 * xkt_sp(i,j, 0) / xme)
             do n = nkx1, nkx2, max(nkx2 - nkx1, 1)
                do m = nky1, nky2, max(nky2 - nky1, 1)
-                  zetai = (urot(i, j,3,1) * xkxsav(n) + urot(i, j,3,
-     &               2) * xkysav(m)
+                  zetai = (urot(i, j,3,1) * xkxsav(n)
+     &                   + urot(i, j,3,2) * xkysav(m)
      &                   + urot(i, j,3,3) * xkphi(i)) * alphae / omgrf
                   zetai_max = max(zetai_max, zetai)
                   zetai_min = min(zetai_min, zetai)
@@ -2762,30 +2726,16 @@ c            end if
 
       if (myid==0) then
 
-         write(15, *) "xjx_max = ", xjx_max
-         write(15, *) "xjy_max = ", xjy_max
-         write(15, *) "xjz_max = ", xjz_max
-
-         write( 6, *) "xjx_max = ", xjx_max
-         write( 6, *) "xjy_max = ", xjy_max
-         write( 6, *) "xjz_max = ", xjz_max
-
-         write(15, *) "xjx_min = ", xjx_min
-         write(15, *) "xjy_min = ", xjy_min
-         write(15, *) "xjz_min = ", xjz_min
-
-         write(15, *) "dKdL_min = ", dKdL_min
-         write(15, *) "dKdL_max = ", dKdL_max
-
-         write(6,  *) "dKdL_min = ", dKdL_min
-         write(6,  *) "dKdL_max = ", dKdL_max
-
-         write(15, *) "zetai_min = ", zetai_min
-         write(15, *) "zetai_max = ", zetai_max
-
-         write(6, *) "zetai_min = ", zetai_min
-         write(6, *) "zetai_max = ", zetai_max
-
+         call echo("xjx_max", xjx_max)
+         call echo("xjy_max", xjy_max)
+         call echo("xjz_max", xjz_max)
+         call echo("xjx_min", xjx_min)
+         call echo("xjy_min", xjy_min)
+         call echo("xjz_min", xjz_min)
+         call echo("dKdL_min", dKdL_min)
+         call echo("dKdL_max", dKdL_max)
+         call echo("zetai_min", zetai_min)
+         call echo("zetai_max", zetai_max)
       end if
 
 *     ------------------------------------------------------------------
@@ -2900,17 +2850,10 @@ c            end if
             write(15, *) "read_ztable = ", read_ztable
             write(6 , *) "read_ztable = ", read_ztable
 
-            write(15, *) "dKdL_min_table = ", dKdL_min_table
-            write(15, *) "dKdL_max_table = ", dKdL_max_table
-
-            write(6,  *) "dKdL_min_table = ", dKdL_min_table
-            write(6,  *) "dKdL_max_table = ", dKdL_max_table
-
-            write(15, *) "zetai_min_table = ", zetai_min_table
-            write(15, *) "zetai_max_table = ", zetai_max_table
-
-            write(6, *) "zetai_min_table = ", zetai_min_table
-            write(6, *) "zetai_max_table = ", zetai_max_table
+            call echo("dKdL_min_table", dKdL_min_table)
+            call echo("dKdL_max_table", dKdL_max_table)
+            call echo("zetai_min_table", zetai_min_table)
+            call echo("zetai_max_table", zetai_max_table)
          end if
 
       end if
@@ -2944,8 +2887,8 @@ c            end if
       call wave_alloc(icontxt, nprow, npcol, myrow, mycol, nbatch)
       nrow = 3 * nfree
       if (myid.eq.0) then
-         do k = 6, 15, 9
-            write (k, 6839) 3 * nmodes, nrow,
+         do iu = 1, 2
+            write (out_units(iu), 6839) 3 * nmodes, nrow,
      &         (16. * nrow / 1000000.) * nrow / nproc
          end do
       end if
@@ -3012,11 +2955,12 @@ c            end if
       gflops  = ops / time / 1.0e+09
       gflopsp = gflops / nproc
       if (myid.eq.0) then
-         do k = 6, 15, 9
-            write(k, *) 'Condition number is ', rcond, anorm
-            write(k, 839) nrow, nproc
-            write(k, 837) gflops
-            write(k, 838) gflopsp
+         do iu = 1, 2
+            u = out_units(iu)
+            write(u, *) 'Condition number is ', rcond, anorm
+            write(u, 839) nrow, nproc
+            write(u, 837) gflops
+            write(u, 838) gflopsp
          end do
       endif
   839 format('nrow =', i10, 5x, 'nproc =', i10)
@@ -3145,50 +3089,13 @@ c              if (nperp .gt. 1.0) then
       else
 
 *     include only modes close to the slow or fast wave
-      call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   ealpha,
-     &   ealphak, nxmx, nymx,
-     &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-     &   myid, nproc, icontxt,
-     &   urot,
-     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
-     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
-     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
-     &   capr, y, jmid,
-     &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
-     &   xk_cutoff)
-
-      call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   ebeta,
-     &   ebetak, nxmx, nymx,
-     &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-     &   myid, nproc, icontxt,
-     &   urot,
-     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
-     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
-     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
-     &   capr, y, jmid,
-     &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
-     &   xk_cutoff)
+      call filtered_field(ealphak, ealpha, 0)
+      call filtered_field(ebetak, ebeta, 0)
 
       end if
 
 *     for root = 'none', only the dispersion relation of one mode
-      call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   eb,
-     &   ebk, nxmx, nymx,
-     &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-     &   myid, nproc, icontxt,
-     &   urot,
-     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
-     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
-     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 1,
-     &   capr, y, jmid,
-     &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
-     &   xk_cutoff)
+      call filtered_field(ebk, eb, 1)
 
       do i = 1, nnodex
          kimag_slow(i) = aimag(sqrt(xkperp2_slow(i,jmid)))
@@ -3202,10 +3109,8 @@ c              if (nperp .gt. 1.0) then
       spa_fast = 1.0 - exp(-2.0 * ans)
 
       if (myid==0) then
-         write(15, *) "spa_slow = ", spa_slow
-         write(6,  *) "spa_slow = ", spa_slow
-         write(15, *) "spa_fast = ", spa_fast
-         write(6,  *) "spa_fast = ", spa_fast
+         call echo("spa_slow", spa_slow)
+         call echo("spa_fast", spa_fast)
       end if
 
       call profend('inverse Fourier transform', .true.)
@@ -3245,57 +3150,8 @@ c              if (nperp .gt. 1.0) then
          end do
       end do
 
-      if (myid==0) then
-         write(15, 910)
-         write(15, 930)
-         write(15, 920)
-         write(15, 940)
-         write(15, 920)
-
-         write(6, 910)
-         write(6, 930)
-         write(6, 920)
-         write(6, 940)
-         write(6, 920)
-
-         i = idiag
-         do j = 1, nnodey
-            write(6,  900)i, j, capr(i), y(j),
-     &                                 ealpha(i,j), ebeta(i,j), eb(i,j)
-            write(15, 900)i, j, capr(i), y(j),
-     &                                 ealpha(i,j), ebeta(i,j), eb(i,j)
-         end do
-
-         write(15, 910)
-         write(15, 930)
-         write(15, 920)
-         write(15, 940)
-         write(15, 920)
-
-         write(6, 910)
-         write(6, 930)
-         write(6, 920)
-         write(6, 940)
-         write(6, 920)
-
-         j = jdiag
-         do i = 1, nnodex
-            write(6,  900)i, j, capr(i), y(j),
-     &                                 ealpha(i,j), ebeta(i,j), eb(i,j)
-            write(15, 900)i, j, capr(i), y(j),
-     &                                 ealpha(i,j), ebeta(i,j), eb(i,j)
-         end do
-      endif
-
-  900 format(i5, i5, 1p,9e12.3)
-  940 format(" " , "   i", "    j",
-     &                    5x, "  R(i) ", 5x, "  Z(j) ",
-     &                    3x, "re ealp", 5x, "im ealp",
-     &                    5x, "re ebet", 5x, "im ebet",
-     &                    5x, " re eb ", 5x, " im eb ")
-  910 format ("1")
-  920 format ("0")
-  930 format(3x, 'rf electric field in Stix frame')
+      if (myid==0) call print_field('Stix', 'e alp', 'e bet',
+     &   ' eb  ', ealpha, ebeta, eb)
 
 *     ----------------------------------------------
 *     Calculate E in the Lab frame and eplus, eminus
@@ -3366,51 +3222,8 @@ c              if (nperp .gt. 1.0) then
          end do
       end do
 
-      if (myid==0) then
-         write(15, 910)
-         write(15, 1930)
-         write(15, 920)
-         write(15, 1940)
-         write(15, 920)
-
-         write(6, 910)
-         write(6, 1930)
-         write(6, 920)
-         write(6, 1940)
-         write(6, 920)
-
-         i = idiag
-         do j = 1, nnodey
-            write(6,  900)i, j, capr(i), y(j), ex(i,j), ey(i,j), ez(i,j)
-            write(15, 900)i, j, capr(i), y(j), ex(i,j), ey(i,j), ez(i,j)
-         end do
-
-         write(15, 910)
-         write(15, 1930)
-         write(15, 920)
-         write(15, 1940)
-         write(15, 920)
-
-         write(6, 910)
-         write(6, 1930)
-         write(6, 920)
-         write(6, 1940)
-         write(6, 920)
-
-         j = jdiag
-         do i = 1, nnodex
-            write(6,  900)i, j, capr(i), y(j), ex(i,j), ey(i,j), ez(i,j)
-            write(15, 900)i, j, capr(i), y(j), ex(i,j), ey(i,j), ez(i,j)
-         end do
-      endif
-
- 1940 format(" " , "   i", "    j",
-     &                    5x, "  R(i) ", 5x, "  Z(j) ",
-     &                    4x, " re ex", 6x, " im ex",
-     &                    6x, " re ey", 6x, " im ey",
-     &                    6x, " re ez", 6x, " im ez")
-
- 1930 format(3x, 'rf electric field in Lab frame')
+      if (myid==0) call print_field('Lab', ' ex  ', ' ey  ',
+     &   ' ez  ', ex, ey, ez)
 
       call profend('lab frame fields')
 
@@ -3418,31 +3231,16 @@ c              if (nperp .gt. 1.0) then
 *     Calculate minimum and maximum xkprl
 *     -----------------------------------
       call profstart('range of k_parallel')
-      kz_range = wave_kz_range(points(omgc_sp(:,:,
-     &   2) / (2.0 * vthi0_sp(2))), myid,
-     &                         nproc)
+      kz_range = wave_kz_range(points(omgc_sp(:,:,2)
+     &   / (2.0 * vthi0_sp(2))), myid, nproc)
       call profend('range of k_parallel', .true.)
 
       if (myid==0) then
 
-!         write(15, *) "xjx_max = ", xjx_max
-!         write(15, *) "xjy_max = ", xjy_max
-!         write(15, *) "xjz_max = ", xjz_max
-
-         write(15, *) "xkprl_max = ", kz_range(1)
-         write(15, *) "xkprl_pos_min = ", kz_range(2)
-         write(15, *) "xkprl_neg_max = ", kz_range(3)
-         write(15, *) "xkprl_min = ", kz_range(4)
-
-!         write(6, *) "xjx_max = ", xjx_max
-!         write(6, *) "xjy_max = ", xjy_max
-!         write(6, *) "xjz_max = ", xjz_max
-
-         write(6, *) "xkprl_max = ", kz_range(1)
-         write(6, *) "xkprl_pos_min = ", kz_range(2)
-         write(6, *) "xkprl_neg_max = ", kz_range(3)
-         write(6, *) "xkprl_min = ", kz_range(4)
-
+         call echo("xkprl_max", kz_range(1))
+         call echo("xkprl_pos_min", kz_range(2))
+         call echo("xkprl_neg_max", kz_range(3))
+         call echo("xkprl_min", kz_range(4))
       end if
 
 !*     ---------------------------------
@@ -3630,43 +3428,11 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
                    spy(i, j) = 1. / (2. * xmu0) * real(
      1                         conjg(ex(i,j)) * bzwave(i,j)
      1                       - conjg(ez(i,j)) * bxwave(i,j)  )
-
-c                  dspxdx(i) = 1. / (2. * xmu0 * omgrf) * imag(
-c    1                conjg(deydx(i)) * (deydx(i) - zi * xky * ex(i))
-c    1              + conjg(ey(i)) * (d2eydx(i) - zi * xky * dexdx(i))
-c    1              + conjg(dezdx(i)) * (dezdx(i) - zi * xkz * ex(i))
-c    1              + conjg(ez(i)) * (d2ezdx(i) - zi * xkz * dexdx(i)))
-
-c                  divsp(i) = dspxdx(i)
-c     1               + zi * xky * spy(i) + zi * xkz * spz(i)
                end if
             end if
-            if (1==0) then !comment out for now , axis behavior
-            if (i==1 .and. j/=1 .and. j/=nnodex) then
-                   dezdx = (ez(i+1, j) - ez(i-1, j)) / (2.0 * dx)
-                   dezdy = (ez(i, j+1) - ez(i, j-1)) / (2.0 * dy)
-                   deydx = 0.0 !(ey(i+1, j) - ey(i-1, j)) / (2.0 * dx) ! indep of R
-                   dexdy = 0.0 !(ex(i, j+1) - ex(i, j-1)) / (2.0 * dy) ! eR ->0
+*           The first point, i = 1, could be done with dEx/dy = dEy/dx = 0 on
+*           the axis of a mirror. This was tried and switched off.
 
-                   bxwave(i, j) = 1. / (zi * omgrf)
-     &                * (zi * xkphi(i) * ey(i,j) - dezdy)
-                   bzwave(i, j) = 1. / (zi * omgrf)
-     &                * (dexdy - deydx) !Bphi->0 as R->0
-                   bywave(i, j) = 1. / (zi * omgrf) * (ez(i,j) / capr(i)
-     &                + dezdx - zi * xkphi(i) * ex(i,j))
-
-                   spx(i, j) = 1. / (2. * xmu0) * real(
-     &                         conjg(ez(i,j)) * bywave(i,j)
-     &                       - conjg(ey(i,j)) * bzwave(i,j)  )
-                   spz(i, j) = 1. / (2. * xmu0) * real(
-     &                         conjg(ey(i,j)) * bxwave(i,j)
-     &                       - conjg(ex(i,j)) * bywave(i,j)  )
-                   spy(i, j) = 1. / (2. * xmu0) * real(
-     &                         conjg(ex(i,j)) * bzwave(i,j)
-     &                       - conjg(ez(i,j)) * bxwave(i,j)  )
-               
-            end if
-            end if
 !*           ---------------------------------
 !*           Calculate radial and theta force:
 !*           ---------------------------------
@@ -4995,6 +4761,7 @@ c      write(6,*) "finished plots; starting deallocation"
      &           6x,"re om2",6x,"re om3",6x,"re omgpi",4x,"re omglh",
      &           4x," xne  ",6x," Acold")
 
+  920 format ("0")
  9164 format(" ",1x," j  ",  3x," R(x) ",
      &           6x,"  y   ",6x," btau ",6x," bmod ",6x,"re om1",
      &           6x,"re om2",6x,"re om3",6x,"re omgpi",4x,"re omglh",
@@ -5220,6 +4987,69 @@ c      write(6,*) "finished plots; starting deallocation"
 
       to_lab = urot(i,j,1,k) * a + urot(i,j,2,k) * b + urot(i,j,3,k) * c
       end function to_lab
+
+*     ------------------------------------------------------------------
+*     Print name and value to standard output and out15
+*     ------------------------------------------------------------------
+      subroutine echo(name, v)
+      character(*), intent(in) :: name
+      real, intent(in) :: v
+
+      write(6, *) name//" = ", v
+      write(15, *) name//" = ", v
+      end subroutine echo
+
+
+*     ------------------------------------------------------------------
+*     Print a field along the lines i = idiag and j = jdiag
+*     ------------------------------------------------------------------
+      subroutine print_field(frame, name1, name2, name3, f1, f2, f3)
+      character(*), intent(in) :: frame, name1, name2, name3
+      complex, intent(in), dimension(nxmx, nymx) :: f1, f2, f3
+      integer :: i, j, iu, u, line
+
+      do iu = 1, 2
+         u = out_units(iu)
+         do line = 1, 2
+            write(u, '("1")')
+            write(u, '(3x, a)') 'rf electric field in '//frame//' frame'
+            write(u, 940) 're '//name1, 'im '//name1, 're '//name2,
+     &         'im '//name2, 're '//name3, 'im '//name3
+            do i = 1, nnodex
+               do j = 1, nnodey
+                  if (line .eq. 1 .and. i .eq. idiag .or.
+     &                line .eq. 2 .and. j .eq. jdiag) write(u, 900)
+     &               i, j, capr(i), y(j), f1(i,j), f2(i,j), f3(i,j)
+               end do
+            end do
+         end do
+      end do
+  900 format(i5, i5, 1p,9e12.3)
+  940 format("    i    j", 7x, "R(i)", 8x, "Z(j)", 1x, 6(4x, a8))
+      end subroutine print_field
+
+
+*     ------------------------------------------------------------------
+*     Field in real space from the modes fk that are close to the slow or
+*     fast wave (root), and with ono = 1 the dispersion of one mode
+*     ------------------------------------------------------------------
+      subroutine filtered_field(fk, f, ono)
+      complex, intent(in) :: fk(nkdim1:nkdim2, mkdim1:mkdim2)
+      complex, intent(inout) :: f(nxmx, nymx)
+      integer, intent(in) :: ono
+
+      call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
+     &   f, fk, nxmx, nymx, nkdim1, nkdim2, mkdim1, mkdim2,
+     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
+     &   myid, nproc, icontxt, urot,
+     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
+     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
+     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, ono,
+     &   capr, y, jmid,
+     &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
+     &   xk_cutoff)
+      end subroutine filtered_field
+
 
 *     ------------------------------------------------------------------
 *     Quasilinear coefficients, wdot and forces of species is.
@@ -5995,8 +5825,8 @@ c      write(6,*) "finished plots; starting deallocation"
      &               xkysav(m), xkphi(i), upshift, xk_cutoff, kperp_max,
      &               xkalp, xkbet, xkprl, xkperp)
                   call delta_(delta, rho(i,j), gradprlb(i,j), bmod(i,j),
-     &               xme, qe, xnuomea(i,j), xkt_sp(i,j, 0), omgc_sp(i,j,
-     &               0),
+     &               xme, qe, xnuomea(i,j), xkt_sp(i,j,0),
+     &               omgc_sp(i,j,0),
      &               omgp2_sp(i,j, 0), lmaxe, nzfun, eps0, omgrf, xkprl,
      &               xkperp, z0_table1, z1_table1, z2_table1,
      &               zetai_table, dKdL_table, dKdL(i, j, n, m),

@@ -56,57 +56,6 @@ c
       end do
 
       end subroutine flux_to_rz
-      
-c
-c***************************************************************************
-c
-      subroutine fluxavg3(f, favg, rho, nxdim, nydim, nrhodim,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, r0, vol)
-
-      implicit none
-
-      integer nxdim, nydim, nrhodim, nnodex, nnodey, nnoderho
-      integer n, i, j
-
-      real f(nxdim, nydim), favg(nrhodim), rho(nxdim, nydim), r0,
-     &   drho, dx, dy, fvol(nrhodim), vol(nrhodim), capr(nxdim)
-
-
-      do n = 1, nnoderho
-          fvol(n) = 0.0
-          vol(n) = 0.0
-          favg(n) = 0.0
-      end do
-
-      do i = 1, nnodex
-         do j = 1, nnodey
-            n = int(rho(i,j) / drho) + 1
-            if(n .le. nnoderho)then
-               fvol(n) = fvol(n) + dx * dy * capr(i)  * f(i,j)
-               vol(n) =  vol(n) + dx * dy * capr(i) 
-            end if
-         end do
-      end do
-
-      do n = 1, nnoderho
-         favg(n) = 0.0
-         if(vol(n) .ne. 0.0)favg(n) = fvol(n) / vol(n)
-      end do
-
-      do n = 2, nnoderho -1
-         if(favg(n) .eq. 0.0)then
-            favg(n) = (favg(n-1) + favg(n+1)) / 2.0
-         end if
-      end do
-
-      if (favg(1) .eq. 0.0) favg(1) = favg(2)
-      if (favg(nnoderho) .eq. 0.0) favg(nnoderho) = favg(nnoderho - 1)
-
-
-  100 format (1i10, 1p,8e12.4)
-  102 format (2i10)
-      return
-      end
 
 
 
