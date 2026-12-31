@@ -166,6 +166,10 @@
          istatus = nf90_inquire_dimension(ncid, rdim, len = lrz)
          istatus = nf90_inquire_dimension(ncid, gkdim,len = ngen)
          istatus = nf90_inquire_dimension(ncid, kdim, len = ntotal)
+         if (isp > ngen) then
+            write(*,*) 'read_cql3d: no distribution of species', isp, 'in ', netcdfnm
+            stop 1
+         end if
 
 !c ************* Allocate space for Harvey arrays.
 

@@ -2637,7 +2637,7 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
 
             call blacs_barrier(icontxt, 'All')
 
-            call get_open('cql3d.out')
+            call get_open('cql3d_f2.out')
 
 !           ---------------------------------------------
 !           Read data from CQL3D in u_perp and u_parallel
