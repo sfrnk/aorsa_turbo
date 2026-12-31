@@ -6,12 +6,13 @@
   test/bench.py 529-JET --grid 1x1 --threads 10      1 rank with 10 threads
   test/bench.py 529-JET --set lmax=5                 change an input of aorsa2d.in
   test/bench.py --show ref new --top 10              compare stored results, with the largest timers
+  test/bench.py 529-JET --ref ../old/xaorsa2d --same         are all output files identical? (for a refactoring)
 
 Runs go one after the other, since parallel runs disturb each other. They use test/work/<label>/<case>/ and are
 appended to test/work/<label>.json. Times are wall-clock seconds around mpirun, so they include the start and end of
 MPI; the timers are those of profstat.dat (src/prof_mod.f90). At most one thread per core: 10 on the laptop.
 """
-import argparse, glob, json, os, re, shutil, statistics, subprocess, sys, time
+import argparse, collections, filecmp, glob, json, os, re, shutil, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WORK = os.path.join(HERE, 'work')
@@ -63,7 +64,10 @@ def run(case, exe, label, opt):
         rc = subprocess.run(opt.mpirun.format(n=n, t=t).split() + [os.path.abspath(exe)], cwd=d, stdout=log,
                             stderr=subprocess.STDOUT, env=env).returncode
     wall = time.perf_counter() - start
-    if rc: sys.exit('%s failed with status %d, see %s/logfile' % (case, rc, d))
+    if rc:
+        print('%-8s %s failed with status %d, see %s/logfile' % (label, case, rc, d), flush=True)
+        if opt.same: return rc
+        sys.exit(1)
     rec = dict(case=case, ranks=n, threads=opt.threads, set=opt.set, wall=wall, exe=os.path.abspath(exe),
                date=time.strftime('%F %T'), prof=read_prof(d + '/profstat.dat'))
     fn = os.path.join(WORK, label + '.json')
@@ -72,6 +76,42 @@ def run(case, exe, label, opt):
     total = rec['prof'].get('total', {}).get('total_max')
     print('%-8s %-14s %2d x %-2d %9.3f s%s' % (label, case, n, opt.threads, wall,
           '   (%.3f s in the timers)' % total if total else ''), flush=True)
+    return 0
+
+
+def content(fn):
+    """A file without what differs from run to run: the date of plots"""
+    with open(fn, 'rb') as f: data = f.read()
+    return re.sub(rb'%%CreationDate.*|/CreationDate.*', b'', data) if fn.endswith(('.ps', '.pdf')) else data
+
+
+def messages(fn):
+    """Printed output without spacing, times and the git commit; sorted, because the lines of several ranks mix"""
+    skip = re.compile(r'git|time for|flops|peak memory', re.I)
+    with open(fn, errors='replace') as f: lines = re.split(r'\n *timer +calls', f.read())[0].split('\n')
+    return sorted(' '.join(l.split()) for l in lines if l.strip() and not skip.search(l))
+
+
+def same(case, label, ref, fail):
+    """Compare all output files of two runs byte for byte. Printed output (logfile, out15) may differ in spacing"""
+    a, b = (os.path.join(WORK, l, case) for l in (label, ref))
+    if fail[0] or fail[1]:
+        print('SAME?    %s: status %d, reference %d' % (case, *fail)); return fail[0] == fail[1]
+    files = sorted(set(os.listdir(a)) | set(os.listdir(b)))
+    bad = []
+    for f in files:
+        x, y = os.path.join(a, f), os.path.join(b, f)
+        if f == 'profstat.dat': continue
+        if not (os.path.exists(x) and os.path.exists(y)): bad.append(f + ' (only in one)')
+        elif f in ('logfile', 'out15'):
+            new, old = (collections.Counter(messages(z)) for z in (x, y))
+            if new != old:
+                print('  note: the text of %s differs (%d lines new, %d gone)' % (f, sum((new - old).values()), sum((old - new).values())))
+                for sign, d in ('+', new - old), ('-', old - new): print(*('    %s %s' % (sign, l[:110]) for l in list(d)[:4]), sep='\n')
+        elif not filecmp.cmp(x, y, shallow=False) and content(x) != content(y): bad.append(f)
+    print('%s %s: %d files%s' % ('DIFFER  ' if bad else 'SAME    ', case, len(files), ', different: ' + ' '.join(bad) if bad else ''),
+          flush=True)
+    return not bad
 
 
 def show(labels, top):
@@ -103,12 +143,19 @@ def main():
     p.add_argument('--threads', type=int, default=1, help='threads per rank (default 1)')
     p.add_argument('--set', action='append', default=[], metavar='NAME=VALUE', help='input of aorsa2d.in')
     p.add_argument('--dump', action='store_true', help='write the full-precision dump (compare_dump.py)')
+    p.add_argument('--same', action='store_true', help='compare all output files with those of --ref, byte for byte. '
+                   'Build both with OPTIMIZATION="-O1 -ffp-contract=off", so that they round in the same way')
     p.add_argument('--mpirun', default='mpirun --map-by slot:PE={t} --bind-to core -n {n}')
     p.add_argument('--show', nargs='+', metavar='LABEL'); p.add_argument('--top', type=int, default=0)
     opt = p.parse_args()
     if opt.show: return show(opt.show, opt.top)
     if not opt.cases: p.error('no case given')
     opt.set = dict(s.split('=', 1) for s in opt.set)
+    if opt.same:
+        if not opt.ref: p.error('--same needs --ref')
+        opt.dump, ref = True, opt.label + '-ref'
+        ok = [same(c, opt.label, ref, [run(c, opt.exe, opt.label, opt), run(c, opt.ref, ref, opt)]) for c in opt.cases]
+        return 0 if all(ok) else 1
     for _ in range(opt.repeat):
         for case in opt.cases:
             if opt.ref: run(case, opt.ref, 'ref', opt)
