@@ -3680,6 +3680,10 @@ c     &                  (ti6limj - Tmini6) * exp(- drho1 / scrape)
 *     read profile data from the plasma state:
 *     ---------------------------------------
       if (iprofile .eq. 5 .or. iprofile .eq. 6) then
+*        The plasma state has no slowing-down species; xna_slo is used below
+*        for charge neutrality
+         xna_slo = 0.0
+
 *        ----------------------------------------------------------
 *        iprofile = 5: numerical profiles for core but analytic SOL
 *        iprofile = 6: numerical profiles for both core and SOL
