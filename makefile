@@ -148,8 +148,8 @@ F90_r4       = $(FC) -c $(COMMON_OPTION3) #$(INCLUDE_DIRS)
 F90_4        = $(FC) -c $(COMMON_OPTION4) #$(INCLUDE_DIRS)
 F90_LOAD     = $(FC)    $(COMMON_OPTION) #$(INCLUDE_DIRS)
 
+# OPTIMIZATION can be set in the machine file
 INLINE=
-OPTIMIZATION =  
 F90FLAGS += $(INLINE) $(OPTIMIZATION) $(MOD_DIR_FLAG)
 
 COMPILE90          = $(F90)          $(F90FLAGS) $(DEFS)
