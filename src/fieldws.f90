@@ -7,6 +7,7 @@
 
 module fieldws_mod
 
+  use, intrinsic :: iso_fortran_env, only: real32, real64
   use text_io
   use plot_lib
   use prof_mod, only: profstart, profend
@@ -908,8 +909,9 @@ end subroutine fieldws
     integer :: nnoderho, nuper, nupar, n_psi, n_u, i_psi(ns), i_uperp, i, k, m, u, i_theta(7)
     integer, allocatable :: n_theta(:), first(:)
     real :: unused(2), vc_cgs, xmi, e_ev, vperp_mks, duperp
-    real, allocatable :: uperp(:), upara(:), bql(:, :, :), cql(:, :, :), rho_cql(:), v(:), f(:), f_cart(:, :, :)
-    real, allocatable :: bql_s(:, :, :), cql_s(:, :, :), curves(:, :), kick(:, :)
+    real, allocatable :: uperp(:), upara(:), rho_cql(:), v(:), f(:), f_cart(:, :, :), curves(:, :), kick(:, :)
+    ! 8 bytes: B in cgs units can be larger than the limit of 4 bytes, 3.4e38
+    real(real64), allocatable :: bql(:, :, :), cql(:, :, :), bql_s(:, :, :), cql_s(:, :, :)
     character(len=1) :: digit
     character(len=32) :: title
     character(len=120) :: line
@@ -970,8 +972,8 @@ end subroutine fieldws
     do k = 1, ns
        write(digit, '(i1)') k
        call plot_contour('bqlavg(ipsi='//digit//',u_{perp},u_{para})', 'u_{para}', 'u_{perp}', upara, uperp, &
-            bql_s(:, :, k)/1.0e+36, 20)
-       call vtk_scalar(u, 'bqlavg_psi'//digit, bql_s(:, :, k)/1.0e+36)
+            real(bql_s(:, :, k)/1.0e+36, real32), 20)
+       call vtk_scalar(u, 'bqlavg_psi'//digit, real(bql_s(:, :, k)/1.0e+36, real32))
     end do
     close(u)
     u = new_file('Cql_avg_2D.vtk')
@@ -979,8 +981,8 @@ end subroutine fieldws
     do k = 1, ns
        write(digit, '(i1)') k
        write(title, '("cqlavg(psi=", f6.3, ")")') rho_cql(i_psi(k))
-       call plot_contour(trim(title), 'u_{para}', 'u_{perp}', upara, uperp, cql_s(:, :, k)/1.0e+26, 20)
-       call vtk_scalar(u, 'cqlavg_psi'//digit, cql_s(:, :, k)/1.0e+26)
+       call plot_contour(trim(title), 'u_{para}', 'u_{perp}', upara, uperp, real(cql_s(:, :, k)/1.0e+26, real32), 20)
+       call vtk_scalar(u, 'cqlavg_psi'//digit, real(cql_s(:, :, k)/1.0e+26, real32))
     end do
     close(u)
 
@@ -1065,8 +1067,10 @@ end subroutine fieldws
     ! it belongs to the point halfway. The last one is outside the plasma and is not used.
     ! ql_plot_interp = 1: linear in rho, constant beyond the first and last point. 0: nearest point
     function at_rho(coef, rho0) result(coef0)
-      real, intent(in) :: coef(:, :, :), rho0
-      real :: coef0(size(coef, 1), size(coef, 2)), x, w
+      real(real64), intent(in) :: coef(:, :, :)
+      real, intent(in) :: rho0
+      real(real64) :: coef0(size(coef, 1), size(coef, 2))
+      real :: x, w
       integer :: n
       x = (rho0 - rhon(1))/(rhon(2) - rhon(1)) + 0.5         ! n halfway between rhon(n) and rhon(n+1)
       x = min(max(x, 1.0), real(nnoderho - 1))
@@ -1081,8 +1085,9 @@ end subroutine fieldws
 
     ! in eV. b: B in cgs units, u: u_parallel (the .001 avoids 0)
     elemental real function energy_kick(b, u)
-      real, intent(in) :: b, u
-      energy_kick = (xmi/q)*sqrt(2.*b/(abs(u + .001)*vc_cgs))*1.0e-04
+      real(real64), intent(in) :: b
+      real, intent(in) :: u
+      energy_kick = real((xmi/q)*sqrt(2.*b/(abs(u + .001)*vc_cgs))*1.0e-04, real32)
     end function energy_kick
   end subroutine velocity_space_pages
 
