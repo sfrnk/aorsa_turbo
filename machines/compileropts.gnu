@@ -24,6 +24,11 @@ COMMON_OPTION4 = -fdefault-real-8 -fdefault-double-8
 MOD_DIR_FLAG = -J $(MOD_DIR)
 F90FLAGS += $(C13_ARGS)
 
+# With optimization, gfortran 11 leaves out values of input/output lists like
+#   (((f(i,j,k), i = 1, n(k)), j = 1, m), k = 1, l)
+# (first bound depends on the last index; cql3d_setup.f90 has such lists)
+F90FLAGS += -fno-frontend-optimize
+
 # threads, and vector math in the kernels (needs -ffast-math in gfortran)
 OPENMP_FLAG = -fopenmp
 FAST_MATH_FLAG = -ffast-math

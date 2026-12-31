@@ -168,6 +168,8 @@ usually has to be repeated for each one.
 - **Locals are SAVEd in files built with the default `COMPILE90` rule** (`-fno-automatic`), so an uninitialized local
   keeps its value from the last call. The 4-byte files above, `orbit.f`, `rf2x_setup2.f`, `profile_setup.f` and
   `CQL3D_SETUP/` have their own rules without it.
+- **Input/output lists with a bound that depends on another index**, like `(((f(i,j,k), i = 1, n(k)), j = 1, m),
+  k = 1, l)`: optimized gfortran 11 leaves out values. `-fno-frontend-optimize` in `compileropts.gnu` prevents it.
 - **Unset arrays look like zeros.** Large allocations usually start as zeros, so an array that is never set can pass
   every test. Check a new case or code path with `MALLOC_PERTURB_=10` (fills memory with huge numbers; 90 gives tiny
   ones and hides the problem) or with valgrind on a small grid.
