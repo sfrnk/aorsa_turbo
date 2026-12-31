@@ -118,6 +118,11 @@ The last four are times per mode on one core: per resonance, per harmonic, and t
 - For CQL3D distributions: a series instead of logarithms far from the resonance (not faster), differences of
   logarithms (loses digits), tables of low rank (not faster).
 - Block lengths of 64 and 256 instead of 128 modes in the quasilinear sums: no difference.
+- gfortran 14.3 instead of 11.4: no gain in whole runs. With 10 threads `529-JET` takes 3.72 s with both (medians of 7
+  runs), `529-JET-ql` 0.435 instead of 0.441 s, and the large case 185 instead of 181 s (1 run each; the difference is
+  in the LU, which is OpenBLAS). On one thread the quasilinear operator is 7 to 9 % faster and the matrix fill 2 to 4 %.
+  Results agree to 4e-9.
+- `-mtune=alderlake` with gfortran 11, which uses `-mtune=generic` for this processor: no gain.
 
 ## Accuracy
 
