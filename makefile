@@ -127,11 +127,6 @@ ifeq ($(LMOD_SYSHOST),perlmutter)
     $(info System identified as Perlmutter AOCC)
     SYSTEM_IDENTIFIED = 1
   endif
-  ifeq ($(PE_ENV),INTEL)
-    include $(MACHINE_DIR)/makeopts.perlmutter.intel
-    $(info System identified as Perlmutter INTEL)
-    SYSTEM_IDENTIFIED = 1
-  endif
 endif
 
 ifeq ($(UNAME_S),Darwin) # OSX
@@ -158,10 +153,7 @@ ifeq ($(LSB_IS),Ubuntu)
 endif
 
 ifeq ($(SLURM_CLUSTER_NAME),eofe7) #building on node
-ifeq ($(LSB_IS),Rocky)
-  include $(MACHINE_DIR)/makeopts.engagingr8.gnu
-  SYSTEM_IDENTIFIED = 1
-else
+ifneq ($(LSB_IS),Rocky) # these files are for CentOS 7
   ifdef MKLROOT
   include $(MACHINE_DIR)/makeopts.eofe7.intel
   $(info "Intel found" )

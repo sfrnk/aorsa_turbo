@@ -17,8 +17,6 @@ make clean      # exits with an error if nothing has been built yet
   hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
   compiler family are in `machines/compileropts.{gnu,intel,aocc}`. make runs in the top directory, so these files
   include each other with `$(MACHINE_DIR)/`.
-- `makeopts.perlmutter.intel` and `makeopts.engagingr8.gnu` are named in the makefile but do not exist, so the build
-  stops on those systems.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
 - On Ubuntu, `-lblas` is OpenBLAS if `libopenblas-dev` is installed, otherwise the reference BLAS, whose solve is about
   5 times slower. Changing `machines/*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
