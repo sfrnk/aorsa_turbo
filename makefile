@@ -32,6 +32,7 @@ OBJ_FILES = \
  $(OBJ_DIR)/git_version.o \
  $(OBJ_DIR)/prof_mod.o \
  $(OBJ_DIR)/dump_mod.o \
+ $(OBJ_DIR)/text_io.o \
  $(OBJ_DIR)/cbessel_mod.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
@@ -215,6 +216,15 @@ $(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
 
 $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
 
+# fast text files
+$(OBJ_DIR)/aorsa2dMain.o \
+$(OBJ_DIR)/eqdsk_setup.o \
+$(OBJ_DIR)/eqdsk_plot.o \
+$(OBJ_DIR)/rf2x_setup2.o \
+$(OBJ_DIR)/dql_write.o \
+$(OBJ_DIR)/scale.o \
+$(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/text_io.o $(OBJ_DIR)/prof_mod.o
+
 # main program
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod.o \
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
@@ -256,7 +266,7 @@ $(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/electron_ztable.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_FAST) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
-$(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+$(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/text_io.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_OMP) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
 $(OBJ_DIR)/rf2x_setup2.o:    $(SRC_DIR)/rf2x_setup2.f 

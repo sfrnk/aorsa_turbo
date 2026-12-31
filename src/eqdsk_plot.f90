@@ -268,6 +268,7 @@
 
 !
       subroutine eqdsk_plot
+      use text_io
       use size_mod
       use aorsa2din_mod , only:nzeta_wdoti, eqtype
       
@@ -414,7 +415,7 @@
 ! <<  input data
 !      read (63, plotin)
 
-      open(unit=138,file='out138',status='old',form='formatted')
+      call get_open('out138')
       open(unit=638,file='fpm2',status ='unknown', form='formatted')
 
       open(unit=145,file='Bfield_2D.vtk',status='unknown', &
@@ -453,8 +454,8 @@
 
 !      read(63, 309)ibackground
 
-      read(138, 309) nnodex, nnodey, nxeqd
-      read(138, 310) rhoplasm
+      call get_integers(nnodex, nnodey, nxeqd)
+      call get_reals(rhoplasm)
 
       ! assert that nxeqdmax >= nxeqd
 
@@ -466,83 +467,76 @@
           stop 1
       end if
 
-      read(138, 310) (x(i), i = 1, nnodex)
-      read(138, 310) (y(j), j = 1, nnodey)
-      read(138, 310) (capr(i), i = 1, nnodex)
+      call get_reals(x(1:nnodex))
+      call get_reals(y(1:nnodey))
+      call get_reals(capr(1:nnodex))
 
 
-      read(138, 310) ((bmod(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((psi(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((qsafety(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((btau(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((bzeta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(bmod(1:nnodex, 1:nnodey))
+      call get_reals(rho(1:nnodex, 1:nnodey))
+      call get_reals(psi(1:nnodex, 1:nnodey))
+      call get_reals(qsafety(1:nnodex, 1:nnodey))
+      call get_reals(btau(1:nnodex, 1:nnodey))
+      call get_reals(bzeta(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dbxdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dbydx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dbzdx(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dbxdx(1:nnodex, 1:nnodey))
+      call get_reals(dbydx(1:nnodex, 1:nnodey))
+      call get_reals(dbzdx(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dbxdy(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dbydy(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dbzdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dbxdy(1:nnodex, 1:nnodey))
+      call get_reals(dbydy(1:nnodex, 1:nnodey))
+      call get_reals(dbzdy(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dbdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dbdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dbdx(1:nnodex, 1:nnodey))
+      call get_reals(dbdy(1:nnodex, 1:nnodey))
 
       write(*,*) nxeqd, nxeqdmax
-      read(138, 310) (psigrid(i), i = 1, nxeqd)
-      read(138, 310, iostat=iostatval) (rhoeqdsk(i), i = 1, nxeqd)
-      if(iostatval>0)then
-        write(*,*) 'iostat = ', iostatval
-      end if
+      call get_reals(psigrid(1:nxeqd))
+      call get_reals(rhoeqdsk(1:nxeqd))
 
-      read(138, 310, iostat=iostatval) (qpsi(i), i = 1, nxeqd)
-      if(iostatval>0)then
-        write(*,*) 'iostat = ', iostatval
-      end if
+      call get_reals(qpsi(1:nxeqd))
 
-      read(138, 310) ((dxxbxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dxxbyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dxxbzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dxxbxn(1:nnodex, 1:nnodey))
+      call get_reals(dxxbyn(1:nnodex, 1:nnodey))
+      call get_reals(dxxbzn(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dxybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dxybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dxybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dxybxn(1:nnodex, 1:nnodey))
+      call get_reals(dxybyn(1:nnodex, 1:nnodey))
+      call get_reals(dxybzn(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dyybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dyybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dyybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dyybxn(1:nnodex, 1:nnodey))
+      call get_reals(dyybyn(1:nnodex, 1:nnodey))
+      call get_reals(dyybzn(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((dxxmodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dxymodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((dyymodb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dxxmodb(1:nnodex, 1:nnodey))
+      call get_reals(dxymodb(1:nnodex, 1:nnodey))
+      call get_reals(dyymodb(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((gradprlb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(gradprlb(1:nnodex, 1:nnodey))
 
-      read(138, 310) ((bmod_mid(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((capr_bpol_mid2(i, j), i = 1,nnodex), j= 1,nnodey)
+      call get_reals(bmod_mid(1:nnodex, 1:nnodey))
+      call get_reals(capr_bpol_mid2(1:nnodex, 1:nnodey))
 
-      read(138, 309) nnoderho
-      read(138, 310) (rhon(n), n = 1, nnoderho)
-      read(138, 310) (capr_bpol_midavg(n), n = 1, nnoderho)
-      read(138, 310) (bmod_midavg(n), n = 1, nnoderho)
+      call get_integers(nnoderho)
+      call get_reals(rhon(1:nnoderho))
+      call get_reals(capr_bpol_midavg(1:nnoderho))
+      call get_reals(bmod_midavg(1:nnoderho))
 
-      read(138, 310) ((rho_tor2d(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(rho_tor2d(1:nnodex, 1:nnodey))
 
-      read(138, 309) n_phi_max
-      read(138, 310) (capr_x(n_phi), n_phi = 1, n_phi_max)
-      read(138, 310) (capz_x(n_phi), n_phi = 1, n_phi_max)
+      call get_integers(n_phi_max)
+      call get_reals(capr_x(1:n_phi_max))
+      call get_reals(capz_x(1:n_phi_max))
 
-      read(138, 310) ((dldb_tot12(i, j), i = 1, nnodex), &
-                                        j = 1, nnodey)
+      call get_reals(dldb_tot12(1:nnodex, 1:nnodey))
 
-      read(138, 310) (dldbavg(n), n = 1, nnoderho)
+      call get_reals(dldbavg(1:nnoderho))
 
-      read(138, 310) ((bx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((by(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(138, 310) ((bz(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(bx(1:nnodex, 1:nnodey))
+      call get_reals(by(1:nnodex, 1:nnodey))
+      call get_reals(bz(1:nnodex, 1:nnodey))
 
-      close (138)
+      call get_close
 
 
 

@@ -64,8 +64,12 @@ AORSA_DUMP=dump mpirun -n 4 /path/to/xaorsa2d           # or test/bench.py --dum
 test/compare_dump.py new/dump old/dump
 ```
 
-It prints the largest difference of each array relative to its maximum. Compiler flags alone give up to 7e-9 (parallel
-electric field in the JET cases), so the default limit is 1e-8. Add new quantities to `src/dump_results.inc`.
+The fast text files and the electron Z table are checked against the plain versions by `text_io_check.f90` and
+`ztable_check.f90` (commands at the top of each file).
+
+`compare_dump.py` prints the largest difference of each array relative to its maximum. Compiler flags alone give up to
+7e-9 (parallel electric field in the JET cases), so the default limit is 1e-8. Add new quantities to
+`src/dump_results.inc`.
 
 ## Timing
 

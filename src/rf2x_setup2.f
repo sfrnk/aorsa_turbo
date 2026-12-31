@@ -10,7 +10,8 @@
      &   wdoti3, wdoti4,
      &   wdoti5, wdoti6, rhomax)
       
-      use size_mod 
+      use text_io
+      use size_mod
       
       implicit none
 
@@ -615,118 +616,118 @@ c      rhomax = 1.0
      &                                              form='formatted')
          
             write(99, 309) nnoderho
-            write(99, 310) (rhon(n), n = 1, nnoderho)
+            call put_reals(99, rhon(1:nnoderho))
          
-            write(99, 310) (dvol(n), n = 1, nnoderho - 1)
+            call put_reals(99, dvol(1:nnoderho - 1))
          
-            write(99, 310) (redotje_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji1_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji2_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji3_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji4_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji5_int(n), n = 1, nnoderho)
-            write(99, 310) (redotji6_int(n), n = 1, nnoderho)
+            call put_reals(99, redotje_int(1:nnoderho))
+            call put_reals(99, redotji1_int(1:nnoderho))
+            call put_reals(99, redotji2_int(1:nnoderho))
+            call put_reals(99, redotji3_int(1:nnoderho))
+            call put_reals(99, redotji4_int(1:nnoderho))
+            call put_reals(99, redotji5_int(1:nnoderho))
+            call put_reals(99, redotji6_int(1:nnoderho))
 
 
-            write(99, 310) (wdote_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti1_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti2_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti3_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti4_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti5_int(n), n = 1, nnoderho)
-            write(99, 310) (wdoti6_int(n), n = 1, nnoderho)
+            call put_reals(99, wdote_int(1:nnoderho))
+            call put_reals(99, wdoti1_int(1:nnoderho))
+            call put_reals(99, wdoti2_int(1:nnoderho))
+            call put_reals(99, wdoti3_int(1:nnoderho))
+            call put_reals(99, wdoti4_int(1:nnoderho))
+            call put_reals(99, wdoti5_int(1:nnoderho))
+            call put_reals(99, wdoti6_int(1:nnoderho))
             
-            write(99, 310) (redotje_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj1_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj2_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj3_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj4_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj5_dvol(n), n = 1, nnoderho)
-            write(99, 310) (redotj6_dvol(n), n = 1, nnoderho)
+            call put_reals(99, redotje_dvol(1:nnoderho))
+            call put_reals(99, redotj1_dvol(1:nnoderho))
+            call put_reals(99, redotj2_dvol(1:nnoderho))
+            call put_reals(99, redotj3_dvol(1:nnoderho))
+            call put_reals(99, redotj4_dvol(1:nnoderho))
+            call put_reals(99, redotj5_dvol(1:nnoderho))
+            call put_reals(99, redotj6_dvol(1:nnoderho))
 
 
-            write(99, 310) (wdote_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti1_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti2_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti3_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti4_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti5_dvol(n), n = 1, nnoderho)
-            write(99, 310) (wdoti6_dvol(n), n = 1, nnoderho)
+            call put_reals(99, wdote_dvol(1:nnoderho))
+            call put_reals(99, wdoti1_dvol(1:nnoderho))
+            call put_reals(99, wdoti2_dvol(1:nnoderho))
+            call put_reals(99, wdoti3_dvol(1:nnoderho))
+            call put_reals(99, wdoti4_dvol(1:nnoderho))
+            call put_reals(99, wdoti5_dvol(1:nnoderho))
+            call put_reals(99, wdoti6_dvol(1:nnoderho))
                          
          close (99)      
                  
                   
          write(38, 309) nnodex, nnodey
          write(38, 310) psilim
-         write(38, 310) (x(i), i = 1, nnodex)
-         write(38, 310) (y(j), j = 1, nnodey)
-         write(38, 310) (capr(i), i = 1, nnodex)
+         call put_reals(38, x(1:nnodex))
+         call put_reals(38, y(1:nnodey))
+         call put_reals(38, capr(1:nnodex))
 
-         write(38, 310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-         write(38, 310) ((theta(i, j), i = 1, nnodex), j = 1, nnodey)
+         call put_reals(38, rho(1:nnodex, 1:nnodey))
+         call put_reals(38, theta(1:nnodex, 1:nnodey))
         
 
          write(38, 309) nnoderho
-         write(38, 310) (rhon(n), n = 1, nnoderho)
+         call put_reals(38, rhon(1:nnoderho))
          
-         write(38, 310) (dvol(n), n = 1, nnoderho)
-         write(38, 310) (volume(n), n = 1, nnoderho)
+         call put_reals(38, dvol(1:nnoderho))
+         call put_reals(38, volume(1:nnoderho))
          
-         write(38, 310) (redotjeavg(n), n = 1, nnoderho)
-         write(38, 310) (redotj1avg(n), n = 1, nnoderho)
-         write(38, 310) (redotj2avg(n), n = 1, nnoderho)
-         write(38, 310) (redotj3avg(n), n = 1, nnoderho)
-         write(38, 310) (redotj4avg(n), n = 1, nnoderho)
-         write(38, 310) (redotj5avg(n), n = 1, nnoderho)
-         write(38, 310) (redotj6avg(n), n = 1, nnoderho)
-         write(38, 310) (redotjiavg(n), n = 1, nnoderho)
+         call put_reals(38, redotjeavg(1:nnoderho))
+         call put_reals(38, redotj1avg(1:nnoderho))
+         call put_reals(38, redotj2avg(1:nnoderho))
+         call put_reals(38, redotj3avg(1:nnoderho))
+         call put_reals(38, redotj4avg(1:nnoderho))
+         call put_reals(38, redotj5avg(1:nnoderho))
+         call put_reals(38, redotj6avg(1:nnoderho))
+         call put_reals(38, redotjiavg(1:nnoderho))
 
-         write(38, 310) (xjprlavg(n), n = 1, nnoderho)
-         write(38, 310) (xjprl_int(n), n = 1, nnoderho)
+         call put_reals(38, xjprlavg(1:nnoderho))
+         call put_reals(38, xjprl_int(1:nnoderho))
          
-         write(38, 310) (wdoteavg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti1avg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti2avg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti3avg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti4avg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti5avg(n), n = 1, nnoderho)
-         write(38, 310) (wdoti6avg(n), n = 1, nnoderho)
+         call put_reals(38, wdoteavg(1:nnoderho))
+         call put_reals(38, wdoti1avg(1:nnoderho))
+         call put_reals(38, wdoti2avg(1:nnoderho))
+         call put_reals(38, wdoti3avg(1:nnoderho))
+         call put_reals(38, wdoti4avg(1:nnoderho))
+         call put_reals(38, wdoti5avg(1:nnoderho))
+         call put_reals(38, wdoti6avg(1:nnoderho))
          
                 
 
-         write(38, 310) (redotje_int(n),  n = 1, nnoderho)
-         write(38, 310) (redotji1_int(n), n = 1, nnoderho)
-         write(38, 310) (redotji2_int(n), n = 1, nnoderho)
-         write(38, 310) (redotji3_int(n), n = 1, nnoderho)
-         write(38, 310) (redotji4_int(n), n = 1, nnoderho)
-         write(38, 310) (redotji5_int(n), n = 1, nnoderho)
-         write(38, 310) (redotji6_int(n), n = 1, nnoderho)
+         call put_reals(38, redotje_int(1:nnoderho))
+         call put_reals(38, redotji1_int(1:nnoderho))
+         call put_reals(38, redotji2_int(1:nnoderho))
+         call put_reals(38, redotji3_int(1:nnoderho))
+         call put_reals(38, redotji4_int(1:nnoderho))
+         call put_reals(38, redotji5_int(1:nnoderho))
+         call put_reals(38, redotji6_int(1:nnoderho))
 
-         write(38, 310) (wdote_int(n),  n = 1, nnoderho)
-         write(38, 310) (wdoti1_int(n), n = 1, nnoderho)
-         write(38, 310) (wdoti2_int(n), n = 1, nnoderho)
-         write(38, 310) (wdoti3_int(n), n = 1, nnoderho)
-         write(38, 310) (wdoti4_int(n), n = 1, nnoderho)
-         write(38, 310) (wdoti5_int(n), n = 1, nnoderho)
-         write(38, 310) (wdoti6_int(n), n = 1, nnoderho)
-
-
-         write(38, 310) (redotje_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj1_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj2_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj3_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj4_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj5_dvol(n), n = 1, nnoderho)
-         write(38, 310) (redotj6_dvol(n), n = 1, nnoderho)
+         call put_reals(38, wdote_int(1:nnoderho))
+         call put_reals(38, wdoti1_int(1:nnoderho))
+         call put_reals(38, wdoti2_int(1:nnoderho))
+         call put_reals(38, wdoti3_int(1:nnoderho))
+         call put_reals(38, wdoti4_int(1:nnoderho))
+         call put_reals(38, wdoti5_int(1:nnoderho))
+         call put_reals(38, wdoti6_int(1:nnoderho))
 
 
-         write(38, 310) (wdote_dvol(n),  n = 1, nnoderho)
-         write(38, 310) (wdoti1_dvol(n), n = 1, nnoderho)
-         write(38, 310) (wdoti2_dvol(n), n = 1, nnoderho)
-         write(38, 310) (wdoti3_dvol(n), n = 1, nnoderho)
-         write(38, 310) (wdoti4_dvol(n), n = 1, nnoderho)
-         write(38, 310) (wdoti5_dvol(n), n = 1, nnoderho)
-         write(38, 310) (wdoti6_dvol(n), n = 1, nnoderho)
+         call put_reals(38, redotje_dvol(1:nnoderho))
+         call put_reals(38, redotj1_dvol(1:nnoderho))
+         call put_reals(38, redotj2_dvol(1:nnoderho))
+         call put_reals(38, redotj3_dvol(1:nnoderho))
+         call put_reals(38, redotj4_dvol(1:nnoderho))
+         call put_reals(38, redotj5_dvol(1:nnoderho))
+         call put_reals(38, redotj6_dvol(1:nnoderho))
+
+
+         call put_reals(38, wdote_dvol(1:nnoderho))
+         call put_reals(38, wdoti1_dvol(1:nnoderho))
+         call put_reals(38, wdoti2_dvol(1:nnoderho))
+         call put_reals(38, wdoti3_dvol(1:nnoderho))
+         call put_reals(38, wdoti4_dvol(1:nnoderho))
+         call put_reals(38, wdoti5_dvol(1:nnoderho))
+         call put_reals(38, wdoti6_dvol(1:nnoderho))
          
       end if
      

@@ -55,6 +55,7 @@ def run(case, exe, label, opt):
     n = prepare(case, d, opt.grid, opt.set)
     t = str(opt.threads)
     env = dict(os.environ, OMP_NUM_THREADS=t, OPENBLAS_NUM_THREADS=t, MKL_NUM_THREADS=t)
+    env.setdefault('OMPI_MCA_pml', 'ob1')                    # as in run_case.sh
     if opt.dump: env['AORSA_DUMP'] = 'dump'
     os.sync()                                     # do not charge this run for writing out the previous one
     start = time.perf_counter()

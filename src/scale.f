@@ -1,6 +1,7 @@
 
       subroutine disp_ono(yplot)
     
+      use text_io
       use size_mod
       use  aorsa2din_mod, only:eqtype
 
@@ -52,8 +53,7 @@
 
       if (eqtype=='mirror') scalex=10.0
 
-      open(unit=130, file='Ono_disp', status='unknown',
-     &      form='formatted')
+      call get_open('Ono_disp')
 
       nwhite = 0
       nblack = 1
@@ -72,17 +72,15 @@
       k = .0015
       f3(:) = 0. !Used to plot a line a y=0 to set range or maybe reset color to black?
 
-      read(130, 309) nnodex, nnodey, jmid
-      read(130, 310) rhoplasm
-      read(130, 310) (capr(i), i = 1, nnodex)
-      read(130, 310) (y(j), j = 1, nnodey)
-      read(130, 310) ((xkperp2_slow(i, j), i = 1, nnodex),
-     &      j = 1, nnodey)
-      read(130, 310) ((xkperp2_fast(i, j), i = 1, nnodex),
-     &      j = 1, nnodey)
-      read(130, 310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(130, 310) ((xkprl(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(130, 310) ((P(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_integers(nnodex, nnodey, jmid)
+      call get_reals(rhoplasm)
+      call get_reals(capr(1:nnodex))
+      call get_reals(y(1:nnodey))
+      call get_reals(xkperp2_slow(1:nnodex, 1:nnodey))
+      call get_reals(xkperp2_fast(1:nnodex, 1:nnodey))
+      call get_reals(rho(1:nnodex, 1:nnodey))
+      call get_reals(xkprl(1:nnodex, 1:nnodey))
+      call get_reals(P(1:nnodex, 1:nnodey))
 
       xgrid = capr
       ygrid = y
@@ -274,7 +272,7 @@ c     &   npoints, nmax, ymax, ymin, xmin, xmax, nred)
 
 
 
-      close (130)
+      call get_close
 
   310 format(1p,6e12.4)
  3310 format(1p,6e18.10)

@@ -1,5 +1,7 @@
       subroutine fieldws(dfquotient, rmin_zoom, rmax_zoom)
 
+      use text_io
+      use prof_mod, only: profstart, profend
       use size_mod
       use aorsa2din_mod, only: eqtype, nzeta_wdoti, plot_only,
      &   ql_plot_interp
@@ -72,6 +74,7 @@
       real:: u(n_u_max), theta_u(n_theta_max)
       real:: f_cql(n_theta_max, n_u_max, n_psi_max)
       real:: theta_f(n_theta_max, n_psi_max)
+      real, allocatable :: f_read(:)
       real:: f_cql_2d(n_u_max, n_theta_max)
       real:: f_cql_1d_1(n_u_max), f_cql_1d_2(n_u_max)
       real:: f_cql_1d_3(n_u_max), f_cql_1d_4(n_u_max)
@@ -406,7 +409,8 @@ c--set default values of input data:
       if(yminz == -99.99)yminz = -ymaxz
 
 
-      open(unit=38,file='out38',status='old',form='formatted')
+      call profstart('read out38')
+      call get_open('out38')
 
       open(unit=140,file='Efield_2D.vtk',status='unknown',
      &                                       form='formatted')
@@ -451,74 +455,74 @@ c--set default values of input data:
       fmid5 = 0.0
       fmid6 = 0.0
 
-      read(38, 309) nmax, mmax
+      call get_integers(nmax, mmax)
 c     size of the Z table is set in aorsa2dMain.F and varies with the run
       ntable = nmax
       mtable = mmax
       allocate (zetai_table(ntable), dkdl_table(mtable) )
       allocate( z0_table1(ntable, mtable), z1_table1(ntable, mtable),
      &          z2_table1(ntable, mtable) )
-      read(38, 310) (zetai_table(n), n = 1, nmax)
-      read(38, 310) (dKdL_table(m), m = 1, mmax)
-      read(38, 310) ((z0_table1(n, m), n = 1, nmax),  m = 1, mmax)
-      read(38, 310) ((z1_table1(n, m), n = 1, nmax),  m = 1, mmax)
-      read(38, 310) ((z2_table1(n, m), n = 1, nmax),  m = 1, mmax)
+      call get_reals(zetai_table(1:nmax))
+      call get_reals(dKdL_table(1:mmax))
+      call get_reals(z0_table1(1:nmax, 1:mmax))
+      call get_reals(z1_table1(1:nmax, 1:mmax))
+      call get_reals(z2_table1(1:nmax, 1:mmax))
 
-      read(38, 309) nnodex, nnodey, jmid, idiag, jdiag
-      read(38, 310) rhoplasm, prfin, omgrf
-      read(38, 310) (x(i), i = 1, nnodex)
-      read(38, 310) (y(j), j = 1, nnodey)
-      read(38, 310) (capr(i), i = 1, nnodex)
-      read(38, 310) (xkphi(i), i = 1, nnodex)
+      call get_integers(nnodex, nnodey, jmid, idiag, jdiag)
+      call get_reals(rhoplasm, prfin, omgrf)
+      call get_reals(x(1:nnodex))
+      call get_reals(y(1:nnodey))
+      call get_reals(capr(1:nnodex))
+      call get_reals(xkphi(1:nnodex))
 
       xmax = x(nnodex) - x(1)
       ymax = y(nnodex) - y(1)
 
 
-      read(38, 310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((theta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(rho(1:nnodex, 1:nnodey))
+      call get_reals(theta(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((xn(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xkte(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xkti(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(xn(1:nnodex, 1:nnodey))
+      call get_reals(xkte(1:nnodex, 1:nnodey))
+      call get_reals(xkti(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((xkperp_cold(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xkperp_cold2(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(xkperp_cold(1:nnodex, 1:nnodey))
+      call get_reals(xkperp_cold2(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((acold(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((bcold(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((ccold(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(acold(1:nnodex, 1:nnodey))
+      call get_reals(bcold(1:nnodex, 1:nnodey))
+      call get_reals(ccold(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((reomg1a(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((reomg2a(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((reomg3a(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(reomg1a(1:nnodex, 1:nnodey))
+      call get_reals(reomg2a(1:nnodex, 1:nnodey))
+      call get_reals(reomg3a(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((reomglha(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(reomglha(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((xjx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xjy(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xjz(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(xjx(1:nnodex, 1:nnodey))
+      call get_reals(xjy(1:nnodex, 1:nnodey))
+      call get_reals(xjz(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((ex(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((ey(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((ez(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(ex(1:nnodex, 1:nnodey))
+      call get_reals(ey(1:nnodex, 1:nnodey))
+      call get_reals(ez(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((xjpxe(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xjpye(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((xjpze(i,j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(xjpxe(1:nnodex, 1:nnodey))
+      call get_reals(xjpye(1:nnodex, 1:nnodey))
+      call get_reals(xjpze(1:nnodex, 1:nnodey))
 
-      read(38, 309) nkx1, nkx2
-      read(38, 309) nky1, nky2
+      call get_integers(nkx1, nkx2)
+      call get_integers(nky1, nky2)
 
       nkxplt = 2 * nkx2
       nkyplt = 2 * nky2
 
-      read(38, 310) (xkxsav(n), n = 1, nkxplt)
-      read(38, 310) (xkysav(m), m = 1, nkyplt)
+      call get_reals(xkxsav(1:nkxplt))
+      call get_reals(xkysav(1:nkyplt))
 
-      read(38, 310) ((exkmod(n, m), n = 1, nkxplt), m = 1, nkyplt)
-      read(38, 310) ((eykmod(n, m), n = 1, nkxplt), m = 1, nkyplt)
-      read(38, 310) ((ezkmod(n, m), n = 1, nkxplt), m = 1, nkyplt)
+      call get_reals(exkmod(1:nkxplt, 1:nkyplt))
+      call get_reals(eykmod(1:nkxplt, 1:nkyplt))
+      call get_reals(ezkmod(1:nkxplt, 1:nkyplt))
 
 
 
@@ -568,187 +572,187 @@ c--   Normalize logs to a maximum value of logmax
       end do
 
 
-      read(38, 310) ((redotje(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotj1(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotj2(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotj3(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotjt(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(redotje(1:nnodex, 1:nnodey))
+      call get_reals(redotj1(1:nnodex, 1:nnodey))
+      call get_reals(redotj2(1:nnodex, 1:nnodey))
+      call get_reals(redotj3(1:nnodex, 1:nnodey))
+      call get_reals(redotjt(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((bmod(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((qsafety(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(bmod(1:nnodex, 1:nnodey))
+      call get_reals(qsafety(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((ealpha(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((ebeta(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((eb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(ealpha(1:nnodex, 1:nnodey))
+      call get_reals(ebeta(1:nnodex, 1:nnodey))
+      call get_reals(eb(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((btau(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((bzeta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(btau(1:nnodex, 1:nnodey))
+      call get_reals(bzeta(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((spx(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((spy(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((spz(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(spx(1:nnodex, 1:nnodey))
+      call get_reals(spy(1:nnodex, 1:nnodey))
+      call get_reals(spz(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((exk(n, m), n = nkx1, nkx2), m = nky1, nky2)
-      read(38, 310) ((eyk(n, m), n = nkx1, nkx2), m = nky1, nky2)
-      read(38, 310) ((ezk(n, m), n = nkx1, nkx2), m = nky1, nky2)
+      call get_reals(exk(nkx1:nkx2, nky1:nky2))
+      call get_reals(eyk(nkx1:nkx2, nky1:nky2))
+      call get_reals(ezk(nkx1:nkx2, nky1:nky2))
 
 c      write(6, *)"ealphak(32,32) = ", exk(32,32)
 c      write(6, *)"ebetak(32,32)  = ", eyk(32,32)
 c      write(6, *)"ebk(32,32)     = ", ezk(32,32)
 
-      read(38, 310) ((wdote(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdoti1(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdoti2(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdott(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(wdote(1:nnodex, 1:nnodey))
+      call get_reals(wdoti1(1:nnodex, 1:nnodey))
+      call get_reals(wdoti2(1:nnodex, 1:nnodey))
+      call get_reals(wdott(1:nnodex, 1:nnodey))
 
-      read (38, 310) ((divq(i, j), i = 1, nnodex), j = 1, nnodey)
-      read (38, 310) ((capd(i, n), i = 1, nnodex), n = 1, nkxplt)
-      read (38, 310) ((xkb(i, n), i = 1, nnodex), n = 1, nkxplt)
+      call get_reals(divq(1:nnodex, 1:nnodey))
+      call get_reals(capd(1:nnodex, 1:nkxplt))
+      call get_reals(xkb(1:nnodex, 1:nkxplt))
 
 
 !      do n = 1, nkxplt  !JCW magic numbers fix
 !         write(6, *) "n = ", n, "capd(nkxplt/2, n) = ",capd(nkxplt/2, n)
 !      end do
 
-      read(38, 309) nnoderho
-      read(38, 310) (rhon(n), n = 1, nnoderho)
-      read(38, 310) (gradprlb2_avg(n), n = 1, nnoderho)
+      call get_integers(nnoderho)
+      call get_reals(rhon(1:nnoderho))
+      call get_reals(gradprlb2_avg(1:nnoderho))
 
-      read(38, 309) mnodetheta
-      read(38, 310) (thetam(m), m = 1, mnodetheta)
+      call get_integers(mnodetheta)
+      call get_reals(thetam(1:mnodetheta))
 
-      read(38, 310) (dvol(n), n = 1, nnoderho)
-      read(38, 310) (volume(n), n = 1, nnoderho)
+      call get_reals(dvol(1:nnoderho))
+      call get_reals(volume(1:nnoderho))
 
-      read(38, 310) (xnavg(n), n = 1, nnoderho)
-      read(38, 310) (wdoteavg(n), n = 1, nnoderho)
-      read(38, 310) (wdoti1avg(n), n = 1, nnoderho)
-      read(38, 310) (wdoti2avg(n), n = 1, nnoderho)
-      read(38, 310) (vyavg(n), n = 1, nnoderho)
-      read(38, 310) (dvydrho(n), n = 1, nnoderho)
+      call get_reals(xnavg(1:nnoderho))
+      call get_reals(wdoteavg(1:nnoderho))
+      call get_reals(wdoti1avg(1:nnoderho))
+      call get_reals(wdoti2avg(1:nnoderho))
+      call get_reals(vyavg(1:nnoderho))
+      call get_reals(dvydrho(1:nnoderho))
 
-      read(38, 310) (redotjeavg(n), n = 1, nnoderho)
-      read(38, 310) (redotj1avg(n), n = 1, nnoderho)
-      read(38, 310) (redotj2avg(n), n = 1, nnoderho)
-      read(38, 310) (redotj3avg(n), n = 1, nnoderho)
-      read(38, 310) (redotjtavg(n), n = 1, nnoderho)
+      call get_reals(redotjeavg(1:nnoderho))
+      call get_reals(redotj1avg(1:nnoderho))
+      call get_reals(redotj2avg(1:nnoderho))
+      call get_reals(redotj3avg(1:nnoderho))
+      call get_reals(redotjtavg(1:nnoderho))
 
-      read(38, 310) ((redotjs(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdoti3(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) (wdoti3avg(n), n = 1, nnoderho)
+      call get_reals(redotjs(1:nnodex, 1:nnodey))
+      call get_reals(wdoti3(1:nnodex, 1:nnodey))
+      call get_reals(wdoti3avg(1:nnoderho))
 
-      read(38, 310) ((fz0e(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0i1(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0i2(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0i3(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(fz0e(1:nnodex, 1:nnodey))
+      call get_reals(fz0i1(1:nnodex, 1:nnodey))
+      call get_reals(fz0i2(1:nnodex, 1:nnodey))
+      call get_reals(fz0i3(1:nnodex, 1:nnodey))
+      call get_reals(fz0(1:nnodex, 1:nnodey))
 
-      read(38, 310) (fz0eavg(n), n = 1, nnoderho)
-      read(38, 310) (fz0i1avg(n), n = 1, nnoderho)
-      read(38, 310) (fz0i2avg(n), n = 1, nnoderho)
-      read(38, 310) (fz0i3avg(n), n = 1, nnoderho)
-      read(38, 310) (fz0avg(n), n = 1, nnoderho)
+      call get_reals(fz0eavg(1:nnoderho))
+      call get_reals(fz0i1avg(1:nnoderho))
+      call get_reals(fz0i2avg(1:nnoderho))
+      call get_reals(fz0i3avg(1:nnoderho))
+      call get_reals(fz0avg(1:nnoderho))
 
-      read(38, 310) (xjprlavg(n), n = 1, nnoderho)
+      call get_reals(xjprlavg(1:nnoderho))
 
-      read(38, 310) (xjprl_int(n), n = 1, nnoderho)
-      read(38, 310) (fz0_int(n), n = 1, nnoderho)
+      call get_reals(xjprl_int(1:nnoderho))
+      call get_reals(fz0_int(1:nnoderho))
 
-      read(38, 310) (xjhat(n), n = 1, nnoderho)
-      read(38, 310) (xkhat(n), n = 1, nnoderho)
+      call get_reals(xjhat(1:nnoderho))
+      call get_reals(xkhat(1:nnoderho))
 
-      read(38, 310) (gpsi_avg(n), n = 1, nnoderho)
-      read(38, 310) ((gpsi(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(gpsi_avg(1:nnoderho))
+      call get_reals(gpsi(1:nnodex, 1:nnodey))
 
-      read(38, 310) (kpsi_avg(n), n = 1, nnoderho)
-      read(38, 310) ((kpsi(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(kpsi_avg(1:nnoderho))
+      call get_reals(kpsi(1:nnodex, 1:nnodey))
 
-      read(38, 310) (muhat_avg(n), n = 1, nnoderho)
-      read(38, 310) ((muhat(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(muhat_avg(1:nnoderho))
+      call get_reals(muhat(1:nnodex, 1:nnodey))
 
-      read(38, 310) (nu_star_avg(n), n = 1, nnoderho)
-      read(38, 310) ((nu_star(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(nu_star_avg(1:nnoderho))
+      call get_reals(nu_star(1:nnodex, 1:nnodey))
 
-      read(38, 310) (ipsi_avg(n), n = 1, nnoderho)
-      read(38, 310) ((ipsi(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(ipsi_avg(1:nnoderho))
+      call get_reals(ipsi(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((omgexb(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((uzeta(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((utheta(i,j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(omgexb(1:nnodex, 1:nnodey))
+      call get_reals(uzeta(1:nnodex, 1:nnodey))
+      call get_reals(utheta(1:nnodex, 1:nnodey))
 
-      read(38, 310) (xn1avg(n), n = 1, nnoderho)
-      read(38, 310) (xn2avg(n), n = 1, nnoderho)
-      read(38, 310) (xn3avg(n), n = 1, nnoderho)
-      read(38, 310) (xna_sloavg(n), n = 1, nnoderho)
-      read(38, 310) (xkteavg(n), n = 1, nnoderho)
-      read(38, 310) (xktiavg(n), n = 1, nnoderho)
-      read(38, 310) (xkti2avg(n), n = 1, nnoderho)
-      read(38, 310) (xkti3avg(n), n = 1, nnoderho)
+      call get_reals(xn1avg(1:nnoderho))
+      call get_reals(xn2avg(1:nnoderho))
+      call get_reals(xn3avg(1:nnoderho))
+      call get_reals(xna_sloavg(1:nnoderho))
+      call get_reals(xkteavg(1:nnoderho))
+      call get_reals(xktiavg(1:nnoderho))
+      call get_reals(xkti2avg(1:nnoderho))
+      call get_reals(xkti3avg(1:nnoderho))
 
-      read(38, 310) (redotjsavg(n), n = 1, nnoderho)
+      call get_reals(redotjsavg(1:nnoderho))
 
-      read(38, 310) ((bmod_mid(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) (bmod_midavg(n), n = 1, nnoderho)
+      call get_reals(bmod_mid(1:nnodex, 1:nnodey))
+      call get_reals(bmod_midavg(1:nnoderho))
 
-      read(38, 310) ((capr_bpol_mid2(i, j), i = 1,nnodex),
-     &                                                    j = 1,nnodey)
-      read(38, 310) (capr_bpol_midavg(n), n = 1, nnoderho)
+      call get_reals(capr_bpol_mid2(1:nnodex, 1:nnodey))
+      call get_reals(capr_bpol_midavg(1:nnoderho))
 
-      read(38, 310) ((redotj4(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotj5(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((redotj6(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(redotj4(1:nnodex, 1:nnodey))
+      call get_reals(redotj5(1:nnodex, 1:nnodey))
+      call get_reals(redotj6(1:nnodex, 1:nnodey))
 
-      read(38, 310) (redotj4avg(n), n = 1, nnoderho)
-      read(38, 310) (redotj5avg(n), n = 1, nnoderho)
-      read(38, 310) (redotj6avg(n), n = 1, nnoderho)
+      call get_reals(redotj4avg(1:nnoderho))
+      call get_reals(redotj5avg(1:nnoderho))
+      call get_reals(redotj6avg(1:nnoderho))
 
-      read(38, 310) ((wdoti4(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdoti5(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((wdoti6(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(wdoti4(1:nnodex, 1:nnodey))
+      call get_reals(wdoti5(1:nnodex, 1:nnodey))
+      call get_reals(wdoti6(1:nnodex, 1:nnodey))
 
-      read(38, 310) (wdoti4avg(n), n = 1, nnoderho)
-      read(38, 310) (wdoti5avg(n), n = 1, nnoderho)
-      read(38, 310) (wdoti6avg(n), n = 1, nnoderho)
+      call get_reals(wdoti4avg(1:nnoderho))
+      call get_reals(wdoti5avg(1:nnoderho))
+      call get_reals(wdoti6avg(1:nnoderho))
 
-      read(38, 310) ((fz0i4(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0i5(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((fz0i6(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(fz0i4(1:nnodex, 1:nnodey))
+      call get_reals(fz0i5(1:nnodex, 1:nnodey))
+      call get_reals(fz0i6(1:nnodex, 1:nnodey))
 
-      read(38, 310) (fz0i4avg(n), n = 1, nnoderho)
-      read(38, 310) (fz0i5avg(n), n = 1, nnoderho)
-      read(38, 310) (fz0i6avg(n), n = 1, nnoderho)
+      call get_reals(fz0i4avg(1:nnoderho))
+      call get_reals(fz0i5avg(1:nnoderho))
+      call get_reals(fz0i6avg(1:nnoderho))
 
-      read(38, 310) (xn4avg(n), n = 1, nnoderho)
-      read(38, 310) (xn5avg(n), n = 1, nnoderho)
-      read(38, 310) (xn6avg(n), n = 1, nnoderho)
+      call get_reals(xn4avg(1:nnoderho))
+      call get_reals(xn5avg(1:nnoderho))
+      call get_reals(xn6avg(1:nnoderho))
 
-      read(38, 310) (xkti4avg(n), n = 1, nnoderho)
-      read(38, 310) (xkti5avg(n), n = 1, nnoderho)
-      read(38, 310) (xkti6avg(n), n = 1, nnoderho)
+      call get_reals(xkti4avg(1:nnoderho))
+      call get_reals(xkti5avg(1:nnoderho))
+      call get_reals(xkti6avg(1:nnoderho))
 
-      read(38, 310) (wdoteavg_int(n),  n = 1, nnoderho)
-      read(38, 310) (wdoti1avg_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti2avg_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti3avg_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti4avg_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti5avg_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti6avg_int(n), n = 1, nnoderho)
+      call get_reals(wdoteavg_int(1:nnoderho))
+      call get_reals(wdoti1avg_int(1:nnoderho))
+      call get_reals(wdoti2avg_int(1:nnoderho))
+      call get_reals(wdoti3avg_int(1:nnoderho))
+      call get_reals(wdoti4avg_int(1:nnoderho))
+      call get_reals(wdoti5avg_int(1:nnoderho))
+      call get_reals(wdoti6avg_int(1:nnoderho))
 
-      read(38, 310) (wdote_ql_int(n),  n = 1, nnoderho)
-      read(38, 310) (wdoti1_ql_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti2_ql_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti3_ql_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti4_ql_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti5_ql_int(n), n = 1, nnoderho)
-      read(38, 310) (wdoti6_ql_int(n), n = 1, nnoderho)
+      call get_reals(wdote_ql_int(1:nnoderho))
+      call get_reals(wdoti1_ql_int(1:nnoderho))
+      call get_reals(wdoti2_ql_int(1:nnoderho))
+      call get_reals(wdoti3_ql_int(1:nnoderho))
+      call get_reals(wdoti4_ql_int(1:nnoderho))
+      call get_reals(wdoti5_ql_int(1:nnoderho))
+      call get_reals(wdoti6_ql_int(1:nnoderho))
 
-      read(38, 310) (redotjeavg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj1avg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj2avg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj3avg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj4avg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj5avg_int(n), n = 1, nnoderho)
-      read(38, 310) (redotj6avg_int(n), n = 1, nnoderho)
+      call get_reals(redotjeavg_int(1:nnoderho))
+      call get_reals(redotj1avg_int(1:nnoderho))
+      call get_reals(redotj2avg_int(1:nnoderho))
+      call get_reals(redotj3avg_int(1:nnoderho))
+      call get_reals(redotj4avg_int(1:nnoderho))
+      call get_reals(redotj5avg_int(1:nnoderho))
+      call get_reals(redotj6avg_int(1:nnoderho))
+      call profend('read out38')
 
 
 
@@ -2034,7 +2038,7 @@ c--   Plot Ccold in 2D:(fast wave cutoff)
       write(140, 2849)
  2849 format('LOOKUP_TABLE default')
 
-      write (140, 3411) ((freal(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
  3410 format(1p,4e10.2)
  3411 format(6e17.4)
@@ -2043,17 +2047,17 @@ c--   Plot Ccold in 2D:(fast wave cutoff)
       write(140, 3853)
  3853 format('SCALARS Acold float 1')
       write(140, 2849)
-      write (140, 3411)((real(acold(i,j)),i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, real(acold(1:nnodex, 1:nnodey)))
 
       write(140, 6853)
  6853 format('SCALARS Bcold float 1')
       write(140, 2849)
-      write (140, 3411)((real(bcold(i,j)),i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, real(bcold(1:nnodex, 1:nnodey)))
 
       write(140, 6854)
  6854 format('SCALARS Ccold float 1')
       write(140, 2849)
-      write (140, 3411)((real(ccold(i,j)),i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, real(ccold(1:nnodex, 1:nnodey)))
 
 
       title = 'Imag E alpha'
@@ -2103,12 +2107,12 @@ c--   Plot Ccold in 2D:(fast wave cutoff)
       write(140, 3966)
  3966 format('SCALARS Real_eb float 1')
       write(140, 2849)
-      write(140, 3411) ((freal(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
       write(140, 3967)
  3967 format('SCALARS Imag_eb float 1')
       write(140, 2849)
-      write(140, 3411) ((fimag(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, fimag(1:nnodex, 1:nnodey))
 
 
       title = 'Imag Eb'
@@ -2292,26 +2296,26 @@ c            end if
 *     write bharvey (66) file
 *     ------------------------
       write(66,309) nnodex, nnodey
-      write(66,310) (capr(i), i = 1, nnodex)
-      write(66,310) (y(j), j = 1, nnodey)
+      call put_reals(66, capr(1:nnodex))
+      call put_reals(66, y(1:nnodey))
 
-      write(66,310) ((eplus(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((eminus(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((eb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(66, eplus(1:nnodex, 1:nnodey))
+      call put_reals(66, eminus(1:nnodex, 1:nnodey))
+      call put_reals(66, eb(1:nnodex, 1:nnodey))
 
-      write(66,310) ((ex(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((ey(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((ez(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(66, ex(1:nnodex, 1:nnodey))
+      call put_reals(66, ey(1:nnodex, 1:nnodey))
+      call put_reals(66, ez(1:nnodex, 1:nnodey))
 
 *     -----------------------
 *     write zowens (68) file
 *     ------------------------
       write(68,309) nnodex, nnodey
-      write(68,310) (capr(i), i = 1, nnodex)
-      write(68,310) (y(j), j = 1, nnodey)
+      call put_reals(68, capr(1:nnodex))
+      call put_reals(68, y(1:nnodey))
 
-      write(68,310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(68,310) ((bratio(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(68, rho(1:nnodex, 1:nnodey))
+      call put_reals(68, bratio(1:nnodex, 1:nnodey))
 
 
 
@@ -2321,29 +2325,29 @@ c            end if
       write(140, 8969)
  8969 format('SCALARS redotj float 1')
       write(140, 2849)
-      write(140, 3411) ((redotjt(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, redotjt(1:nnodex, 1:nnodey))
 
       write(140, 8949)
  8949 format('SCALARS redotje float 1')
       write(140, 2849)
-      write(140, 3411) ((redotje(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, redotje(1:nnodex, 1:nnodey))
 
 
       write(140, 5949)
  5949 format('SCALARS redotj1 float 1')
       write(140, 2849)
-      write(140, 3411) ((redotj1(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, redotj1(1:nnodex, 1:nnodey))
 
 
       write(140, 3949)
  3949 format('SCALARS redotj2 float 1')
       write(140, 2849)
-      write(140, 3411) ((redotj2(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, redotj2(1:nnodex, 1:nnodey))
 
       write(140, 13949)
 13949 format('SCALARS redotj3 float 1')
       write(140, 2849)
-      write(140, 3411) ((redotj3(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, redotj3(1:nnodex, 1:nnodey))
 c
 c***********************************************************
 c
@@ -2507,15 +2511,13 @@ c
          write(143, 4862)
  4862    format('SCALARS capd float 1')
          write(143, 2849)
-         write(143, 3411) ((capd_plot(i,j), i = 1, nnodex),
-     &                                         j = 1, nkxplt)
+         call put_vtk(143, capd_plot(1:nnodex, 1:nkxplt))
 
 
          write(143, 4873)
  4873    format('SCALARS xkb float 1')
          write(143, 2849)
-         write(143, 3411) ((xkb_plot(i,j), i = 1, nnodex),
-     &                                         j = 1, nkxplt)
+         call put_vtk(143, xkb_plot(1:nnodex, 1:nkxplt))
 
       numb = 20
 
@@ -2536,7 +2538,7 @@ c
       write(140, 3852)
  3852 format('SCALARS wdote float 1')
       write(140, 2849)
-      write (140, 3411) ((wdote(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdote(1:nnodex, 1:nnodey))
 
 
 
@@ -2570,32 +2572,32 @@ c        white background
       write(140, 3849)
  3849 format('SCALARS wdoti2 float 1')
       write(140, 2849)
-      write (140, 3411) ((wdoti2(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdoti2(1:nnodex, 1:nnodey))
 
       write(140, 3850)
  3850 format('SCALARS wdoti1 float 1')
       write(140, 2849)
-      write (140, 3411) ((wdoti1(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdoti1(1:nnodex, 1:nnodey))
 
       write(140, 13859)
 13859 format('SCALARS wdoti3 float 1')
       write(140, 2849)
-      write (140, 3411) ((wdoti3(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdoti3(1:nnodex, 1:nnodey))
 
       write(140, 13860)
 13860 format('SCALARS wdoti4 float 1')
       write(140, 2849)
-      write (140, 3411) ((wdoti4(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdoti4(1:nnodex, 1:nnodey))
 
       write(140, 3869)
  3869 format('SCALARS wdot_tot float 1')
       write(140, 2849)
-      write (140, 3411) ((wdott(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, wdott(1:nnodex, 1:nnodey))
 
       write(140, 3851)
  3851 format('SCALARS rho float 1')
       write(140, 2849)
-      write (140, 3411) ((rho(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, rho(1:nnodex, 1:nnodey))
 
 
 
@@ -2644,7 +2646,7 @@ c        white background
       write(140, 3857)
  3857 format('SCALARS fz0 float 1')
       write(140, 2849)
-      write (140, 3411) ((fz0(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, fz0(1:nnodex, 1:nnodey))
 
 
 
@@ -2775,20 +2777,17 @@ c--   plot log of E beta
          write(144, 4864)
  4864    format('SCALARS Eb_spectrum float 1')
          write(144, 2849)
-         write(144, 3411) ((ezkmod(i,j), i = 1, nkxplt),
-     &                                         j = 1, nkyplt)
+         call put_vtk(144, ezkmod(1:nkxplt, 1:nkyplt))
 
          write(144, 4865)
  4865    format('SCALARS Ex_spectrum float 1')
          write(144, 2849)
-         write(144, 3411) ((exkmod(i,j), i = 1, nkxplt),
-     &                                         j = 1, nkyplt)
+         call put_vtk(144, exkmod(1:nkxplt, 1:nkyplt))
 
          write(144, 4866)
  4866    format('SCALARS Ey_spectrum float 1')
          write(144, 2849)
-         write(144, 3411) ((eykmod(i,j), i = 1, nkxplt),
-     &                                         j = 1, nkyplt)
+         call put_vtk(144, eykmod(1:nkxplt, 1:nkyplt))
 
 
       do m = 1, nkyplt
@@ -2885,7 +2884,7 @@ c--   plot log of Eb
       write(140, 3956)
  3956 format('SCALARS mod_eb float 1')
       write(140, 2849)
-      write(140, 3411) ((mod_Eb(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, mod_Eb(1:nnodex, 1:nnodey))
 
 *     ----------------
 *     calculate mod(E)
@@ -2905,7 +2904,7 @@ c--   plot log of Eb
       write(140, 3996)
  3996 format('SCALARS mod_e float 1')
       write(140, 2849)
-      write(140, 3411) ((mod_E(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, mod_E(1:nnodex, 1:nnodey))
 
 
 *     ----------------
@@ -2931,7 +2930,7 @@ c--   plot log of Eb
       write(140, 3954)
  3954 format('SCALARS mod_eplus float 1')
       write(140, 2849)
-      write(140, 3411) ((mod_Eplus(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, mod_Eplus(1:nnodex, 1:nnodey))
 
 *     ----------------
 *     plot mod(Eminus)
@@ -2960,15 +2959,15 @@ c            end if
       write(140, 3955)
  3955 format('SCALARS mod_eminus float 1')
       write(140, 2849)
-      write(140, 3411) ((mod_Eminus(i,j), i = 1, nnodex),  j = 1,nnodey)
+      call put_vtk(140, mod_Eminus(1:nnodex, 1:nnodey))
 
 
       write(64,309) nnodex, nnodey
-      write(64,310) (capr(i), i = 1, nnodex)
-      write(64,310) (y(j), j = 1, nnodey)
-      write(64,310) ((ex(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(64,310) ((ey(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(64,310) ((ez(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(64, capr(1:nnodex))
+      call put_reals(64, y(1:nnodey))
+      call put_reals(64, ex(1:nnodex, 1:nnodey))
+      call put_reals(64, ey(1:nnodex, 1:nnodey))
+      call put_reals(64, ez(1:nnodex, 1:nnodey))
 
 
 *     ---------------
@@ -2992,12 +2991,12 @@ c            end if
       write(140, 3950)
  3950 format('SCALARS re_eplus float 1')
       write(140, 2849)
-      write(140, 3411) ((freal(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
       write(140, 3951)
  3951 format('SCALARS im_eplus float 1')
       write(140, 2849)
-      write(140, 3411) ((fimag(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, fimag(1:nnodex, 1:nnodey))
 
 
 
@@ -3022,23 +3021,23 @@ c            end if
       write(140, 3952)
  3952 format('SCALARS re_eminus float 1')
       write(140, 2849)
-      write(140, 3411) ((freal(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
       write(140, 3953)
  3953 format('SCALARS im_eminus float 1')
       write(140, 2849)
-      write(140, 3411) ((fimag(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, fimag(1:nnodex, 1:nnodey))
 
 
       write(140, 3854)
  3854 format('SCALARS omgexb float 1')
       write(140, 2849)
-      write (140, 3411) ((omgexb(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, omgexb(1:nnodex, 1:nnodey))
 
       write(140, 3855)
  3855 format('SCALARS uzeta float 1')
       write(140, 2849)
-      write (140, 3411) ((uzeta(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, uzeta(1:nnodex, 1:nnodey))
 
 
       title = 'B toroidal'
@@ -3082,78 +3081,79 @@ c            end if
 *     --------------
 *     read from rf2x
 *     --------------
+      call profstart('read out38')
 
-      read(38, 309) nnodex, nnodey
-      read(38, 310) rhoplasm
-      read(38, 310) (x(i), i = 1, nnodex)
-      read(38, 310) (y(j), j = 1, nnodey)
-      read(38, 310) (capr(i), i = 1, nnodex)
+      call get_integers(nnodex, nnodey)
+      call get_reals(rhoplasm)
+      call get_reals(x(1:nnodex))
+      call get_reals(y(1:nnodey))
+      call get_reals(capr(1:nnodex))
 
-      read(38, 310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((theta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(rho(1:nnodex, 1:nnodey))
+      call get_reals(theta(1:nnodex, 1:nnodey))
 
 
-      read(38, 309) nnoderho2
-      read(38, 310) (rhon(n), n = 1, nnoderho2)
+      call get_integers(nnoderho2)
+      call get_reals(rhon(1:nnoderho2))
 c      read(38, 310) (gradprlb2_avg(n), n = 1, nnoderho2)
 
-      read(38, 310) (dvol(n), n = 1, nnoderho2)
-      read(38, 310) (volume(n), n = 1, nnoderho2)
+      call get_reals(dvol(1:nnoderho2))
+      call get_reals(volume(1:nnoderho2))
 
-      read(38, 310) (redotjeavg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj1avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj2avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj3avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj4avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj5avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotj6avg(n), n = 1, nnoderho2)
-      read(38, 310) (redotjiavg(n), n = 1, nnoderho2)
+      call get_reals(redotjeavg(1:nnoderho2))
+      call get_reals(redotj1avg(1:nnoderho2))
+      call get_reals(redotj2avg(1:nnoderho2))
+      call get_reals(redotj3avg(1:nnoderho2))
+      call get_reals(redotj4avg(1:nnoderho2))
+      call get_reals(redotj5avg(1:nnoderho2))
+      call get_reals(redotj6avg(1:nnoderho2))
+      call get_reals(redotjiavg(1:nnoderho2))
 
-      read(38, 310) (xjprlavg(n), n = 1, nnoderho2)
-      read(38, 310) (xjprl_int(n), n = 1, nnoderho2)
+      call get_reals(xjprlavg(1:nnoderho2))
+      call get_reals(xjprl_int(1:nnoderho2))
 
-      read(38, 310) (wdoteavg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti1avg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti2avg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti3avg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti4avg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti5avg(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti6avg(n), n = 1, nnoderho2)
-
-
-
-      read(38, 310) (redotje_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj1_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj2_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj3_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj4_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj5_int(n), n = 1, nnoderho2)
-      read(38, 310) (redotj6_int(n), n = 1, nnoderho2)
-
-      read(38, 310) (wdote_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot1_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot2_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot3_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot4_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot5_int(n), n = 1, nnoderho2)
-      read(38, 310) (wdot6_int(n), n = 1, nnoderho2)
-
-      read(38, 310) (redotje_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj1_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj2_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj3_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj4_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj5_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (redotj6_dvol(n), n = 1, nnoderho2)
+      call get_reals(wdoteavg(1:nnoderho2))
+      call get_reals(wdoti1avg(1:nnoderho2))
+      call get_reals(wdoti2avg(1:nnoderho2))
+      call get_reals(wdoti3avg(1:nnoderho2))
+      call get_reals(wdoti4avg(1:nnoderho2))
+      call get_reals(wdoti5avg(1:nnoderho2))
+      call get_reals(wdoti6avg(1:nnoderho2))
 
 
-      read(38, 310) (wdote_dvol(n),  n = 1, nnoderho2)
-      read(38, 310) (wdoti1_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti2_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti3_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti4_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti5_dvol(n), n = 1, nnoderho2)
-      read(38, 310) (wdoti6_dvol(n), n = 1, nnoderho2)
+
+      call get_reals(redotje_int(1:nnoderho2))
+      call get_reals(redotj1_int(1:nnoderho2))
+      call get_reals(redotj2_int(1:nnoderho2))
+      call get_reals(redotj3_int(1:nnoderho2))
+      call get_reals(redotj4_int(1:nnoderho2))
+      call get_reals(redotj5_int(1:nnoderho2))
+      call get_reals(redotj6_int(1:nnoderho2))
+
+      call get_reals(wdote_int(1:nnoderho2))
+      call get_reals(wdot1_int(1:nnoderho2))
+      call get_reals(wdot2_int(1:nnoderho2))
+      call get_reals(wdot3_int(1:nnoderho2))
+      call get_reals(wdot4_int(1:nnoderho2))
+      call get_reals(wdot5_int(1:nnoderho2))
+      call get_reals(wdot6_int(1:nnoderho2))
+
+      call get_reals(redotje_dvol(1:nnoderho2))
+      call get_reals(redotj1_dvol(1:nnoderho2))
+      call get_reals(redotj2_dvol(1:nnoderho2))
+      call get_reals(redotj3_dvol(1:nnoderho2))
+      call get_reals(redotj4_dvol(1:nnoderho2))
+      call get_reals(redotj5_dvol(1:nnoderho2))
+      call get_reals(redotj6_dvol(1:nnoderho2))
+
+
+      call get_reals(wdote_dvol(1:nnoderho2))
+      call get_reals(wdoti1_dvol(1:nnoderho2))
+      call get_reals(wdoti2_dvol(1:nnoderho2))
+      call get_reals(wdoti3_dvol(1:nnoderho2))
+      call get_reals(wdoti4_dvol(1:nnoderho2))
+      call get_reals(wdoti5_dvol(1:nnoderho2))
+      call get_reals(wdoti6_dvol(1:nnoderho2))
 
 
 
@@ -3161,76 +3161,65 @@ c      read(38, 310) (gradprlb2_avg(n), n = 1, nnoderho2)
 *     read from main
 *     --------------
 
-      read(38, 310) (wdote_ql(n),  n = 1, nnoderho)
-      read(38, 310) (wdoti1_ql(n), n = 1, nnoderho)
-      read(38, 310) (wdoti2_ql(n), n = 1, nnoderho)
-      read(38, 310) (wdoti3_ql(n), n = 1, nnoderho)
-      read(38, 310) (wdoti4_ql(n), n = 1, nnoderho)
-      read(38, 310) (wdoti5_ql(n), n = 1, nnoderho)
-      read(38, 310) (wdoti6_ql(n), n = 1, nnoderho)
+      call get_reals(wdote_ql(1:nnoderho))
+      call get_reals(wdoti1_ql(1:nnoderho))
+      call get_reals(wdoti2_ql(1:nnoderho))
+      call get_reals(wdoti3_ql(1:nnoderho))
+      call get_reals(wdoti4_ql(1:nnoderho))
+      call get_reals(wdoti5_ql(1:nnoderho))
+      call get_reals(wdoti6_ql(1:nnoderho))
 
 
 
-      read(38, 310) (dldbavg(n), n = 1, nnoderho)
+      call get_reals(dldbavg(1:nnoderho))
 
-      read(38, 310) ((bxwave(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((bywave(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((bzwave(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(bxwave(1:nnodex, 1:nnodey))
+      call get_reals(bywave(1:nnodex, 1:nnodey))
+      call get_reals(bzwave(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((ntilda_e(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(ntilda_e(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((fpsi0(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((ftheta0(i, j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((pressi(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((dldb_tot12(i, j), i = 1, nnodex),
-     &                                  j = 1, nnodey)
+      call get_reals(fpsi0(1:nnodex, 1:nnodey))
+      call get_reals(ftheta0(1:nnodex, 1:nnodey))
+      call get_reals(pressi(1:nnodex, 1:nnodey))
+      call get_reals(dldb_tot12(1:nnodex, 1:nnodey))
 
-      read (38, 309) ndisti1, ndisti2, ndisti3
+      call get_integers(ndisti1, ndisti2, ndisti3)
 
-      read (38, 310) ((eplus_flux_plot(i, j), i = 1, nnodex),
-     &                                         j = 1, nnodey)
+      call get_reals(eplus_flux_plot(1:nnodex, 1:nnodey))
 
-      read (38, 310) ((eminus_flux_plot(i, j), i = 1, nnodex),
-     &                                         j = 1, nnodey)
+      call get_reals(eminus_flux_plot(1:nnodex, 1:nnodey))
 
-      read (38, 310) ((xkperp_flux_plot(i, j), i = 1, nnodex),
-     &                                         j = 1, nnodey)
+      call get_reals(xkperp_flux_plot(1:nnodex, 1:nnodey))
 
-      read (38, 310) ((eplus_flux(n, m), n = 1, nnoderho),
-     &                                   m = 1, mnodetheta)
-      read (38, 310) ((eminus_flux(n, m), n = 1, nnoderho),
-     &                                    m = 1, mnodetheta)
+      call get_reals(eplus_flux(1:nnoderho, 1:mnodetheta))
+      call get_reals(eminus_flux(1:nnoderho, 1:mnodetheta))
 
-      read (38, 310) ((xkperp_flux(n, m), n = 1, nnoderho),
-     &                                    m = 1, mnodetheta)
+      call get_reals(xkperp_flux(1:nnoderho, 1:mnodetheta))
 
 
-      read (38, 310) ((capr_flux(n,m),   n = 1, nnoderho),
-     &                                   m = 1, mnodetheta)
-      read (38, 310) ((capz_flux(n,m),   n = 1, nnoderho),
-     &                                   m = 1, mnodetheta)
+      call get_reals(capr_flux(1:nnoderho, 1:mnodetheta))
+      call get_reals(capz_flux(1:nnoderho, 1:mnodetheta))
 
-      read (38, 310) ((bmod_flux(n,m),   n = 1, nnoderho),
-     &                                   m = 1, mnodetheta)
+      call get_reals(bmod_flux(1:nnoderho, 1:mnodetheta))
 
-      read (38, 310) ((dxxuyy(i,j), i = 1, nnodex), j = 1, nnodey)
-      read (38, 310) ((dyyuzz(i,j), i = 1, nnodex), j = 1, nnodey)
-      read (38, 310) ((gradprlb(i,j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(dxxuyy(1:nnodex, 1:nnodey))
+      call get_reals(dyyuzz(1:nnodex, 1:nnodey))
+      call get_reals(gradprlb(1:nnodex, 1:nnodey))
 
-      read(38, 310) ((xkperp2_slow(i, j), i = 1, nnodex),
-     &      j = 1, nnodey)
-      read(38, 310) ((xkperp2_fast(i, j), i = 1, nnodex),
-     &      j = 1, nnodey)
-      read(38, 310) ((xkprl_a(i,j), i = 1, nnodex), j = 1, nnodey)
-      read(38, 310) ((P_a(i, j), i = 1, nnodex), j = 1, nnodey)
+      call get_reals(xkperp2_slow(1:nnodex, 1:nnodey))
+      call get_reals(xkperp2_fast(1:nnodex, 1:nnodey))
+      call get_reals(xkprl_a(1:nnodex, 1:nnodey))
+      call get_reals(P_a(1:nnodex, 1:nnodey))
+      call profend('read out38')
 
 
-      write(66,310) ((bxwave(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((bywave(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(66,310) ((bzwave(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(66, bxwave(1:nnodex, 1:nnodey))
+      call put_reals(66, bywave(1:nnodex, 1:nnodey))
+      call put_reals(66, bzwave(1:nnodex, 1:nnodey))
 
       write(66,310) rhoplasm
-      write(66,310) ((rho(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(66, rho(1:nnodex, 1:nnodey))
 
 
 
@@ -3543,16 +3532,14 @@ c      end do
       if (ndisti2 == 1 .or. ndisti1 == 1) then
 
          if (ndisti1 == 1)
-     &      open(unit=42,file='out_cql3d.coef1', status='unknown',
-     &                                             form='formatted')
+     &      call get_open('out_cql3d.coef1')
 
          if (ndisti2 == 1)
-     &      open(unit=42,file='out_cql3d.coef2', status='unknown',
-     &                                             form='formatted')
+     &      call get_open('out_cql3d.coef2')
 
-         read (42, 309) nuper
-         read (42, 309) nupar
-         read (42, 309) nnoderho  !AORSA grid; CQL3D has n_psi surfaces
+         call get_integers(nuper)
+         call get_integers(nupar)
+         call get_integers(nnoderho)  !AORSA grid; CQL3D has n_psi surfaces
          allocate( UPERP(nuper) )
          allocate( UPARA(nupar) )
 
@@ -3569,62 +3556,64 @@ c      end do
          allocate( E_kick_2d (nupar, nnoderho) )
 
 
-         read (42, 3310) vc_cgs
-         read (42, 3310) UminPara, UmaxPara
+         call get_reals(vc_cgs, digits=10)
+         call get_reals(UminPara, UmaxPara, digits=10)
 
-         read (42, 3310) (rhon(n), n = 1, nnoderho)
-         read (42, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-         read (42, 3310) (upara(i_upara), i_upara = 1, nupar)
+         call get_reals(rhon(1:nnoderho), 10)
+         call get_reals(uperp(1:nuper), 10)
+         call get_reals(upara(1:nupar), 10)
 
-         read (42, 3310,iostat=ierr,iomsg=errio) bqlavg_i1 !JCW test
-!     &     (((
-!     &     bqlavg_i1(i_uperp, i_upara, n),
-!     &     i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
-         if (ierr/=0) then
-            print *, ierr," end-of-file encountered during read: ",errio
-         end if 
-         read (42, 3310) (((cqlavg_i1(i_uperp, i_upara, n),
-     &     i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
+         call get_reals(bqlavg_i1(1:nuper, 1:nupar, 1:nnoderho), 10)
 
-         read (42, 3310) (((eqlavg_i1(i_uperp, i_upara, n),
-     &     i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
+         call get_reals(cqlavg_i1(1:nuper, 1:nupar, 1:nnoderho), 10)
 
-         read (42, 3310) (((fqlavg_i1(i_uperp, i_upara, n),
-     &     i_uperp = 1, nuper), i_upara = 1, nupar), n = 1, nnoderho)
+         call get_reals(eqlavg_i1(1:nuper, 1:nupar, 1:nnoderho), 10)
 
-         read (42, 3310) xmi
+         call get_reals(fqlavg_i1(1:nuper, 1:nupar, 1:nnoderho), 10)
 
-         close (42)
+         call get_reals(xmi, digits=10)
+
+         call get_close
 
 !        --------------------------------------------
 !        read data for plotting f(u_perp, u_parallel)
 !        --------------------------------------------
          
          if (ndisti1 == 1) then
-         open(unit=237,file='out237',iostat=ierr,iomsg=errio,
-     &       status='old',form='formatted')
-         if (ierr/=0) then
-            print *, ierr," out237 open error: ",errio
-         end if 
+         call get_open('out237')
 
-         read  (237, 309) n_u
-         read  (237, 309) n_psi
-         read  (237, 310) vc
+         call get_integers(n_u)
+         call get_integers(n_psi)
+         call get_reals(vc)
 
-         read  (237, 310) (u(i_u), i_u = 1, n_u)
-         read  (237, 309) (n_theta_(i_psi), i_psi = 1, n_psi)
+         call get_reals(u(1:n_u))
+         call get_integers(n_theta_(1:n_psi))
 
-         read  (237, 310) ((theta_f(i_theta, i_psi),
-     &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
+*        the number of theta values depends on the flux surface
+         n = sum(n_theta_(1:n_psi))
+         allocate( f_read(n * n_u) )
+         call get_reals(f_read(1:n))
+         n = 0
+         do i_psi = 1, n_psi
+            m = n_theta_(i_psi)
+            theta_f(1:m, i_psi) = f_read(n + 1 : n + m)
+            n = n + m
+         end do
+         call get_reals(f_read)
+         n = 0
+         do i_psi = 1, n_psi
+            m = n_theta_(i_psi)
+            do i_u = 1, n_u
+               f_cql(1:m, i_u, i_psi) = f_read(n + 1 : n + m)
+               n = n + m
+            end do
+         end do
+         deallocate( f_read )
 
-         read  (237, 310) (((f_cql(i_theta, i_u, i_psi),
-     &     i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u),
-     &     i_psi = 1, n_psi)
 
-
-         read (237, 309) nuper
-         read (237, 309) nupar
-         read (237, 309) n_psi
+         call get_integers(nuper)
+         call get_integers(nupar)
+         call get_integers(n_psi)
          allocate( f_cql_cart(nuper, nupar, n_psi) )
          allocate( f_cql_cart_2d (nupar, nuper) )
          f_cql_cart = 0.0 ; f_cql_cart_2d = 0.0
@@ -3632,43 +3621,52 @@ c      end do
          allocate( wpar1_cql(n_psi) )
          wperp1_cql = 0.; wpar1_cql = 0.;
 
-         read (237, 310) (uperp(i_uperp), i_uperp = 1, nuper)
-         read (237, 310) (upara(i_upara), i_upara = 1, nupar)
+         call get_reals(uperp(1:nuper))
+         call get_reals(upara(1:nupar))
 
          print *,'f_cql shape',shape(f_cql_cart),nuper,nupar,n_psi
-         read (237, 310) (((f_cql_cart(i_uperp, i_upara, i_psi),
-     &     i_uperp = 1, nuper), i_upara = 1, nupar),
-     &     i_psi = 1, n_psi)
+         call get_reals(f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
 
-         read (237, 310) (wperp1_cql(i_psi), i_psi = 1, n_psi)
-         read (237, 310) (wpar1_cql(i_psi),  i_psi = 1, n_psi)
+         call get_reals(wperp1_cql(1:n_psi))
+         call get_reals(wpar1_cql(1:n_psi))
 
-         close(unit=237,iostat=ierr,iomsg=errio)
-         if (ierr/=0) then
-            print *, ierr," out237 close error: ",errio
-         end if
+         call get_close
          end if
 
 
          if (ndisti2 == 1) then
-         open(unit=238,file='out238',status='old',form='formatted')
+         call get_open('out238')
 
-         read  (238, 309) n_u
-         read  (238, 309) n_psi
-         read  (238, 310) vc
+         call get_integers(n_u)
+         call get_integers(n_psi)
+         call get_reals(vc)
 
-         read  (238, 310) (u(i_u), i_u = 1, n_u)
-         read  (238, 309) (n_theta_(i_psi), i_psi = 1, n_psi)
-         read  (238, 310) ((theta_f(i_theta, i_psi),
-     &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
+         call get_reals(u(1:n_u))
+         call get_integers(n_theta_(1:n_psi))
+*        the number of theta values depends on the flux surface
+         n = sum(n_theta_(1:n_psi))
+         allocate( f_read(n * n_u) )
+         call get_reals(f_read(1:n))
+         n = 0
+         do i_psi = 1, n_psi
+            m = n_theta_(i_psi)
+            theta_f(1:m, i_psi) = f_read(n + 1 : n + m)
+            n = n + m
+         end do
+         call get_reals(f_read)
+         n = 0
+         do i_psi = 1, n_psi
+            m = n_theta_(i_psi)
+            do i_u = 1, n_u
+               f_cql(1:m, i_u, i_psi) = f_read(n + 1 : n + m)
+               n = n + m
+            end do
+         end do
+         deallocate( f_read )
 
-         read  (238, 310) (((f_cql(i_theta, i_u, i_psi),
-     &     i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u),
-     &     i_psi = 1, n_psi)
-
-         read (238, 309) nuper
-         read (238, 309) nupar
-         read (238, 309) n_psi
+         call get_integers(nuper)
+         call get_integers(nupar)
+         call get_integers(n_psi)
 !        the plots below show species 2 if both species are on
          if (ndisti1 == 1) deallocate( f_cql_cart, f_cql_cart_2d )
          allocate( f_cql_cart(nuper, nupar, n_psi) )
@@ -3678,17 +3676,15 @@ c      end do
          allocate( wpar2_cql(n_psi) )
          wperp2_cql = 0.; wpar2_cql = 0.;
 
-         read (238, 310) (uperp(i_uperp), i_uperp = 1, nuper)
-         read (238, 310)  (upara(i_upara), i_upara = 1, nupar)
+         call get_reals(uperp(1:nuper))
+         call get_reals(upara(1:nupar))
 
-         read (238, 310) (((f_cql_cart(i_uperp, i_upara, i_psi),
-     &     i_uperp = 1, nuper), i_upara = 1, nupar),
-     &     i_psi = 1, n_psi)
+         call get_reals(f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
 
-         read (238, 310) (wperp2_cql(i_psi), i_psi = 1, n_psi)
-         read (238, 310) (wpar2_cql(i_psi),  i_psi = 1, n_psi)
+         call get_reals(wperp2_cql(1:n_psi))
+         call get_reals(wpar2_cql(1:n_psi))
 
-         close (238)
+         call get_close
          end if
 
 
@@ -3948,8 +3944,7 @@ c      end do
          write(142, 4851)
  4851    format('SCALARS bqlavg_psi1 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -3968,8 +3963,7 @@ c      end do
          write(142, 4852)
  4852    format('SCALARS bqlavg_psi2 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -3991,8 +3985,7 @@ c      end do
          write(142, 4853)
  4853    format('SCALARS bqlavg_psi3 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4013,8 +4006,7 @@ c      end do
          write(142, 4854)
  4854    format('SCALARS bqlavg_psi4 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4036,8 +4028,7 @@ c      end do
          write(142, 4855)
  4855    format('SCALARS bqlavg_psi5 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4057,8 +4048,7 @@ c      end do
          write(142, 4856)
  4856    format('SCALARS bqlavg_psi6 float 1')
          write(142, 2849)
-         write(142, 3411) ((bqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(142, bqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4105,8 +4095,7 @@ c      end do
          write(242, 4951)
  4951    format('SCALARS cqlavg_psi1 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4126,8 +4115,7 @@ c      end do
          write(242, 4952)
  4952    format('SCALARS cqlavg_psi2 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4148,8 +4136,7 @@ c      end do
          write(242, 4953)
  4953    format('SCALARS cqlavg_psi3 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4171,8 +4158,7 @@ c      end do
          write(242, 4954)
  4954    format('SCALARS cqlavg_psi4 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4195,8 +4181,7 @@ c      end do
          write(242, 4955)
  4955    format('SCALARS cqlavg_psi5 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4217,8 +4202,7 @@ c      end do
          write(242, 4956)
  4956    format('SCALARS cqlavg_psi6 float 1')
          write(242, 2849)
-         write(242, 3411) ((cqlavg_i1_2d(i,j), i = 1, nupar),
-     &                                         j = 1, nuper)
+         call put_vtk(242, cqlavg_i1_2d(1:nupar, 1:nuper))
 
 
 
@@ -4800,12 +4784,12 @@ c      end do
       write(140, 3856)
  3856 format('SCALARS fpsi0 float 1')
       write(140, 2849)
-      write (140, 3411) ((fpsi0(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, fpsi0(1:nnodex, 1:nnodey))
 
       write(140, 3858)
  3858 format('SCALARS ftheta0 float 1')
       write(140, 2849)
-      write (140, 3411) ((ftheta0(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(140, ftheta0(1:nnodex, 1:nnodey))
 
 
       do i = 1, nnodex
@@ -4818,67 +4802,63 @@ c      end do
       write(140, 3859)
  3859 format('SCALARS ntilda_e_real float 1')
       write(140, 2849)
-      write (140, 3411) ((freal(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
 
       write(140, 3960)
  3960 format('SCALARS divq float 1')
       write(140, 2849)
-      write (140, 3411) ((divq(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, divq(1:nnodex, 1:nnodey))
 
       write(140, 3961)
  3961 format('SCALARS reomg1 float 1')
       write(140, 2849)
-      write (140, 3411) ((reomg1a(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, reomg1a(1:nnodex, 1:nnodey))
 
       write(140, 3962)
  3962 format('SCALARS reomg2 float 1')
       write(140, 2849)
-      write (140, 3411) ((reomg2a(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, reomg2a(1:nnodex, 1:nnodey))
 
       write(140, 3963)
  3963 format('SCALARS reomglh float 1')
       write(140, 2849)
-      write (140, 3411) ((reomglha(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, reomglha(1:nnodex, 1:nnodey))
 
       write(140, 3964)
  3964 format('SCALARS Re_kperp2_fast float 1')
       write(140, 2849)
-      write (140, 3411) ((real(xkperp2_fast(i,j)), i = 1, nnodex),
-     &   j = 1, nnodey)
+      call put_vtk(140, real(xkperp2_fast(1:nnodex, 1:nnodey)))
 
       write(140, 3984)
  3984 format('SCALARS Im_kperp2_fast float 1')
       write(140, 2849)
-      write (140, 3411) ((aimag(xkperp2_fast(i,j)), i = 1, nnodex),
-     &   j = 1, nnodey)
+      call put_vtk(140, aimag(xkperp2_fast(1:nnodex, 1:nnodey)))
 
       write(140, 3965)
  3965 format('SCALARS Re_kperp2_slow float 1')
       write(140, 2849)
-      write (140, 3411) ((real(xkperp2_slow(i,j)), i = 1, nnodex),
-     &   j = 1, nnodey)
+      call put_vtk(140, real(xkperp2_slow(1:nnodex, 1:nnodey)))
 
       write(140, 3985)
  3985 format('SCALARS Im_kperp2_slow float 1')
       write(140, 2849)
-      write (140, 3411) ((aimag(xkperp2_slow(i,j)), i = 1, nnodex),
-     &   j = 1, nnodey)
+      call put_vtk(140, aimag(xkperp2_slow(1:nnodex, 1:nnodey)))
 
       write(140, 3968)
  3968 format('SCALARS xkprl_a float 1')
       write(140, 2849)
-      write (140, 3411) ((xkprl_a(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, xkprl_a(1:nnodex, 1:nnodey))
 
       write(140, 3969)
  3969 format('SCALARS Re_P_a float 1')
       write(140, 2849)
-      write (140, 3411) ((real(P_a(i,j)), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, real(P_a(1:nnodex, 1:nnodey)))
 
       write(140, 3989)
  3989 format('SCALARS Re_P_a float 1')
       write(140, 2849)
-      write (140, 3411) ((real(P_a(i,j)), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, real(P_a(1:nnodex, 1:nnodey)))
 
 
 
@@ -4886,14 +4866,14 @@ c      end do
       write(140, 2168)
  2168 format('SCALARS xn float 1')
       write(140, 2849)
-      write (140, 3411) ((freal(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
 
       freal = xkte / q
       write(140, 2169)
  2169 format('SCALARS xkte float 1')
       write(140, 2849)
-      write (140, 3411) ((freal(i,j), i = 1, nnodex), j = 1, nnodey)
+      call put_vtk(140, freal(1:nnodex, 1:nnodey))
 
 !      write(140, 2850)
 ! 2850 format('VECTORS Sp_vector float 1')
@@ -4924,17 +4904,17 @@ c      end do
       write(245, 2858)
  2858 format('SCALARS Spx float 1')
       write(245, 2849)
-      write (245, 3411) ((Spx(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(245, Spx(1:nnodex, 1:nnodey))
 
       write(245, 3873)
  3873 format('SCALARS Spy float 1')
       write(245, 2849)
-      write (245, 3411) ((Spy(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(245, Spy(1:nnodex, 1:nnodey))
 
       write(245, 7853)
  7853 format('SCALARS Spz float 1')
       write(245, 2849)
-      write (245, 3411) ((Spz(i,j), i = 1, nnodex),  j = 1, nnodey)
+      call put_vtk(245, Spz(1:nnodex, 1:nnodey))
 
 !       write(245, 2870)
 ! 2870 format('VECTORS Sp_vector float 1')
@@ -5017,7 +4997,7 @@ c        black and white movie:
       close (140)
 
 
-      close (38)
+      call get_close
 
       close (141)
       close (142)

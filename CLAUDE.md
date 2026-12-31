@@ -19,8 +19,7 @@ make clean      # exits with an error if nothing has been built yet
   include each other with `$(MACHINE_DIR)/`.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
 - On Ubuntu, `-lblas` is OpenBLAS if `libopenblas-dev` is installed, otherwise the reference BLAS, whose solve is about
-  5 times slower. Changing `machines/*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
-  runs (`run_case.sh` does), or every rank starts one thread per core.
+  5 times slower. Changing `machines/*` does not relink: run `make clean` first.
 - Each run writes the git commit of the build to `out15` and standard output (`-dirty`: uncommitted changes). `make`
   compiles only `git_version.F90` again when the commit changes.
 - `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
@@ -126,6 +125,10 @@ Run `mpirun -n N /path/to/xaorsa2d` in a directory containing `aorsa2d.in` and t
 `ZTABLE.TXT` only with `nzfun = 3`. N must equal `nprow*npcol` from the namelist. README.md recommends
 `ulimit -s unlimited`, and lists the output files and the pages of the plot files.
 
+Fastest on one machine: one rank (`nprow = npcol = 1`) and `OMP_NUM_THREADS` = number of cores. Always set it: without
+it the kernels use one thread per rank, but OpenBLAS one per core in every rank. `OMPI_MCA_pml=ob1` saves the 0.2 s that
+Open MPI 4 takes to look for a network (not for runs on several nodes). `run_case.sh` and `bench.py` set both.
+
 ## Architecture
 
 `src/aorsa2dMain.F` (about 12k lines) is one main program that does nearly everything in sequence:
@@ -161,7 +164,8 @@ usually has to be repeated for each one.
 - **Plot data goes through text files.** `aorsa2dMain.F` writes `out38` and `fieldws.f` reads it back;
   `eqdsk_setup.f` writes `out138` and `eqdsk_plot.f90` reads it; the mode sum uses `fpm`, `fpm2`, `bharvey_3d` and
   `out36`. Reads are positional, so change the write and the read together, in the same order. For `out38`, update
-  `test/out38.layout` as well.
+  `test/out38.layout` as well. Use `put_reals` and `get_reals` (`src/text_io.f90`), which give the same characters and
+  values as `write` and `read` 20 times faster. `get_open` holds one file at a time.
 - **Default `real` differs by file.** Most files are compiled with 8-byte default reals. `plot.f`, `fieldws.f`,
   `scale.f`, `eqdsk_plot.f90` and `dql_write.f` use the `COMPILE_r4` rule (4-byte, for PGPLOT). Convert arguments
   when calling them (`REAL(x, real32)`), and do not use `real` variables from `aorsa2din_mod` in them.

@@ -45,8 +45,10 @@ apt-get install gfortran libblacs-openmpi1 libblacs-mpi-dev libopenmpi-dev pgplo
 ### Run
 ```
 cd examples/DIIID-helicon
-mpirun -n 1 ../../xaorsa2d
+OMP_NUM_THREADS=1 mpirun -n 1 ../../xaorsa2d
 ```
+Fastest on one machine: one rank (`nprow = npcol = 1` in `aorsa2d.in`), `OMP_NUM_THREADS` = number of cores and
+`OMPI_MCA_pml=ob1` (Open MPI: shared memory only).
 
 ## osx-mojave
 ### Build

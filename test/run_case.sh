@@ -26,6 +26,9 @@ mpirun=${MPIRUN:-mpirun}
 export OMPI_MCA_rmaps_base_oversubscribe=${OMPI_MCA_rmaps_base_oversubscribe:-1}
 export PRTE_MCA_rmaps_default_mapping_policy=${PRTE_MCA_rmaps_default_mapping_policy:-:oversubscribe}
 
+# Shared memory between the ranks. Open MPI 4 otherwise takes 0.2 s to look for a network.
+export OMPI_MCA_pml=${OMPI_MCA_pml:-ob1}
+
 # One BLAS thread per rank. OpenBLAS otherwise starts one per core in every rank.
 export OMP_NUM_THREADS=${OMP_NUM_THREADS:-1}
 export OPENBLAS_NUM_THREADS=${OPENBLAS_NUM_THREADS:-1}

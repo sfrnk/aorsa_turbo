@@ -1,5 +1,6 @@
 
       subroutine Dql_write_nc(FILE_txt) !, FILE_nc)
+      use text_io
       
 C     This program writes the four quasilinear diffusion coefficients 
 C     calculated by AORSA.  The companion program (dql_read.f) 
@@ -114,10 +115,10 @@ c     from the text file FILE_txt
       write(*,*) 'dql_write', FILE_txt, FILE_nc
 #endif
 
-      open(unit=42, file = FILE_txt, status='unknown', form='formatted')
-      read (42, 309) nuper
-      read (42, 309) nupar
-      read (42, 309) nnoderho
+      call get_open(FILE_txt)
+      call get_integers(nuper)
+      call get_integers(nupar)
+      call get_integers(nnoderho)
       
       allocate( uperp(nuper) )
       allocate( upara(nupar) )
@@ -127,26 +128,18 @@ c     from the text file FILE_txt
       allocate( eqlavg(nuper, nupar, nnoderho) ) 
       allocate( fqlavg(nuper, nupar, nnoderho) )   
 
-      read (42, 3310) vc_cgs
-      read (42, 3310) UminPara, UmaxPara
-      read (42, 3310) (rhon(n), n = 1, nnoderho)
-      read (42, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-      read (42, 3310) (upara(i_upara), i_upara = 1, nupar)
-      read (42, 3310) (((bqlavg(i_uperp, i_upara, n),
-     &        i_uperp = 1, nuper), i_upara = 1, nupar),
-     &        n = 1, nnoderho)
-      read (42, 3310) (((cqlavg(i_uperp, i_upara, n),
-     &        i_uperp = 1, nuper), i_upara = 1, nupar), 
-     &        n = 1, nnoderho)
-      read (42, 3310) (((eqlavg(i_uperp, i_upara, n),
-     &        i_uperp = 1, nuper), i_upara = 1, nupar), 
-     &        n = 1, nnoderho)
-      read (42, 3310) (((fqlavg(i_uperp, i_upara, n),
-     &        i_uperp = 1, nuper), i_upara = 1, nupar), 
-     &        n = 1, nnoderho)     
-      read (42, 3310) xmi
+      call get_reals(vc_cgs, digits=10)
+      call get_reals(UminPara, UmaxPara, digits=10)
+      call get_reals(rhon(1:nnoderho), 10)
+      call get_reals(uperp(1:nuper), 10)
+      call get_reals(upara(1:nupar), 10)
+      call get_reals(bqlavg(1:nuper, 1:nupar, 1:nnoderho), 10)
+      call get_reals(cqlavg(1:nuper, 1:nupar, 1:nnoderho), 10)
+      call get_reals(eqlavg(1:nuper, 1:nupar, 1:nnoderho), 10)
+      call get_reals(fqlavg(1:nuper, 1:nupar, 1:nnoderho), 10)
+      call get_reals(xmi, digits=10)
       
-      close (42)
+      call get_close
                  
        
        write(6,*) 'nuper = ', nuper
@@ -305,9 +298,9 @@ c     and rhon's of our data grid into the netCDF file.
       
       write(6,*)uperp_varid, upara_varid, rhon_varid        
            
-      write (6, 3310) (rhon(n), n = 1, nnoderho)
-      write (6, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-      write (6, 3310) (upara(i_upara), i_upara = 1, nupar)  
+      call put_reals(6, rhon(1:nnoderho), 10)
+      call put_reals(6, uperp(1:nuper), 10)
+      call put_reals(6, upara(1:nupar), 10)
 
 C     Write the data. This will write our D_ql data. The arrays only hold one timestep worth
 C     of data. We will just rewrite the same data for each timestep. In

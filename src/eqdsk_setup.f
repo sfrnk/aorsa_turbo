@@ -9,6 +9,7 @@ c
      &   bmod_mid, capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
      &   i_psi, dldb_tot12, dldbavg, n_prof_flux, rhomax)
      
+      use text_io
       use size_mod
       use aorsa2din_mod, only:eqtype
       use prof_mod, only: profstart, profend
@@ -1071,10 +1072,10 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
       if(myid .eq. 0) then
 
          write(18, 309) nnodex, nnodey
-         write(18, 310) ((bxn(i,j), i = 1, nnodex), j = 1, nnodey)
-         write(18, 310) ((byn(i,j), i = 1, nnodex), j = 1, nnodey)
-         write(18, 310) ((bzn(i,j), i = 1, nnodex), j = 1, nnodey)
-         write(18, 310) ((bmod(i,j),i = 1, nnodex), j = 1, nnodey)
+         call put_reals(18, bxn(1:nnodex, 1:nnodey))
+         call put_reals(18, byn(1:nnodex, 1:nnodey))
+         call put_reals(18, bzn(1:nnodex, 1:nnodey))
+         call put_reals(18, bmod(1:nnodex, 1:nnodey))
 
       close (18)
       
@@ -1695,72 +1696,71 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call profstart('out138')
       write(138, 309) nnodex, nnodey, nxeqd
       write(138, 310) rholim, rhowall
-      write(138, 310) (x(i), i = 1, nnodex)
-      write(138, 310) (y(j), j = 1, nnodey)
-      write(138, 310) (capr(i), i = 1, nnodex)
+      call put_reals(138, x(1:nnodex))
+      call put_reals(138, y(1:nnodey))
+      call put_reals(138, capr(1:nnodex))
 
-      write(138, 310) ((bmod(i, j),i = 1, nnodex),j = 1,nnodey)
-      write(138, 310) ((rho(i, j), i = 1, nnodex),j = 1,nnodey)
-      write(138, 310) ((psi(i, j), i = 1, nnodex),j = 1, nnodey)
-      write(138, 310) ((qsafety(i,j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((btau(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((bzeta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, bmod(1:nnodex, 1:nnodey))
+      call put_reals(138, rho(1:nnodex, 1:nnodey))
+      call put_reals(138, psi(1:nnodex, 1:nnodey))
+      call put_reals(138, qsafety(1:nnodex, 1:nnodey))
+      call put_reals(138, btau(1:nnodex, 1:nnodey))
+      call put_reals(138, bzeta(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbxdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbydx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbzdx(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbxdx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbydx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbzdx(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbxdy(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbydy(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbzdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbxdy(1:nnodex, 1:nnodey))
+      call put_reals(138, dbydy(1:nnodex, 1:nnodey))
+      call put_reals(138, dbzdy(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbdx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbdy(1:nnodex, 1:nnodey))
 
-      write(138, 310) (psigrid(i), i = 1, nxeqd)
-      write(138, 310) (rhoeqdsk(i), i = 1, nxeqd)
-      write(138, 310) (qpsi(i), i = 1, nxeqd)
+      call put_reals(138, psigrid(1:nxeqd))
+      call put_reals(138, rhoeqdsk(1:nxeqd))
+      call put_reals(138, qpsi(1:nxeqd))
 
-      write(138, 310) ((dxxbxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxxbyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxxbzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxxbxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxxbyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxxbzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dxybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxybxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxybyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxybzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dyybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dyybxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dyybyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dyybzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dxxmodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxymodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyymodb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxxmodb(1:nnodex, 1:nnodey))
+      call put_reals(138, dxymodb(1:nnodex, 1:nnodey))
+      call put_reals(138, dyymodb(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((gradprlb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, gradprlb(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((bmod_mid(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((capr_bpol_mid2(i, j), i = 1,nnodex),j= 1,nnodey)
+      call put_reals(138, bmod_mid(1:nnodex, 1:nnodey))
+      call put_reals(138, capr_bpol_mid2(1:nnodex, 1:nnodey))
 
       write(138, 309) nnoderho
-      write(138, 310) (rhon(n), n = 1, nnoderho)
-      write(138, 310) (capr_bpol_mid(n), n = 1, nnoderho)
-      write(138, 310) (bmod_midavg(n), n = 1, nnoderho)
+      call put_reals(138, rhon(1:nnoderho))
+      call put_reals(138, capr_bpol_mid(1:nnoderho))
+      call put_reals(138, bmod_midavg(1:nnoderho))
 
-      write(138, 310) ((rho_tor2d(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, rho_tor2d(1:nnodex, 1:nnodey))
 
       write(138, 309) n_phi_max
-      write(138, 310) (capr_x(n_phi), n_phi = 1, n_phi_max)
-      write(138, 310) (capz_x(n_phi), n_phi = 1, n_phi_max)
+      call put_reals(138, capr_x(1:n_phi_max))
+      call put_reals(138, capz_x(1:n_phi_max))
       
-      write(138, 310) ((dldb_tot12(i, j), i = 1, nnodex), 
-     &                                   j = 1, nnodey)
-      write(138, 310) (dldbavg(n), n = 1, nnoderho)
+      call put_reals(138, dldb_tot12(1:nnodex, 1:nnodey))
+      call put_reals(138, dldbavg(1:nnoderho))
       
 
-      write(138, 310) ((bx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((by(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((bz(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, bx(1:nnodex, 1:nnodey))
+      call put_reals(138, by(1:nnodex, 1:nnodey))
+      call put_reals(138, bz(1:nnodex, 1:nnodey))
 
       close (138)
       call profend('out138')
@@ -2525,6 +2525,7 @@ c
      &   bmod_mid, capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
      &   i_psi, dldb_tot12, dldbavg, n_prof_flux, rhomax)
      
+      use text_io
       use size_mod
       use prof_mod, only: profstart, profend
       
@@ -4243,72 +4244,71 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call profstart('out138')
       write(138, 309) nnodex, nnodey, nxeqd
       write(138, 310) rholim, rhowall
-      write(138, 310) (x(i), i = 1, nnodex)
-      write(138, 310) (y(j), j = 1, nnodey)
-      write(138, 310) (capr(i), i = 1, nnodex)
+      call put_reals(138, x(1:nnodex))
+      call put_reals(138, y(1:nnodey))
+      call put_reals(138, capr(1:nnodex))
 
-      write(138, 310) ((bmod(i, j),i = 1, nnodex),j = 1,nnodey)
-      write(138, 310) ((rho(i, j), i = 1, nnodex),j = 1,nnodey)
-      write(138, 310) ((psi(i, j), i = 1, nnodex),j = 1, nnodey)
-      write(138, 310) ((qsafety(i,j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((btau(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((bzeta(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, bmod(1:nnodex, 1:nnodey))
+      call put_reals(138, rho(1:nnodex, 1:nnodey))
+      call put_reals(138, psi(1:nnodex, 1:nnodey))
+      call put_reals(138, qsafety(1:nnodex, 1:nnodey))
+      call put_reals(138, btau(1:nnodex, 1:nnodey))
+      call put_reals(138, bzeta(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbxdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbydx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbzdx(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbxdx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbydx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbzdx(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbxdy(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbydy(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbzdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbxdy(1:nnodex, 1:nnodey))
+      call put_reals(138, dbydy(1:nnodex, 1:nnodey))
+      call put_reals(138, dbzdy(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dbdx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dbdy(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dbdx(1:nnodex, 1:nnodey))
+      call put_reals(138, dbdy(1:nnodex, 1:nnodey))
 
-      write(138, 310) (psigrid(i), i = 1, nxeqd)
-      write(138, 310) (rhoeqdsk(i), i = 1, nxeqd)
-      write(138, 310) (qpsi(i), i = 1, nxeqd)
+      call put_reals(138, psigrid(1:nxeqd))
+      call put_reals(138, rhoeqdsk(1:nxeqd))
+      call put_reals(138, qpsi(1:nxeqd))
 
-      write(138, 310) ((dxxbxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxxbyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxxbzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxxbxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxxbyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxxbzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dxybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxybxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxybyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dxybzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dyybxn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyybyn(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyybzn(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dyybxn(1:nnodex, 1:nnodey))
+      call put_reals(138, dyybyn(1:nnodex, 1:nnodey))
+      call put_reals(138, dyybzn(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((dxxmodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dxymodb(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((dyymodb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, dxxmodb(1:nnodex, 1:nnodey))
+      call put_reals(138, dxymodb(1:nnodex, 1:nnodey))
+      call put_reals(138, dyymodb(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((gradprlb(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, gradprlb(1:nnodex, 1:nnodey))
 
-      write(138, 310) ((bmod_mid(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((capr_bpol_mid2(i, j), i = 1,nnodex),j= 1,nnodey)
+      call put_reals(138, bmod_mid(1:nnodex, 1:nnodey))
+      call put_reals(138, capr_bpol_mid2(1:nnodex, 1:nnodey))
 
       write(138, 309) nnoderho
-      write(138, 310) (rhon(n), n = 1, nnoderho)
-      write(138, 310) (capr_bpol_mid(n), n = 1, nnoderho)
-      write(138, 310) (bmod_midavg(n), n = 1, nnoderho)
+      call put_reals(138, rhon(1:nnoderho))
+      call put_reals(138, capr_bpol_mid(1:nnoderho))
+      call put_reals(138, bmod_midavg(1:nnoderho))
 
-      write(138, 310) ((rho_tor2d(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, rho_tor2d(1:nnodex, 1:nnodey))
 
       write(138, 309) n_phi_max
-      write(138, 310) (capr_x(n_phi), n_phi = 1, n_phi_max)
-      write(138, 310) (capz_x(n_phi), n_phi = 1, n_phi_max)
+      call put_reals(138, capr_x(1:n_phi_max))
+      call put_reals(138, capz_x(1:n_phi_max))
       
-      write(138, 310) ((dldb_tot12(i, j), i = 1, nnodex), 
-     &                                   j = 1, nnodey)
-      write(138, 310) (dldbavg(n), n = 1, nnoderho)
+      call put_reals(138, dldb_tot12(1:nnodex, 1:nnodey))
+      call put_reals(138, dldbavg(1:nnoderho))
       
 
-      write(138, 310) ((bx(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((by(i, j), i = 1, nnodex), j = 1, nnodey)
-      write(138, 310) ((bz(i, j), i = 1, nnodex), j = 1, nnodey)
+      call put_reals(138, bx(1:nnodex, 1:nnodey))
+      call put_reals(138, by(1:nnodex, 1:nnodey))
+      call put_reals(138, bz(1:nnodex, 1:nnodey))
 
       close (138)
       call profend('out138')
