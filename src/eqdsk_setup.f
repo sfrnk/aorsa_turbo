@@ -2345,54 +2345,6 @@ c
 c
 c***************************************************************************
 c
-      subroutine deriv_rzOld(f, id, jd, i, j, imax, jmax, rg, zg, dfdrz)
-
-      implicit none
-
-      integer id, jd, i, j, imax, jmax
-      real f(id, jd), rg(id), zg(jd), dfdrz
-
-      if(i .ne. 1 .and. i .ne. imax .and. j .ne. 1 .and. j .ne. jmax)
-     &   dfdrz = (f(i+1, j+1) - f(i+1, j-1) - f(i-1, j+1) + f(i-1, j-1))
-     &         / ((rg(i+1) - rg(i-1)) * (zg(j+1) - zg(j-1)))
-
-
-      if(i .eq. 1 .and. j .ne. 1 .and. j .ne. jmax)
-     &   dfdrz = (f(i+1, j+1) - f(i+1, j-1) - f(i, j+1) + f(i, j-1))
-     &         / ((rg(i+1) - rg(i)) * (zg(j+1) - zg(j-1)))
-      if(i .eq. imax .and. j .ne. 1 .and. j .ne. jmax)
-     &   dfdrz = (f(i, j+1) - f(i, j-1) - f(i-1, j+1) + f(i-1, j-1))
-     &         / ((rg(i) - rg(i-1)) * (zg(j+1) - zg(j-1)))
-      if(j .eq. 1 .and. i .ne. 1 .and. i .ne. imax )
-     &   dfdrz = (f(i+1, j+1) - f(i+1, j) - f(i-1, j+1) + f(i-1, j))
-     &         / ((rg(i+1) - rg(i-1)) * (zg(j+1) - zg(j)))
-      if(j .eq. jmax .and. i .ne. 1 .and. i .ne. imax )
-     &   dfdrz = (f(i+1, j) - f(i+1, j-1) - f(i-1, j) + f(i-1, j-1))
-     &         / ((rg(i+1) - rg(i-1)) * (zg(j) - zg(j-1)))
-
-      if(i .eq. 1 .and. j .eq. 1)
-     &   dfdrz = (f(i+1, j+1) - f(i+1, j) - f(i, j+1) + f(i, j))
-     &         / ((rg(i+1) - rg(i)) * (zg(j+1) - zg(j)))
-
-      if(i .eq. 1 .and. j .eq. jmax)
-     &   dfdrz = (f(i+1, j) - f(i+1, j-1) - f(i, j) + f(i, j-1))
-     &         / ((rg(i+1) - rg(i)) * (zg(j) - zg(j-1)))
-
-      if(i .eq. imax .and. j .eq. 1)
-     &   dfdrz = (f(i, j+1) - f(i, j) - f(i-1, j+1) + f(i-1, j))
-     &         / ((rg(i) - rg(i-1)) * (zg(j+1) - zg(j)))
-
-      if(i .eq. imax .and. j .eq. jmax)
-     &   dfdrz = (f(i, j) - f(i, j-1) - f(i-1, j) + f(i-1, j-1))
-     &         / ((rg(i) - rg(i-1)) * (zg(j) - zg(j-1)))
-
-
-      return
-      end
-
-c
-c***************************************************************************
-c
 
       subroutine deriv_x_eq(f, x, jd, j, jmax, dfdx)
 
@@ -2442,38 +2394,6 @@ c
       
       return
       end
-      
-c
-c***************************************************************************
-c
-
-      subroutine smooth2dc(nsmooth, f, nxmx, nymx, nnodex, nnodey, work)
-
-      implicit none
-
-      integer nxmx, nymx, i, j, nnodex, nnodey, nsmooth, n
-      
-      complex f(nxmx, nymx), work(nxmx, nymx)      
-      
-      if (nsmooth .eq. 0) return
-      
-      work = f
-        
-      do n = 1, nsmooth
-
-          do i = 2, nnodex - 1
-             do j = 2, nnodey -1
-                work(i,j) = 0.5 * (f(i,j)
-     &            + 0.25 * (f(i+1,j) + f(i-1,j) + f(i,j-1) +f(i,j+1)))        
-             end do
-          end do
-          
-          f = work
-
-      end do
-      
-      return
-      end      
 
 c
 c***************************************************************************

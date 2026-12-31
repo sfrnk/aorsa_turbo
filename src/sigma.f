@@ -70,7 +70,7 @@ c      use zfun_hilbert
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
 
@@ -703,7 +703,7 @@ c      use zfun_hilbert
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
       complex z0_new, z1_new, z2_new
@@ -981,7 +981,7 @@ c      use zfun_hilbert
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
 
@@ -1554,7 +1554,7 @@ c     .                           - uperp(ni) * dfdupar(ni, mi)
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
       complex z0_new, z1_new, z2_new
@@ -2150,7 +2150,7 @@ c      use zfun_hilbert
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
       complex z0_new, z1_new, z2_new
@@ -2362,16 +2362,6 @@ c         if(abs(gammab(l)) .gt. 1000.0) gammab(l) = 1000.0
            if(nzfun .eq. 1) then
               call z_approx(sgn_kprl, zetal(l), gammab(l), z0, z1, z2)
      
-c              if(use_new_z2 .eq. .true. ) then       
-c                 call z_approx_i(sgn_kprl, zetal(l), gammab(l),
-c     .              z0_new, z1_new, z2_new, zetai_table, 
-c     .              dKdL_table, z0_table, z1_table, z2_table, 
-c     .              dKdL_giv, nmax, mmax, ntable, mtable)
-c                 z0 = z0_new
-c                 z1 = z1_new
-c                 z2 = z2_new            
-c              end if
-
            end if                
                  
 
@@ -2749,7 +2739,7 @@ c      use zfun_hilbert
       real xkphi
       real xkalp, xkbet, xk0, rgamma, xk_cutoff, damping, kr, step
 
-      complex zi, zfunct, fzeta, omgrfc
+      complex zi, zfunct, omgrfc
 
       complex zfunct0, zeta0, sig3cold, z0, z1, z2, dz0, dz1, dz2
 
@@ -3409,92 +3399,6 @@ c     DLG: for the z slice on the magnetic axis (jmid)
       return
       end
 
-c
-c***************************************************************************
-c
-       subroutine dummy_dist(NUPAR, NUPER,
-     .                       UminPara, UmaxPara,
-     &                       UPERP, UPARA, DFDUPER, DFDUPAR)
-       implicit none
-
-       integer  ::NUPAR,NUPER
-       real  :: UminPara,UmaxPara
-       real  :: UPERP(NUPER)
-       real  :: UPARA(NUPAR)
-       real  :: DFDUPER(NUPER,NUPAR),
-     &                      DFDUPAR(NUPER,NUPAR)
-       real :: pi, fnorm, f, u2
-       integer n,m
-
-       pi = 4.0*atan(1.0)
-       fnorm = pi**1.5
-
-       do n = 1, NUPER
-          UPERP(n) = 3.5*(real(n-1)/real(NUPER-1))
-       end do
-
-       UminPara = -3.5
-       UmaxPara =  3.5
-
-       do m = 1, NUPAR
-          UPARA(m) = 3.5*(-1.0+2.*(real(m-1)/real(NUPAR-1)))
-       end do
-
-       do n = 1, NUPER
-          do m = 1, NUPAR
-             u2 = UPERP(n)**2 + UPARA(m)**2
-             f = exp(-u2) / fnorm
-             DFDUPER(n, m) = f *(-2.0 * UPERP(n))
-             DFDUPAR(n, m) = f *(-2.0 * UPARA(m))
-          end do
-       end do
-
-       return
-       end subroutine dummy_dist
-
-c
-c***************************************************************************
-c
-
-
-       subroutine dummy_dist2(NUPAR,NUPER,UminPara,UmaxPara,
-     &                       UPERP,UPARA,DFDUPER,DFDUPAR, fnorm)
-       implicit none
-       integer  :: NUPAR,NUPER
-       real  :: UminPara,UmaxPara
-       real  :: UPERP(NUPER)
-       real  :: UPARA(NUPAR)
-       real  :: DFDUPER(NUPER,NUPAR),
-     &                      DFDUPAR(NUPER,NUPAR)
-       real :: pi, fnorm, f, u, u2, u3
-       integer n,m
-
-
-       do n = 1, NUPER
-          UPERP(n) = 3.5*(real(n-1)/real(NUPER-1))
-       end do
-
-       UminPara = -3.5
-       UmaxPara =  3.5
-
-       do m = 1, NUPAR
-          UPARA(m) = 3.5*(-1.0+2.*(real(m-1)/real(NUPAR-1)))
-       end do
-
-       do n = 1, NUPER
-          do m = 1, NUPAR
-             u2 = UPERP(n)**2 + UPARA(m)**2
-             u  = sqrt(u2)
-             u3 = u**3
-             f = fnorm * 1.0 / (1. + u3)
-             DFDUPER(n, m) = -3.0 * f / (1. + u3) * UPERP(n) * u
-             DFDUPAR(n, m) = -3.0 * f / (1. + u3) * UPARA(n) * u
-          end do
-       end do
-
-       return
-       end subroutine dummy_dist2
-
 
 
 c
@@ -3776,133 +3680,3 @@ c
   100 format('ier = ', i5, 'cbesi failed')
       return
       end
-
-
-c
-c***************************************************************************
-c
-
-
-      function fzeta (arg)
-      complex a1, a2, a3, b1, b2, b3, c1, c2, c3, d1, d2, d3, arg, aux0
-     1   , aux1, term, z, zz, fzeta
-      data d1r/0.0/
-      data d1i/1.77245385090551/
-      data d2r/0.0/
-      data d2i/3.54490770181103/
-      data d3r/0.0/
-      data d3i/7.08981540362206/
-      data d4/0.33333333333333/
-      data eps/1.0E-07/
-
-c     data d4/0.33333333333333/
-
-cray  code analysis
-cray  optimize
-c
-      i = 0
-      z = arg
-      zz = z*z
-      x = real(z)
-      y = aimag(z)
-      d1 = cmplx(d1r,d1i)
-      d2 = cmplx(d2r,d2i)
-      d3 = cmplx(d3r,d3i)
-      ymag = abs(y)
-      if (ymag - 1.0 .ge. 0.) then
-c
-c     continued fraction method: abs(y).ge.1.0
-c
-         y0 = y
-         y = ymag
-         aux1 = 1.5 - z*z
-         aux2 = 0.0
-         del = 1.5
-         a1 = 0.0
-         a2 = -1.0
-         b1 = 1.0
-         b2 = aux1
-         c1 = a2/b2
-c
-  100    continue
-         aux1 = aux1 + 2.0
-         aux2 = aux2 - del
-         del = del + 2.0
-         a3 = aux1*a2 + aux2*a1
-         b3 = aux1*b2 + aux2*b1
-         c2 = a3/b3
-         c3 = c2 - c1
-         c3r = real(c3)
-         c3i = aimag(c3)
-         if (abs(c3r) + abs(c3i) .lt. eps) go to 110
-         a1 = a2
-         a2 = a3
-         b1 = b2
-         b2 = b3
-         c1 = c2
-         go to 100
-  110    continue
-         if (y0 .lt. 0.) then
-            y = y0
-            c2 = conjg(c2) - d3*z*exp(-zz)
-         endif
-         aux0 = -(0.5*c2 + 1.0)/z
-      else
-c
-c     asymptotic series method: abs(x).ge.4.0 and abs(y).lt.1.0
-c
-         xmag = abs(x)
-         if (xmag - 4.0 .lt. 0.) go to 130
-         term = 1.0/z
-         aux0 = -term
-         aux1 = 0.5*term**2
-         p = 1.0
-         if (y .le. 0.) then
-            if (y .ne. 0.) then
-               aux0 = aux0 + d2*exp(-zz)
-            else
-               aux0 = aux0 + d1*exp(-zz)
-            endif
-         endif
-  120    continue
-         term = aux1*term*p
-         aux0 = aux0 - term
-         p = p + 2.0
-         termr = real(term)
-         termi = aimag(term)
-c     if(abs(termr)+abs(termi).lt.eps)30,18
-         if (abs(termr) + abs(termi) .lt. eps) go to 160
-         go to 120
-c
-c     power series method: abs(x).lt.4.0 and abs(y).lt.1.0
-c
-  130    continue
-         aux0 = 1.0
-         aux1 = -(zz + zz)
-         aux2 = eps/(eps + xmag + ymag)
-         term = d4*aux1
-         p = 3.0
-  140    continue
-         aux0 = aux0 + term
-         termr = real(term)
-         termi = aimag(term)
-c     if(abs(termr)+abs(termi).lt.aux2)26,24
-         if (abs(termr) + abs(termi) .lt. aux2) go to 150
-         p = p + 2.0
-         term = aux1*term/p
-         go to 140
-  150    continue
-         aux0 = d1*exp(-zz) - 2.0*z*aux0
-      endif
-  160 continue
-      fzeta = aux0
-      if (i .le. 0) return
-      fzeta = -2.0*(1.0 + arg*aux0)
-      return
-      end
-c
-c***********************************************************************
-c
-
-
-

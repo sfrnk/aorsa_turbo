@@ -102,52 +102,6 @@
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! ... same as above, with (ZETA-DELTA) instead of ZETA,
-!     and individual values, instead of array.  Used in METS code.
-!
-      SUBROUTINE GET_ZFUNC_TABLE(ZETA,ALPHA,GAMMA,DELTA, &
-                                 ZFUNC0,ZFUNC1,ZFUNC2,ZFUNC3,ZFUNC4)
-!         USE KINDS
-         IMPLICIT NONE
-         REAL, INTENT(IN)  :: ZETA,ALPHA,GAMMA,DELTA
-         COMPLEX, intent(inout) :: ZFUNC0,ZFUNC1,ZFUNC2,ZFUNC3,ZFUNC4
-         REAL   :: ZETAMDELTA
-         COMPLEX :: ZFUNC(0:4)
-         ZETAMDELTA = ZETA-DELTA
-         CALL ZTABLE_ZFUNC(ZETAMDELTA,ALPHA,GAMMA,ZFUNC)
-         ZFUNC0 = ZFUNC(0)
-         ZFUNC1 = ZFUNC(1)
-         ZFUNC2 = ZFUNC(2)
-         ZFUNC3 = ZFUNC(3)
-         ZFUNC4 = ZFUNC(4)
-         RETURN
-      END SUBROUTINE GET_ZFUNC_TABLE
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! ... for future use
-!
-      SUBROUTINE ZTABLE_ZFUNC_PARTS(ZETA,ALPHA,GAMMA, &
-                                    ZFUNC_LOCAL,ZFUNC_NONLOCAL1,ZFUNC_NONLOCAL2)
-!         USE KINDS
-         IMPLICIT NONE
-         REAL, INTENT(IN)  :: ZETA,ALPHA,GAMMA
-         COMPLEX, intent(inout) :: ZFUNC_LOCAL(0:4), &
-                                      ZFUNC_NONLOCAL1(0:4),ZFUNC_NONLOCAL2(0:4)
-         REAL    :: COLLISION1,COLLISION2
-         CALL ZTABLE_VALUE(ZETA,ALPHA,ZFUNC_LOCAL,ZFUNC_NONLOCAL1,ZFUNC_NONLOCAL2)
-         IF (ALPHA.LE.0.0) RETURN
-         COLLISION1 = EXP(-0.125*ABS(GAMMA)/ALPHA**3)
-         COLLISION2 = COLLISION1**8
-         ZFUNC_NONLOCAL1 = COLLISION1*ZFUNC_NONLOCAL1
-         ZFUNC_NONLOCAL2 = COLLISION2*ZFUNC_NONLOCAL2
-         RETURN
-      END SUBROUTINE ZTABLE_ZFUNC_PARTS
-!
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
       SUBROUTINE ZTABLE_VALUE(ZETA,ALPHA, &
                               ZFUNC_LOCAL,ZFUNC_NONLOCAL1,ZFUNC_NONLOCAL2)

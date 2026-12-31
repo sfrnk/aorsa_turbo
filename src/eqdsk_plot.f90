@@ -1261,36 +1261,6 @@
 
       return
       end
-!
-!********************************************************************
-!
-
-!----------------------------------------------------------------------------!
-! Subroutine a2dmnmx_eq
-!----------------------------------------------------------------------------!
-! Minimum and the maximum elements of a 2-d array.
-!----------------------------------------------------------------------------!
-
-      subroutine a2dmnmx_eq(f, nxmax, nymax, nx, ny, fmin, fmax)
-
-      implicit none
-
-      integer:: nx, ny, i, j, nxmax, nymax
-      real f(nxmax, nymax), fmin, fmax
-
-      fmax=f(2, 1)
-      fmin=fmax
-      do 23000 j=1, ny
-!         do 23002 i=1, nx
-         do 23002 i=2, nx-1
-            fmax=amax1(fmax, f(i, j))
-            fmin=amin1(fmin, f(i, j))
-23002    continue
-23000 continue
-
-      return
- 2201 format(2i5,1p8e12.4)
-      end
 
 
 !

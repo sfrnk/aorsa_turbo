@@ -7185,24 +7185,6 @@ c              if (nperp .gt. 1.0) then
 *     Invert Fourier transform to real :: space:
 *     ------------------------------------------
 
-c      call sftinv2d_old(xprime, yprime, xkxsav, xkysav, ealpha, ealphak,
-c     &   nxmx, nymx, nkdim1, nkdim2, mkdim1, mkdim2,
-c     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-c     &   myid, nproc, icontxt)
-
-c      call sftinv2d_old(xprime, yprime, xkxsav, xkysav, ebeta, ebetak,
-c     &   nxmx, nymx, nkdim1, nkdim2, mkdim1, mkdim2,
-c     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-c     &   myid, nproc, icontxt)
-
-c      call sftinv2d_old(xprime, yprime, xkxsav, xkysav, eb, ebk,
-c     &   nxmx, nymx, nkdim1, nkdim2, mkdim1, mkdim2,
-c     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-c     &   myid, nproc, icontxt)
-
-
-
-
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
      &   ealpha, ealphakx, ealphaky,
      &   ealphak, nxmx, nymx,
@@ -11815,29 +11797,6 @@ c      write(6,*) "finished plots; starting deallocation"
       call blacs_exit(1)
       call mpi_finalize( info )
       end
-
-!
-!*************************************************************************
-!
-
-        subroutine pzgecopy( m,n, A,ia,ja,descA, B,ib,jb,descB)
-        integer :: m,n,  ia,ja,descA(*), ib,jb,descB(*)
-        complex :: A(*), B(*)
-
-        complex :: alpha,beta
-
-        alpha = 1.0
-        beta = 0.0
-!       ----------------------------------------------------
-!       pzgeadd is new capability found in PBLAS V2 or later
-!       otherwise, it can be implmented less efficiently by
-!       repeated calls to pzcopy
-!       ----------------------------------------------------
-        call pzgeadd( 'N', m,n, alpha, A,ia,ja,descA,
-     &        beta, B,ib,jb,descB )
-        return
-        end
-
 
 !***********************************************************************
 

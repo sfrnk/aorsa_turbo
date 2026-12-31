@@ -319,37 +319,6 @@ c
       end
 
 
-c
-c***************************************************************************
-c
-
-      subroutine dgdv2max (x,dg)
-
-
-*     -----------------------------------------------------
-*     c**3*vmax**2* dg/dv**2 for a Maxwellian distribution
-
-*     t=temperature in kev
-*     rmass=species mass/electron mass
-*     vmax=cutoff speed/c
-*     v=species thermal speed (sqrt(2T/M)) divided by speed of light c
-*     -----------------------------------------------------------------
-
-
-      complex rx,rx2
-      common /int/ rx,rx2,b,bet,vmax,rz,rz2,u,n
-      common /maxdist/ v
-      data pi32/5.568328/
-c
-      delt=v/vmax
-      dg1=-exp(-(u**2+x**2)/delt**2)/v**3/delt**2/pi32
-      dg=dg1
-      x1=x
-c
-      return
-      end
-
-
 
 
 c

@@ -35,7 +35,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
  $(OBJ_DIR)/profile_mod.o \
- $(OBJ_DIR)/z_erfc_mod.o \
  $(OBJ_DIR)/zfun_mod.o \
  $(OBJ_DIR)/qlsum.o \
  $(OBJ_DIR)/ql_myra.o \
@@ -53,7 +52,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/mets2aorsa_myra.o \
  $(OBJ_DIR)/slowDown.o \
  $(OBJ_DIR)/fourier.o \
- $(OBJ_DIR)/assert.o \
  $(OBJ_DIR)/bessel.o \
  $(OBJ_DIR)/check.o \
  $(OBJ_DIR)/rf2x_setup2.o \
@@ -93,7 +91,6 @@ OBJ_CQL3D_SETUP = \
  $(OBJ_DIR)/CQL_kinds_m.o \
  $(OBJ_DIR)/read_cql3d.o \
  $(OBJ_DIR)/ceez.o \
- $(OBJ_DIR)/cubic_B_splines_v.o \
  $(OBJ_DIR)/cql3d_setup.o
 
 
@@ -225,7 +222,7 @@ $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 # conductivity / Z-function routines
 $(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/cbessel_mod.o \
                                $(OBJ_DIR)/zfun_mod.o
-$(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/z_erfc_mod.o $(OBJ_DIR)/zfun_mod.o
+$(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
 
 # main program
@@ -318,10 +315,6 @@ $(OBJ_DIR)/read_cql3d.o:        $(CQL3D_SETUP_DIR)/read_cql3d.f90
 $(OBJ_DIR)/ceez.o:              $(CQL3D_SETUP_DIR)/ceez.f
 	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/ceez.o \
                                 $(CQL3D_SETUP_DIR)/ceez.f $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/cubic_B_splines_v.o: $(CQL3D_SETUP_DIR)/cubic_B_splines_v.f90
-	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/cubic_B_splines_v.o \
-                                $(CQL3D_SETUP_DIR)/cubic_B_splines_v.f90 $(INCLUDE_DIRS)		
 
 $(OBJ_DIR)/cql3d_setup.o:       $(CQL3D_SETUP_DIR)/cql3d_setup.f90
 	                        $(COMPILE90_4) -o $(OBJ_DIR)/cql3d_setup.o \

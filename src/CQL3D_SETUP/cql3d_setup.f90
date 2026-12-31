@@ -1730,20 +1730,6 @@
      &             u_, theta_)
 
 !            -----------------------
-!            quadradic interpolation
-!            -----------------------
-
-!             call WINTERP2D(u_, n_u, theta_, n_theta, f_, &
-!     &                ugiv, thegiv, f(n,m) )
-
-!             call WINTERP2D(u_, n_u, theta_, n_theta, dfdu_, &
-!     &                ugiv, thegiv, dfdu(n,m) )
-
-!             call WINTERP2D(u_, n_u, theta_, n_theta, dfdth_, &
-!     &                ugiv, thegiv, dfdth(n,m) )
-
-
-!            -----------------------
 !            cubic spline interpolation
 !            -----------------------
 
@@ -1849,66 +1835,6 @@
 
       return
       end subroutine intplt_2d
-!
-!***********************************************************************
-!
-
-      subroutine cosft(f, theta, a, n_theta_max, n_theta, n_expand)
-
-      implicit none
-
-      integer, intent(in) :: n_theta_max, n_theta, n_expand
-
-      real, intent(in) :: f(n_theta_max), theta(n_theta_max)
-
-      real, intent(out) :: a(0: n_theta_max)
-
-      real :: pi
-      integer n, i
-
-      data pi/3.141592654/
-
-
-      do n = 0, n_expand
-         a(n) = 0.0
-         do i = 1, n_theta - 1
-            a(n) = a(n) + 1.0 / pi * (f(i) * cos(n * theta(i)) &
-     &                            + f(i+1) * cos(n * theta(i+1))) &
-     &                            * (theta(i+1) - theta(i))
-         end do
-      end do
-
-      a(0) = a(0) / 2.0
-
-      return
-
-      end subroutine cosft
-!
-!***********************************************************************
-!
-
-      subroutine cosft_inv(f, theta, a, n_theta_max, n_theta)
-
-      implicit none
-
-      integer, intent(in) :: n_theta_max, n_theta
-      real, intent(in) :: a(0: n_theta_max), theta(n_theta_max)
-
-      real, intent(out) :: f(n_theta_max)
-
-      integer n, i
-
-
-      do i = 1, n_theta
-         f(i) = 0.0
-         do n = 0, n_theta - 1
-            f(i) = f(i) + a(n) * cos(n * theta(i))
-         end do
-      end do
-
-      return
-
-      end subroutine cosft_inv
 
 !
 !***********************************************************************

@@ -84,7 +84,6 @@ c
      .   dKdL_giv, nmax, mmax, ntable, mtable)
       use zfun_mod
      
-      use z_erfc
 c      use zfun_hilbert
       implicit none
 
@@ -92,7 +91,7 @@ c      use zfun_hilbert
 *     Finite k_parallel:
 *     ------------------
       real gamma, fgam, y0, y, sgn_kprl, descrim
-      complex zeta, z0, z1, z2, zfunct, zetat, fzeta
+      complex zeta, z0, z1, z2, zfunct, zetat
       complex z0_out, z1_out, z2_out
       logical :: flag
       integer :: ieer ! fft error flag 
@@ -120,9 +119,7 @@ c      use zfun_hilbert
 
          zetat = fgam * zeta
          
-c        zfunct = fzeta(zetat)
          call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
 c        call zfun_hil(zetat, zfunct, flag)
          
          
@@ -146,9 +143,7 @@ c        call zfun_hil(zetat, zfunct, flag)
 
          zetat = - fgam * zeta
          
-c         zfunct = fzeta( zetat)
          call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
 c        call zfun_hil(zetat, zfunct, flag)      
                  
          z0 = - fgam * zfunct
@@ -173,160 +168,6 @@ c        call zfun_hil(zetat, zfunct, flag)
       if (z2_out .ne. 0.0) z2 = z2_out
                   
       return
-      end
-
-!
-!********************************************************************
-!
-
-      subroutine z_approx_i(sgn_kprl, zeta, gamma, 
-     .   z0, z1, z2, zetai_table, 
-     .   dKdL_table, z0_table, z1_table, z2_table, 
-     .   dKdL_giv, nmax, mmax, ntable, mtable)
-      use zfun_mod
-     
-      use z_erfc
-c      use zfun_hilbert
-      implicit none
-
-*     ------------------
-*     Finite k_parallel:
-*     ------------------
-      real gamma, fgam, y0, y, sgn_kprl, descrim, gammad
-      complex zeta, z0, z1, z2, zfunct, zetat, fzeta
-      complex z0_out, z1_out, z2_out
-      logical :: flag
-      integer :: ieer ! fft error flag 
-      integer nmax, mmax, ntable, mtable
-      
-      complex z0_table(ntable, mtable)
-      complex z1_table(ntable, mtable)      
-      complex z2_table(ntable, mtable)      
-      
-      real zetai_table(ntable), zetai_giv
-      real dKdL_table(mtable), dKdL_giv
-              
-      y0 = 1.5
-      y = y0            
-      
-      if(sgn_kprl .ge. 0.0)then
-         fgam = 1.0
-
-         if(gamma .gt. 1.0e-05)then
-            y = y0
-            fgam = (sqrt(1. +  4. * gamma * y) - 1.)
-     .         / (2. * gamma * y)
-         endif
-
-         zetat = fgam * zeta
-         
-c        zfunct = fzeta(zetat)
-         call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
-c        call zfun_hil(zetat, zfunct, flag)
- 
- 
-         z0 = fgam * zfunct
-         z1 = fgam * (1.0 + fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 + fgam * zeta * zfunct)
-      end if
-
-
-      if(sgn_kprl .lt. 0.0)then
-         fgam = 1.0
-
-         if(gamma .gt. 1.0e-05)then
-            descrim = 1. - 4. * gamma * y0
-            if (descrim .ge. 0.0) y =   y0
-            if (descrim .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gamma * y) )
-     .         / (2. * gamma * y)
-         endif
-
-         zetat = - fgam * zeta
-         
-c         zfunct = fzeta( zetat)
-         call zfun (zetat, zfunct)
-c        call zfun_erfc (zetat, zfunct)
-c        call zfun_hil(zetat, zfunct, flag)      
-                 
-         z0 = - fgam * zfunct
-         z1 = y / abs(y) * fgam * (1.0 - fgam * zeta * zfunct)
-         z2 =  fgam**2 * zeta * (1.0 - fgam * zeta * zfunct)                     
-         
-      end if
-      
-      return
-      
-      zetai_giv = 1.0 / real(zeta) 
-                 
-      call intplt_z(zetai_giv, dKdL_giv, z0_out, nmax, mmax, z0_table, 
-     .   ntable, mtable, zetai_table, dKdL_table)
-     
-      call intplt_z(zetai_giv, dKdL_giv, z1_out, nmax, mmax, z1_table, 
-     .   ntable, mtable, zetai_table, dKdL_table)
-     
-      call intplt_z(zetai_giv, dKdL_giv, z2_out, nmax, mmax, z2_table, 
-     .   ntable, mtable, zetai_table, dKdL_table)                     
-     
-      if (z0_out .ne. 0.0) z0 = z0_out
-      if (z1_out .ne. 0.0) z1 = z1_out
-      if (z2_out .ne. 0.0) z2 = z2_out
-                  
-      return
-      end
-
-!
-!********************************************************************
-!
-      subroutine z_integral(sgn_kprl, zeta, delta, z2)
-
-      implicit none
-
-      real dx, xmax, xnueff, sgn_kprl, xmax0
-      integer j, npts, nmaxdim
-      real x(10000), zeta_mod, delta
-      complex z0, z1, z2, zi, f(10000), zeta, beta
-      complex cexpx(10000)
-
-      parameter (nmaxdim = 10000)
-
-      zi = cmplx(0.,1.)
-      xnueff = 0.0
-      zeta_mod = sqrt(conjg(zeta) * zeta)
-
-
-      if(zeta_mod .gt. 1.0e+03)then
-         z2 = - 0.5 / zeta - 0.75 / zeta**3
-         return
-      else
-
-         xmax0 = 7.0
-         npts = 10000
-         xmax = sgn_kprl * xmax0
-         dx = xmax / (npts - 1)
-
-*        ------------
-*        calculate Z2
-*        ------------    
-
-         do  j = 1, npts
-            x(j) = (j-1) * dx     
-            beta = 1. / sqrt(1. - zi * delta * x(j)**2 )            
-            cexpx(j) = exp(zi * zeta * x(j) - x(j)**2 / 4. * beta**2)
-            f(j) = zi / 2.0 * (1.0 -  x(j)**2 / 2. * beta**2)
-     .           * cexpx(j) * beta**3
-
-         end do
-
-         call dgrat1(x, f, 1, npts, z2, nmaxdim)         
-
-
-
-         return
-
-      end if
-
       end
 
 
@@ -383,88 +224,7 @@ c
       return
 
       end subroutine z_table
-
-
-
-c
-c*******************************************************************************
-c
-
-      subroutine z_exact(sgn_kprl, zeta, gamma, xnu, z0, z1, z2,
-     .   dz0, dz1, dz2)
-
-*     ----------------------------------------------------
-*     z_exact is a wrapper routine for David Smithe's own
-*     version of "z_smithe"
-*     ----------------------------------------------------
-
-      implicit none
-
-      complex, intent(inout)   :: z0, z1, z2, dz0, dz1, dz2
-      complex, intent(in)    :: zeta
-      real, intent(in)       :: sgn_kprl, gamma, xnu
-      complex, dimension(0:4)  :: zfunc
-
-      real alpha_s
-      complex zi
-
-      zi = cmplx(0.0, 1.0)
-
-      alpha_s = -2.0 * gamma
-
-      if ( sgn_kprl .ge. 0.0 ) then
-
-         call ztable_zfunc( real(zeta), alpha_s, xnu, zfunc )
-         z0 = zfunc(0)
-         z1 = - 0.5 * zfunc(1) - gamma / (2.0 * zi) * zfunc(2)
-         z2 = 0.5 * zfunc(0) + 0.25 * zfunc(2)
-     .      + gamma / (2.0 * zi) * zfunc(3)
-     .      - gamma**2 / 4. * zfunc(4)
-
-         dz0 = zfunc(1)
-         dz1 = - 0.5 * zfunc(2) - gamma / (2.0 * zi) * zfunc(3)
-c         dz2 = 0.5 * zfunc(1) + 0.25 * zfunc(3)
-c     .      + gamma / (2.0 * zi) * zfunc(4)
-
-
-
-      else if ( sgn_kprl .lt. 0.0 ) then
-
-         call ztable_zfunc( - real(zeta), - alpha_s, - xnu, zfunc )
-         z0 = - zfunc(0)
-         z1 = - 0.5 * zfunc(1) + gamma / (2.0 * zi) * zfunc(2)
-         z2 = - 0.5 * zfunc(0) - 0.25 * zfunc(2)
-     .      + gamma / (2.0 * zi) * zfunc(3)
-     .      + gamma**2 / 4. * zfunc(4)
-
-         dz0 =  zfunc(1)
-         dz1 =  0.5 * zfunc(2) - gamma / (2.0 * zi) * zfunc(3)
-c         dz2 =  0.5 * zfunc(1) + 0.25 * zfunc(3)
-c     .      - gamma / (2.0 * zi) * zfunc(4)
-
-      end if
-
-      return
-
-      end subroutine z_exact
-c
 c  z_approx now lives in zfun_mod (src/zfun_mod.f90)
-c
-
-c
-c***************************************************************************
-c
-      subroutine z2pole(zeta, zfunct)
-
-      complex zeta, zfunct, zi, znum
-      data pi/3.141592654/
-      data zi/(0.0,1.0)/
-      data g/1.141592654/
-      data sqpi/1.772453851/
-      znum = zi*sqpi + g*zeta
-      zfunct = znum/(1.0 - zeta*znum)
-      return
-      end
 c
 c******************************************************************************
 c

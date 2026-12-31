@@ -1,12 +1,5 @@
         module qlsum_myra_mod
          contains
-!module METS2AORSA_MYRA
-
-!  private
-!  public::  GET_WMAT_MYRA, intplt1d, WINTERP1D_3
-
-!contains
-
 
 !
 !*************************************************************************
