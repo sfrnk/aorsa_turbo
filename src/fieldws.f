@@ -102,6 +102,7 @@
 
       real, dimension(:), allocatable :: wperp2_cql
       real, dimension(:), allocatable :: wpar2_cql
+      real, dimension(:), allocatable :: rho_cql
 
       real, dimension(:,:,:), allocatable :: bqlavg_i1
       real, dimension(:,:,:), allocatable :: cqlavg_i1
@@ -3552,12 +3553,6 @@ c      end do
          allocate( UPARA(nupar) )
 
 
-         if (ndisti2==1) then
-            allocate( wperp2_cql(nnoderho) )
-            allocate( wpar2_cql(nnoderho) )
-            wperp2_cql = 0.; wpar2_cql = 0.;
-         end if
-
          allocate( bqlavg_i1(nuper, nupar, nnoderho) )
          allocate( cqlavg_i1(nuper, nupar, nnoderho) )
          allocate( eqlavg_i1(nuper, nupar, nnoderho) )
@@ -3670,7 +3665,9 @@ c      end do
          read (238, 309) nuper
          read (238, 309) nupar
          read (238, 309) nnoderho
-
+         allocate( wperp2_cql(nnoderho) )
+         allocate( wpar2_cql(nnoderho) )
+         wperp2_cql = 0.; wpar2_cql = 0.;
 
          read (238, 310) (uperp(i_uperp), i_uperp = 1, nuper)
          read (238, 310)  (upara(i_upara), i_upara = 1, nupar)
@@ -3691,13 +3688,15 @@ c      end do
             titll= 'W (keV)'
             titlr='       '
             titlb = 'rho'
-            write(*,*) 'Wperp',
-     &           rhon_half(1:nnoderho_half),
-     &           wperp1_cql, wpar1_cql, nnoderho_half, nrhomax
+!           these are on the CQL3D flux surfaces, not on rhon
+            allocate( rho_cql(size(wperp1_cql)) )
+            call read_cql3d_rho('cql3d.out', size(rho_cql), rho_cql)
+            write(*,*) 'Wperp', rho_cql,
+     &           wperp1_cql, wpar1_cql, size(rho_cql), nrhomax
             call pgleg2_set('Wperp', 'Wpar')
-            call ezplot2q(title, titll, titlr, titlb, 
-     &           rhon_half(1:nnoderho_half),
-     &           wperp1_cql, wpar1_cql, nnoderho_half, nrhomax)
+            call ezplot2q(title, titll, titlr, titlb, rho_cql,
+     &           wperp1_cql, wpar1_cql, size(rho_cql), nrhomax)
+            deallocate( rho_cql )
          end if
 
 
@@ -3707,9 +3706,12 @@ c      end do
             titlr='       '
             titlb = 'rho'
 
+            allocate( rho_cql(size(wperp2_cql)) )
+            call read_cql3d_rho('cql3d_f2.out', size(rho_cql), rho_cql)
             call pgleg2_set('Wperp', 'Wpar')
-            call ezplot2q(title, titll, titlr, titlb, rhon_half,
-     &           wperp2_cql, wpar2_cql, nnoderho_half, nrhomax)
+            call ezplot2q(title, titll, titlr, titlb, rho_cql,
+     &           wperp2_cql, wpar2_cql, size(rho_cql), nrhomax)
+            deallocate( rho_cql )
          end if
 
         n_psi = size(f_cql_cart,3)        
@@ -6040,6 +6042,37 @@ c
 c***************************************************************************
 c
 
+
+      subroutine read_cql3d_rho(filename, n_psi, rho)
+
+!     rho of the CQL3D flux surfaces, from the header of the file that
+!     cql3d_setup writes: nuper, nupar, n_psi, vc, u limits, rho
+
+      implicit none
+
+      character(*), intent(in):: filename
+      integer, intent(in):: n_psi
+      real, intent(out):: rho(n_psi)
+      integer:: iunit, i, n_file
+
+      open(newunit=iunit, file=filename, status='old',
+     &   form='formatted', action='read')
+      read(iunit, '(//i10)') n_file
+      if (n_file /= n_psi) then
+         write(6,*) 'ERROR: ', filename, ' has ', n_file,
+     &      ' flux surfaces, expected ', n_psi
+         stop 'read_cql3d_rho'
+      end if
+      read(iunit, '(/)')
+      read(iunit, '(6e18.10)') (rho(i), i = 1, n_psi)
+      close(iunit)
+
+      return
+      end subroutine read_cql3d_rho
+
+c
+c***************************************************************************
+c
 
       subroutine ezplot2q(title, titll, titlr, titlb,
      &                                       x1, y1, y2, nr, nrmax)
