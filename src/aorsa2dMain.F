@@ -24,6 +24,7 @@
       use ql_operator
 
       use wave_solver, npoints_wave => npoints
+      use electron_ztable
 
       use profile_mod
 
@@ -60,15 +61,14 @@
 
       CHARACTER(LEN=60) :: rowfmt
 
-      real :: zetai_max, zetai_min, zetai_step,zetai,phil,zetai_absmax,
-     &     zetai_absmin, dKdL_max, dKdL_min, dKdL_step, modEln, modEln2,
+      real :: zetai_max, zetai_min, zetai_step,zetai,phil,
+     &     dKdL_max, dKdL_min, dKdL_step, modEln, modEln2,
      &     cosarg, sinarg
 
 *     computed Z table: target grid spacings and cap on dKdL points
       real, parameter :: dzeta_tab = 0.01, ddKdL_tab = 0.002
       integer, parameter :: mtable_max = 101
       real :: zt_span, zt_lo, zt_hi, dk_span, dk_lo, dk_hi
-      integer :: iztab
       real :: zetai_max_table, zetai_min_table,
      &    dKdL_max_table, dKdL_min_table, psiorb, sin_antang, cos_antang
       real :: antang_rad,xn00,xn10,xn20,xn30, xn40, xn50, xn60, xn_slo0
@@ -80,7 +80,7 @@
       real :: nminslo, ans, spa_cold, spa_slow, spa_fast, c_ehst, bmaxa
       real :: xmut2,eta0, ceta, damp, r1, xm1, c1, afit, yt, cfit, xnexp
       real :: xjtild, signkz
-      real :: ydiff, ydiff_min, xkprl, xkprl_max, xkprl_min, xkprl_orig
+      real :: ydiff, ydiff_min, xkprl
       real :: dKdL_giv, abs_dKdL, sgn_dKdL, sgn_vprl, dKdL_giv_1
       real :: d2KdL2_giv
       real :: dupara, duperp, dvperp, dvpara, vpara_in
@@ -91,8 +91,8 @@
       real :: bqlavg_i2_out, cqlavg_i2_out, eqlavg_i2_out, fqlavg_i2_out
       real :: diff_coef
       real :: xkalp, xkbet
-      real :: xkprl_neg_max, xkprl_pos_min
-      real :: sgn_kprl, akprl, gammab, y0, yb, fgam, xkprl_eff, descrim
+      real :: kz_range(4)
+      real :: sgn_kprl, akprl
       real :: xk_cutoff, term2, rmaxis, zmaxis, z0, ptot_wdot, xj
       real :: term1_coef, term2_coef, akprl_min
 
@@ -5050,7 +5050,6 @@ c            end if
       call profstart('range of zetai and dKdL')
       zetai_max = 0.0
       zetai_min = 0.0
-      zetai_absmax = 100.0
       dKdL_max = 0.0
       dKdL_min = 0.0
 
@@ -5062,127 +5061,31 @@ c            end if
       xjy_min = minval(abs(xjy))
       xjz_min = minval(abs(xjz))
 
+*     both are linear in kx and ky: only the 4 modes with the largest and
+*     smallest kx and ky are needed
       do i = 1, nnodex
          do j = 1, nnodey
-
-            if(psi(i,j) .le. psilim .and. nboundary .eq. 1
-     &                               .or. nboundary .eq. 0)then
-
-               do n = nkx1, nkx2
-                  do m = nky1, nky2
-
-                     xkalp = uxx(i, j) * xkxsav(n)
-     &                     + uxy(i, j) * xkysav(m)
-     &                     + uxz(i, j) * xkphi(i)
-                     xkbet = uyx(i, j) * xkxsav(n)
-     &                     + uyy(i, j) * xkysav(m)
-     &                     + uyz(i, j) * xkphi(i)
-                     xkprl = uzx(i, j) * xkxsav(n)
-     &                     + uzy(i, j) * xkysav(m)
-     &                     + uzz(i, j) * xkphi(i)
-
-
-                     xkperp = sqrt(xkalp**2 + xkbet**2)
-                     xkprl_orig = xkprl
-
-                     alphae = sqrt(2.0 * xkte(i,j) / xme)
-                     zetai = xkprl_orig * alphae / omgrf
-
-                     alpha1 = sqrt(2.0 * xkti(i,j) / xmi1)
-
-                     if(zetai .gt. zetai_max) zetai_max = zetai
-                     if(abs(zetai)<zetai_absmin) zetai_absmin=abs(zetai)
-                     if(abs(zetai)>zetai_absmax) zetai_absmax=abs(zetai)
-                     if(zetai .lt. zetai_min) zetai_min = zetai
-
-                     if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
-
-
-                     if (xkperp .eq. 0.0) xkperp = 1.0e-08
-
-                     dbxdx = dxuzx(i,j)
-                     dbxdy = dyuzx(i,j)
-
-                     dbydx = dxuzy(i,j)
-                     dbydy = dyuzy(i,j)
-
-                     dbphidx = dxuzz(i,j)
-                     dbphidy = dyuzz(i,j)
-
-                     d2bxdx2 = dxxuzx(i,j)
-                     d2bydx2 = dxxuzy(i,j)
-                     d2bzdx2 = dxxuzz(i,j)
-
-                     d2bxdxy = dxyuzx(i,j)
-                     d2bxdy2 = dyyuzx(i,j)
-                     d2bzdxy = dxyuzz(i,j)
-
-                     d2bphiRdx2 = -2. / capr(i) * drdx(i) * dbphidx
-     &                  + d2bzdx2 + bzn(i,j) / capr(i)**2 * drdx(i)**2
-     &                  - bzn(i,j) / capr(i) * d2rdx2(i)
-
-                     d2bphiRdxy = - 1. / capr(i) * drdx(i) * dbphidy
-     &                           + d2bzdx2
-
-                     dbphiRdx = dbphidx - bzn(i,j) / capr(i) * drdx(i)
-
-                     bhatgradbx =  bxn(i,j) * dbxdx
-     &                           + byn(i,j) * dbxdy
-                     bhatgradby =  bxn(i,j) * dbydx
-     &                           + byn(i,j) * dbydy
-                     bhatgradbz =  bxn(i,j) * (dbphidx
-     &                           - bzn(i,j) / capr(i) * drdx(i))
-     &                           + byn(i,j) * dbphidy
-
-                     bhatgrad2bx =  bxn(i,j) * dbxdx**2
-     &                            + bxn(i,j)**2 * d2bxdx2
-     &                            + dbxdy * (bxn(i,j) * dbydx
-     &                                     + byn(i,j) * dbxdx
-     &                                     + byn(i,j) * dbydy)
-     &                            + 2.0 * bxn(i,j) * byn(i,j) * d2bxdxy
-     &                            + byn(i,j)**2 * d2bxdy2
-
-                     bhatgrad2by =  byn(i,j) * dbydy**2
-     &                            + bxn(i,j)**2 * d2bydx2
-     &                            + dbydx * (bxn(i,j) * dbxdx
-     &                                     + bxn(i,j) * dbydy
-     &                                     + byn(i,j) * dbxdy)
-     &                            + 2.0 * bxn(i,j) * byn(i,j) * d2bydxy
-     &                            + byn(i,j)**2 * d2bydy2
-
-                     bhatgrad2bz =  bxn(i,j)**2 * d2bzdx2
-     &                            + byn(i,j)**2 * d2bzdy2
-     &                            + 2. * bxn(i,j) * byn(i,j) * d2bzdxy
-     &                            + dbphiRdx * (bxn(i,j) * dbxdx
-     &                                        + byn(i,j) * dbxdy)
-     &                            + dbphidy * (bxn(i,j) * dbydx
-     &                                       + byn(i,j) * dbydy)
-
-
-                     dkprldl = xkxsav(n) * bhatgradbx
-     &                       + xkysav(m) * bhatgradby
-     &                       + xkphi(i)  * bhatgradbz
-
-                     d2kprldl2 = xkxsav(n) * bhatgrad2bx
-     &                         + xkysav(m) * bhatgrad2by
-     &                         + xkphi(i)  * bhatgrad2bz
-
-                     dKdL_giv = (alphae / omgrf)**2 * dkprldl
-
-
-
-                     dKdL_giv_1 = (alpha1 / omgrf)**2 * dkprldl
-
-*                    ------------------------------------
-*                    Calculate max and min dK/dL
-*                    --------------------------------- --
-                     if (dKdL_giv .gt. dKdL_max) dKdL_max = dKdL_giv
-                     if (dKdL_giv .lt. dKdL_min) dKdL_min = dKdL_giv
-                  end do
+            if (psi(i,j) .gt. psilim .and. nboundary .eq. 1) cycle
+            alphae = sqrt(2.0 * xkte(i,j) / xme)
+            bhatgradbx = bxn(i,j) * dxuzx(i,j) + byn(i,j) * dyuzx(i,j)
+            bhatgradby = bxn(i,j) * dxuzy(i,j) + byn(i,j) * dyuzy(i,j)
+            bhatgradbz = bxn(i,j) * (dxuzz(i,j)
+     &                         - bzn(i,j) / capr(i) * drdx(i))
+     &                 + byn(i,j) * dyuzz(i,j)
+            do n = nkx1, nkx2, max(nkx2 - nkx1, 1)
+               do m = nky1, nky2, max(nky2 - nky1, 1)
+                  zetai = (uzx(i, j) * xkxsav(n) + uzy(i, j) * xkysav(m)
+     &                   + uzz(i, j) * xkphi(i)) * alphae / omgrf
+                  zetai_max = max(zetai_max, zetai)
+                  zetai_min = min(zetai_min, zetai)
+                  dkprldl = xkxsav(n) * bhatgradbx
+     &                    + xkysav(m) * bhatgradby
+     &                    + xkphi(i)  * bhatgradbz
+                  dKdL_giv = (alphae / omgrf)**2 * dkprldl
+                  dKdL_max = max(dKdL_max, dKdL_giv)
+                  dKdL_min = min(dKdL_min, dKdL_giv)
                end do
-
-            end if
-
+            end do
          end do
       end do
       call profend('range of zetai and dKdL', .true.)
@@ -5208,11 +5111,9 @@ c            end if
          write(6,  *) "dKdL_max = ", dKdL_max
 
          write(15, *) "zetai_min = ", zetai_min
-         write(15, *) "zetai_absmin = ", zetai_absmin
          write(15, *) "zetai_max = ", zetai_max
 
          write(6, *) "zetai_min = ", zetai_min
-         write(6, *) "zetai_absmin = ", zetai_absmin
          write(6, *) "zetai_max = ", zetai_max
 
       end if
@@ -5221,7 +5122,7 @@ c            end if
 *     Z2 table for electrons: z0, z1, z2 as functions of zetai and dKdL
 *     (used when z2_electron .ne. 0)
 *       read_ztable = .true. : read the 2D table from file 'Ztable'
-*       read_ztable = .false.: calculate the table with znew_integral1
+*       read_ztable = .false.: calculate the table (electron_ztable.f90)
 *         over the range of zetai and dKdL found in the scan above, with
 *         a 30% buffer on each end of the zetai range (default)
 *     ------------------------------------------------------------------
@@ -5276,16 +5177,8 @@ c            end if
 *        table points are shared among processors, then summed so that
 *        every processor has the whole table
 *        ---------------------------------------------------------------
-         z0_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
-         z1_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
-         z2_table1(1:nmax, 1:mmax) = cmplx(0.0, 0.0)
-
-         do iztab = myid, nmax * mmax - 1, nproc
-            n = mod(iztab, nmax) + 1
-            m = iztab / nmax + 1
-            call znew_integral1(zetai_table(n), dKdL_table(m),
-     &           z0_table1(n,m), z1_table1(n,m), z2_table1(n,m))
-         end do
+         call ztable_sums(nmax, mmax, zetai_table, dKdL_table, ntable,
+     &      z0_table1, z1_table1, z2_table1, myid, nproc)
 
          call zgsum2d(icontxt, 'All', ' ', nmax, mmax, z0_table1,
      &      ntable, -1, -1)
@@ -5596,6 +5489,22 @@ c              if (nperp .gt. 1.0) then
 *     Invert Fourier transform to real :: space:
 *     ------------------------------------------
 
+      if (root .eq. 'none') then
+         do k = 1, nmodes
+            emode(k, 1) = ealphak(mode_n(k), mode_m(k))
+            emode(k, 2) = ebetak(mode_n(k), mode_m(k))
+            emode(k, 3) = ebk(mode_n(k), mode_m(k))
+         end do
+         call wave_field(.false., epoint, emode)
+         ealpha(1:nnodex, 1:nnodey) =
+     &      transpose(reshape(epoint(:, 1), [nnodey, nnodex]))
+         ebeta(1:nnodex, 1:nnodey) =
+     &      transpose(reshape(epoint(:, 2), [nnodey, nnodex]))
+         eb(1:nnodex, 1:nnodey) =
+     &      transpose(reshape(epoint(:, 3), [nnodey, nnodex]))
+      else
+
+*     include only modes close to the slow or fast wave
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
      &   ealpha,
      &   ealphak, nxmx, nymx,
@@ -5620,6 +5529,9 @@ c              if (nperp .gt. 1.0) then
      &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
      &   xk_cutoff)
 
+      end if
+
+*     for root = 'none', only the dispersion relation of one mode
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
      &   eb,
      &   ebk, nxmx, nymx,
@@ -5879,141 +5791,14 @@ c              if (nperp .gt. 1.0) then
  1930 format(3x, 'rf electric field in Lab frame')
 
 
+      call profend('lab frame fields')
+
 *     -----------------------------------
 *     Calculate minimum and maximum xkprl
 *     -----------------------------------
-      xkprl_min = 10000.0
-      xkprl_max = -10000.0
-      xkprl_pos_min = 10000.0
-      xkprl_neg_max = -10000.0
-
-      zetai_max = 0.0
-      zetai_min = 0.0
-
-!      xjx_max = maxval(xjx)
-!      xjy_max = maxval(xjy)
-!      xjz_max = maxval(xjz)
-
-      call profend('lab frame fields')
-
       call profstart('range of k_parallel')
-      do i = 1, nnodex
-         do j = 1, nnodey
-
-           ! if(xjx(i,j) .gt. xjx_max) xjx_max = xjx(i,j)
-           ! if(xjy(i,j) .gt. xjy_max) xjy_max = xjy(i,j)
-           ! if(xjz(i,j) .gt. xjz_max) xjz_max = xjz(i,j)
-
-
-            if(psi(i,j) .le. psilim .and. nboundary .eq. 1
-     &                               .or. nboundary .eq. 0)then
-
-               do n = nkx1, nkx2
-                  do m = nky1, nky2
-
-                     xkalp = uxx(i, j) * xkxsav(n)
-     &                     + uxy(i, j) * xkysav(m)
-     &                     + uxz(i, j) * xkphi(i)
-                     xkbet = uyx(i, j) * xkxsav(n)
-     &                     + uyy(i, j) * xkysav(m)
-     &                     + uyz(i, j) * xkphi(i)
-                     xkprl = uzx(i, j) * xkxsav(n)
-     &                     + uzy(i, j) * xkysav(m)
-     &                     + uzz(i, j) * xkphi(i)
-                     xkperp = sqrt(xkalp**2 + xkbet**2)
-                     xkprl_orig = xkprl
-
-*                    ------------------------------------
-*                    Optional: leave out upshift in xkprl
-*                    --------------------------------- --
-                     if (upshift .eq. 0) xkprl = uzz(i,j) * xkphi(i)
-c                     if (upshift .eq. 0) xkprl = nphi / rt
-
-                     if (upshift .eq. -1)then
-                        if (xkperp  .gt. xk_cutoff)
-     &                                   xkprl = uzz(i,j) * xkphi(i)
-                     end if
-
-                     if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
-                     if (xkperp .eq. 0.0) xkperp = 1.0e-08
-
-                     sgn_kprl = sign(1.0, xkprl)
-                     akprl = abs(xkprl)
-
-
-!*                   ----------------------------------------------
-!*                   Optional: Dont allow xkprl to be 0 (upshift = -2)
-!*                   ----------------------------------------------
-
-                    if (upshift .eq. -2) then
-                       if (akprl .lt. akprl_min) then
-                          xkprl = akprl_min * sgn_kprl
-                       end if
-                    end if
-
-
-                     gammab = abs(omgci2(i,j)/ (2.0 * vthi20 * xkprl**2)
-     &                                     * gradprlb(i,j) / bmod(i,j))
-
-
-!*                    ------------------------------------------------
-!*                    Calculate Brambillas xkrpl_eff using l = 1 only
-!*                    ------------------------------------------------
-
-                     y0 = 1.5
-                     yb = y0
-
-                     if(sgn_kprl .ge. 0.0)then
-                        fgam = 1.0
-                        if(gammab .gt. 1.0e-05)then
-                           yb = y0
-                           fgam = (sqrt(1. +  4. * gammab * yb) - 1.)
-     &                        / (2. * gammab * yb)
-                        endif
-                        xkprl_eff = xkprl / fgam
-                     end if
-
-                     if(sgn_kprl .lt. 0.0)then
-                        fgam = 1.0
-                        if(gammab .gt. 1.0e-05)then
-                           descrim = 1. - 4. * gammab * y0
-                           if (descrim .ge. 0.0) yb =   y0
-                           if (descrim .lt. 0.0) yb = - y0
-                           fgam = (1. - sqrt(1. -  4. * gammab * yb) )
-     &                          / (2. * gammab * yb)
-                        endif
-                        xkprl_eff = xkprl / fgam
-                     end if
-
-
-                     if (upshift .ne. 0) xkprl = xkprl_eff
-
-
-                     if(xkprl .gt. xkprl_max) xkprl_max = xkprl
-                     if(xkprl .lt. xkprl_min) xkprl_min = xkprl
-
-                     if(xkprl .gt. 0.0)then
-                       if(xkprl .lt. xkprl_pos_min)xkprl_pos_min = xkprl
-                     end if
-
-                     if(xkprl .lt. 0.0)then
-                       if(xkprl .gt. xkprl_neg_max)xkprl_neg_max = xkprl
-                     end if
-
-                     alphae = sqrt(2.0 * xkte(i,j) / xme)
-                     zetai = xkprl_orig * alphae / omgrf
-
-                     if(zetai .gt. zetai_max) zetai_max = zetai
-                     if(zetai .lt. zetai_min) zetai_min = zetai
-
-                  end do
-               end do
-
-            end if
-
-         end do
-      end do
-
+      kz_range = wave_kz_range(points(omgci2 / (2.0 * vthi20)), myid,
+     &                         nproc)
       call profend('range of k_parallel', .true.)
 
       if (myid==0) then
@@ -6022,19 +5807,19 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 !         write(15, *) "xjy_max = ", xjy_max
 !         write(15, *) "xjz_max = ", xjz_max
 
-         write(15, *) "xkprl_max = ", xkprl_max
-         write(15, *) "xkprl_pos_min = ", xkprl_pos_min
-         write(15, *) "xkprl_neg_max = ", xkprl_neg_max
-         write(15, *) "xkprl_min = ", xkprl_min
+         write(15, *) "xkprl_max = ", kz_range(1)
+         write(15, *) "xkprl_pos_min = ", kz_range(2)
+         write(15, *) "xkprl_neg_max = ", kz_range(3)
+         write(15, *) "xkprl_min = ", kz_range(4)
 
 !         write(6, *) "xjx_max = ", xjx_max
 !         write(6, *) "xjy_max = ", xjy_max
 !         write(6, *) "xjz_max = ", xjz_max
 
-         write(6, *) "xkprl_max = ", xkprl_max
-         write(6, *) "xkprl_pos_min = ", xkprl_pos_min
-         write(6, *) "xkprl_neg_max = ", xkprl_neg_max
-         write(6, *) "xkprl_min = ", xkprl_min
+         write(6, *) "xkprl_max = ", kz_range(1)
+         write(6, *) "xkprl_pos_min = ", kz_range(2)
+         write(6, *) "xkprl_neg_max = ", kz_range(3)
+         write(6, *) "xkprl_min = ", kz_range(4)
 
       end if
 

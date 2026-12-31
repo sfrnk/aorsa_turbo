@@ -300,14 +300,13 @@ contains
     end if
   end subroutine set_broadening
 
-  ! Replace k_par by its broadened value for l = 1 of an ion species
-  subroutine effective_kz(n, md, g, sp, ip)
-    integer, intent(in) :: n, ip
+  ! Replace k_par by its broadened value (l = 1). g1: abs(omgc/(2 alpha) grad_par(B)/B)
+  subroutine effective_kz(n, md, g1, floor)
+    integer, intent(in) :: n
     type(modes_t), intent(inout) :: md
-    type(geometry_t), intent(in) :: g
-    type(species_t), intent(in) :: sp
+    real(r8), intent(in) :: g1, floor
     real(r8), dimension(nblock) :: fs, s1
-    call set_broadening(n, md, 1, abs(sp%omgc(ip)/(2*sp%alpha(ip))*g%gradb), 0.01_r8, fs, s1)
+    call set_broadening(n, md, 1, g1, floor, fs, s1)
     md%kz(1:n) = md%kz(1:n)/abs(fs(1:n))
     md%ki(1:n) = 1/md%kz(1:n)
   end subroutine effective_kz

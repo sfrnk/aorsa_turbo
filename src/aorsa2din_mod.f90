@@ -251,7 +251,7 @@
                                         !-----if (read_solution .eq. .false.) solve for field with scalapack (default)
       logical :: read_ztable = .false.  !-----Z2 table for electrons (used when z2_electron .ne. 0):
                                         !-----if (read_ztable .eq. .true.)  read the 2D table from file 'Ztable'
-                                        !-----if (read_ztable .eq. .false.) build the table with znew_integral1 over the
+                                        !-----if (read_ztable .eq. .false.) build the table (electron_ztable.f90) over the
                                         !-----   range of zetai and dKdL in this run (30% buffer in zetai) (default)
                                           
 

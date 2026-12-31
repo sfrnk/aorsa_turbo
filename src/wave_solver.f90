@@ -36,7 +36,7 @@ module wave_solver
   public :: default_threads, wave_setup, wave_point, wave_species, wave_table
   public :: wave_alloc, wave_batch, wave_fill, wave_solve
   public :: wave_operator, wave_currents, wave_add_current, wave_field
-  public :: wave_my_points
+  public :: wave_my_points, wave_kz_range
 
   integer, parameter, public :: nspecies = 7                 ! 0: electrons ... 7: slowing-down ions
 
@@ -54,11 +54,12 @@ module wave_solver
   integer :: nx, ny                                          ! grid; point ip = (i-1)*ny + j
   real(r8) :: kmax
   real(r8), allocatable :: kx(:), ky(:)
-  complex(r8), allocatable :: phx(:, :), phy(:, :)           ! exp(i kx x), exp(i ky y)
+  complex(r8), allocatable :: phx(:, :), phy(:, :)           ! exp(i kx x), exp(i ky y): (mode, grid point)
   type(geometry_t), allocatable :: geom(:)
   complex(r8), allocatable :: curl(:, :, :, :)
   logical, allocatable :: inside(:), free(:)                 ! in the plasma; E is unknown
   type(plan_t) :: planx, plany
+  complex(r8), parameter :: zero = 0, one = 1
 
   type eq_work_t
      real(r8), allocatable, dimension(:, :, :) :: dr, di
@@ -100,18 +101,20 @@ contains
     end if
     nx = nx0; ny = ny0; npoints = nx*ny; nmodes = nx*ny
     if (allocated(kx)) deallocate(kx, ky, mode_n, mode_m, phx, phy, geom, curl, inside, free)
-    allocate(kx(nmodes), ky(nmodes), mode_n(nmodes), mode_m(nmodes), phx(nx, nmodes), phy(ny, nmodes), &
+    allocate(kx(nmodes), ky(nmodes), mode_n(nmodes), mode_m(nmodes), phx(nx, nx), phy(ny, ny), &
          geom(npoints), curl(6, 3, 3, npoints), inside(npoints), free(npoints))
-    do n = n1, n2
-       do m = m1, m2                                         ! order of the FFT
+    do n = n1, n2                                            ! order of the FFT
+       do m = m1, m2
           k = 1 + modulo(m, ny) + ny*modulo(n, nx)
           mode_n(k) = n; mode_m(k) = m; kx(k) = xkx(n); ky(k) = xky(m)
-          do i = 1, nx
-             phx(i, k) = exp(cmplx(0._r8, xkx(n)*xp(i), r8))
-          end do
-          do j = 1, ny
-             phy(j, k) = exp(cmplx(0._r8, xky(m)*yp(j), r8))
-          end do
+       end do
+       do i = 1, nx
+          phx(1 + modulo(n, nx), i) = exp(cmplx(0._r8, xkx(n)*xp(i), r8))
+       end do
+    end do
+    do m = m1, m2
+       do j = 1, ny
+          phy(1 + modulo(m, ny), j) = exp(cmplx(0._r8, xky(m)*yp(j), r8))
        end do
     end do
     kmax = sqrt(maxval(kx**2) + maxval(ky**2))
@@ -213,7 +216,7 @@ contains
           else if (is > 0 .and. cql(is) .and. opt%upshift /= 0) then
              ! (sic) The routine for CQL3D distributions overwrites k_par, so that the ion
              ! species after it get its broadened value. Only here, not in the currents.
-             call effective_kz(n, md, geom(ip), sp(is), ip)
+             call effective_kz(n, md, abs(sp(is)%omgc(ip)/(2*sp(is)%alpha(ip))*geom(ip)%gradb), 0.01_r8)
           end if
        end do
        if (has_sg) then
@@ -524,31 +527,29 @@ contains
     call profcount('LU flops', 8/3._r8*real(nunk, r8)**3/(nprow*npcol))
   end subroutine wave_solve
 
-  ! Fourier modes ek(mode, component) of the field e(point, component), or the field of
-  ! the modes
+  ! Fourier modes ek(mode, component) of the field e(point, component), or the field of the
+  ! modes. The latter has the same phases as the currents: E*.J is small where the current is
+  ! almost reactive, and the exact pi in the FFT would change it by up to 1e-4 there.
   subroutine wave_field(to_modes, e, ek)
     logical, intent(in) :: to_modes
     complex(r8), intent(inout), dimension(npoints, 3) :: e, ek
     real(r8), dimension(nmodes) :: xr, xi, yr, yi, w1, w2
-    complex(r8) :: ph
-    integer :: c, k
+    complex(r8) :: t(ny, nx)
+    integer :: c, k, m, n
     do c = 1, 3
        if (to_modes) then
           xr = real(e(:, c)); xi = aimag(e(:, c))
-       else                                                  ! inverse: exchange real and imaginary parts
-          do k = 1, nmodes
-             ph = ek(k, c)*phx(1, k)*phy(1, k)
-             xr(k) = aimag(ph); xi(k) = real(ph)
-          end do
-       end if
-       call transform(xr, xi, yr, yi, w1, w2)
-       call transpose_yx(yr, xr); call transpose_yx(yi, xi)
-       if (to_modes) then
-          do k = 1, nmodes
-             ek(k, c) = cmplx(xr(k), xi(k), r8)*conjg(phx(1, k)*phy(1, k))/nmodes
+          call transform(xr, xi, yr, yi, w1, w2)
+          call transpose_yx(yr, xr); call transpose_yx(yi, xi)
+          do n = 1, nx
+             do m = 1, ny
+                k = m + ny*(n-1)
+                ek(k, c) = cmplx(xr(k), xi(k), r8)*conjg(phx(n, 1)*phy(m, 1))/nmodes
+             end do
           end do
        else
-          e(:, c) = cmplx(xi, xr, r8)
+          call zgemm('T', 'N', ny, nx, ny, one, phy, ny, ek(1, c), ny, zero, t, ny)
+          call zgemm('N', 'N', ny, nx, nx, one, t, ny, phx, nx, zero, e(1, c), ny)
        end if
     end do
   end subroutine wave_field
@@ -566,6 +567,36 @@ contains
 
   ! --- currents ---
 
+  ! Range of the broadened k_par: largest, smallest positive, largest negative, smallest.
+  ! a(point): omgc/(2 v_th) of the ions
+  function wave_kz_range(a, myid, nproc) result(r)
+    real(r8), intent(in) :: a(npoints)
+    integer, intent(in) :: myid, nproc
+    real(r8) :: r(4), hi, lo, pos, neg
+    integer, allocatable :: ips(:)
+    type(modes_t) :: md
+    integer :: q, k0, n, k, ierr
+    call wave_my_points(myid, nproc, ips)
+    hi = -10000; pos = 10000; neg = -10000; lo = 10000
+    !$omp parallel do private(md, k0, n, k) reduction(max: hi, neg) reduction(min: pos, lo)
+    do q = 1, size(ips)
+       do k0 = 0, nmodes - 1, nblock
+          n = min(nblock, nmodes - k0)
+          call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ips(q)), opt, md)
+          if (opt%upshift /= 0) call effective_kz(n, md, abs(a(ips(q))*geom(ips(q))%gradb), 0._r8)
+          !$omp simd reduction(max: hi, neg) reduction(min: pos, lo)
+          do k = 1, n
+             hi = max(hi, md%kz(k)); lo = min(lo, md%kz(k))
+             pos = min(pos, merge(md%kz(k), 10000._r8, md%kz(k) > 0))
+             neg = max(neg, merge(md%kz(k), -10000._r8, md%kz(k) < 0))
+          end do
+       end do
+    end do
+    r = [hi, -pos, neg, -lo]
+    if (nproc > 1) call mpi_allreduce(mpi_in_place, r, 4, mpi_real8, mpi_max, mpi_comm_world, ierr)
+    r = [r(1), -r(2), r(3), -r(4)]
+  end function wave_kz_range
+
   ! Points inside the plasma that this process computes
   subroutine wave_my_points(myid, nproc, ips)
     integer, intent(in) :: myid, nproc
@@ -580,13 +611,17 @@ contains
     integer, intent(in) :: ip, k0, n
     complex(r8), intent(in) :: ek(nmodes, 3)
     real(r8), intent(out) :: e(nblock, 2, 3)
-    complex(r8) :: ph
+    complex(r8) :: ph(nblock), q
     integer :: i, j, k, c
     i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
+    do k = 1, n
+       ph(k) = phx((k0+k-1)/ny + 1, i)*phy(mod(k0+k-1, ny) + 1, j)
+    end do
     do c = 1, 3
+       !$omp simd private(q)
        do k = 1, n
-          ph = phx(i, k0+k)*phy(j, k0+k)*ek(k0+k, c)
-          e(k, 1, c) = real(ph); e(k, 2, c) = aimag(ph)
+          q = ph(k)*ek(k0+k, c)
+          e(k, 1, c) = real(q); e(k, 2, c) = aimag(q)
        end do
     end do
   end subroutine local_field
@@ -640,7 +675,7 @@ contains
     i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
     cur = 0
     do k = 1, nmodes
-       ph = phx(i, k)*phy(j, k)
+       ph = phx((k-1)/ny + 1, i)*phy(mod(k-1, ny) + 1, j)
        do r = 1, 3
           cur(r) = cur(r) + (sg(k, 3*r-2)*ek(k, 1) + sg(k, 3*r-1)*ek(k, 2) + sg(k, 3*r)*ek(k, 3))*ph
        end do

@@ -135,12 +135,13 @@ Run `mpirun -n N /path/to/xaorsa2d` in a directory containing `aorsa2d.in` and t
    flux averages and derivatives of the rotation matrix `uxx..uzz` (lab frame to local B frame).
 3. Optional non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`): `CQL3D_SETUP/` converts CQL3D netCDF to the
    text file `cql3d.out`, which all ranks read back.
-4. Electron Z-function table (`znew_integral1` in `zfunction.f`, or read from `Ztable`).
+4. Electron Z-function table (`electron_ztable.f90`, or read from `Ztable`). It must give the same sums as
+   `znew_integral1` in `zfunction.f`, which is only kept for `test/ztable_check.f90`.
 5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
    turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
    conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes. The transpose is stored.
 6. Solve: `zgetrf` (threaded) on one rank, ScaLAPACK on several. The printed condition number is that of this matrix.
-   Then transform back to modes, and to real space (`fourier.f`).
+   Then transform back to modes, and to real space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
 7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90` with
    the kernels in `ql_kernel.f90`), CQL3D coefficient files (`dql_write.f`).
 8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.

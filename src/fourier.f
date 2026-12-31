@@ -25,6 +25,7 @@ c
      &   nkx1, nkx2, nky1, nky2, myid, nproc, id, ngrid, icontxt
      
       integer upshift, nphi, ip, iprint, imax, n_ono, m_ono
+      integer n1, n2, m1, m2
 
       real x(nxdim), y(nydim), eps0, xmu0, capr(nxdim), capz(nydim)
       real xkx(nkdim1 : nkdim2), xky(mkdim1 : mkdim2)
@@ -79,6 +80,19 @@ c      open(unit=130, file='Ono_disp', status='unknown',form='formatted')
       xkprl_a = 0.0 
       P_a = 0.0      
       
+*     root = 'none': f is calculated with an FFT by the caller, and the
+*     dispersion relation is needed for one mode only
+      n1 = nkx1
+      n2 = nkx2
+      m1 = nky1
+      m2 = nky2
+      if (root .eq. 'none') then
+         n1 = max(n_ono, nkx1)
+         n2 = min(n_ono, nkx2)
+         m1 = max(m_ono, nky1)
+         m2 = min(m_ono, nky2)
+      end if
+
 *     --------------------------------------
 *     Ono's biquadratic dispersion relation
 *     --------------------------------------           
@@ -99,11 +113,11 @@ c      open(unit=130, file='Ono_disp', status='unknown',form='formatted')
      &           + omgci(i,j) / omgrf * omgpi2(i,j) 
      &                                   / (omgrf**2 - omgci(i,j)**2)                                                           
 
-               f(i, j) = 0.0
+               if (root .ne. 'none') f(i, j) = 0.0
                
 
-               do n = nkx1, nkx2
-                  do m = nky1, nky2               
+               do n = n1, n2
+                  do m = m1, m2
                   
                      xkalp = uxx(i,j) * xkx(n) + uxy(i,j) * xky(m)
      &                                            + uxz(i,j) * xkphi(i)
@@ -221,7 +235,7 @@ c                    cq =   P * (S - xnprl**2)**2 - D**2 * P
      &                  diff = abs(xkperp2 - real(xkperp2_fast)) 
      &                       /abs(xkperp2)
                                      
-                     if (root .eq. 'none') diff = 0.0        
+                     if (root .eq. 'none') cycle
                      
                      
 *                    if(diff .lt. 0.20 .and.abs(xkperp2).le.1.5e+04)then
@@ -242,7 +256,8 @@ c                    cq =   P * (S - xnprl**2)**2 - D**2 * P
 
       call blacs_barrier(icontxt, 'All')
 
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, f,
+      if (root .ne. 'none')
+     & call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, f,
      &   nxdim, -1, -1)
      
       call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, xkperp2_slow_a,
