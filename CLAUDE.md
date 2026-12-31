@@ -57,8 +57,8 @@ case before overhauling any of these, and remove the entry here once it is cover
 
 - [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): every case has `nphi_number = 1`. Can be a
       variant of DIIID-whistler.
-- [ ] Mirror geometry beyond WHAM-mirror, which has one ion species, flat profiles, Maxwellian distributions and a
-      domain that ends before the throats.
+- [ ] Mirror geometry beyond WHAM-mirror, which has one ion species, flat profiles, Maxwellian distributions, a
+      domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`, see Known bugs), a real CQL3D file, `mets2aorsa*.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
@@ -88,6 +88,10 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   outside `rholim`.
 - `use_new_wdot = .true.` with `ndist = 1`: `wdot_new_maxwellian` calls `QLSUM_NON_MAXWELLIAN` but applies the
   Maxwellian prefactor (`pi**1.5 * aimag`) instead of `-pi/2 * real`.
+- `ql_myra.f` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value. In a
+  mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
+  trapped away from the midplane have no midplane pitch angle.
+- `eqdsk_setup2` (`eqdsk_special`) still stops the field-line trace at the first maximum of B, also in a mirror.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
 
 ### Open questions
@@ -153,7 +157,8 @@ usually has to be repeated for each one.
 - **New namelist inputs** need a default and comment in `aorsa2din_mod.f90`, an entry in its `namelist` statement,
   and an entry in `aorsa2d_namelist_descriptions.md`.
 - `eqtype = 'mirror'` has special branches throughout (R=0 on the grid, no toroidal field). Search for `eqtype` when
-  changing geometry, flux averages or plots.
+  changing geometry, flux averages or plots. The grid must not extend beyond the throats, because the field-line trace
+  goes on to its edge.
 - In plots, use the `pgswin_g`, `pgwnad_g`, `pgenv_g` wrappers in `fieldws.f`, not the raw PGPLOT calls; giza
   rejects zero-width windows.
 - `src/unused_field_line_trace.f`, `src/dfftpack/` and `src/CQL3D_SETUP/SAVE/` are not built.
