@@ -1,4 +1,4 @@
-include compileropts.gnu
+include $(MACHINE_DIR)/compileropts.gnu
 # module load  cray-hdf5
 # module load cray-netcdf
 PGPLOT_PATH=/global/homes/j/jwright/perlmutter-builds/pgplot

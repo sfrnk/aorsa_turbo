@@ -23,6 +23,6 @@ jobs:
     - name: Build
       run: make
     - name: Test
-      run: sh ./runtests.sh
+      run: sh ./test/runtests.sh
 
       #giza license free pgplot

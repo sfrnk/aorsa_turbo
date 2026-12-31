@@ -1,4 +1,4 @@
-include compileropts.intel
+include $(MACHINE_DIR)/compileropts.intel
 #-ftrapuv #there are a LOT of unitialized vars in aorsa
 FC = mpiifort -cpp -g -O0 -traceback  -debug all -mkl=cluster -module mod
 #PGPLOT_DIR := ${PKG_GIZA_ROOT}/lib

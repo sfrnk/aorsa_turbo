@@ -1,4 +1,4 @@
-include compileropts.gnu
+include $(MACHINE_DIR)/compileropts.gnu
 
 FC = mpif90 -cpp -O2   -ffpe-trap=zero 
 WARNING_FLAGS+=-fallow-argument-mismatch

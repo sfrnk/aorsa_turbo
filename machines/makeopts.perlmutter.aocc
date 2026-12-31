@@ -1,4 +1,4 @@
-include compileropts.aocc
+include $(MACHINE_DIR)/compileropts.aocc
 
 FC = ftn
 #adjust path, on perlmutter :  /global/cfs/projectdirs/m77/pgplot-perlmutter

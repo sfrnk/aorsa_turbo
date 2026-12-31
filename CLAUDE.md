@@ -13,12 +13,15 @@ make -j8        # produces ./xaorsa2d, objects in obj/, modules in mod/
 make clean      # exits with an error if nothing has been built yet
 ```
 
-- The makefile picks a `makeopts.<system>` file from `lsb_release`, `uname`, `LMOD_SYSHOST`/`PE_ENV` or the
+- The makefile picks a `machines/makeopts.<system>` file from `lsb_release`, `uname`, `LMOD_SYSHOST`/`PE_ENV` or the
   hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
-  compiler family are in `compileropts.{gnu,intel,aocc}`.
+  compiler family are in `machines/compileropts.{gnu,intel,aocc}`. make runs in the top directory, so these files
+  include each other with `$(MACHINE_DIR)/`.
+- `makeopts.perlmutter.intel` and `makeopts.engagingr8.gnu` are named in the makefile but do not exist, so the build
+  stops on those systems.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.
 - On Ubuntu, `-lblas` is OpenBLAS if `libopenblas-dev` is installed, otherwise the reference BLAS, whose solve is about
-  5 times slower. Changing `makeopts.*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
+  5 times slower. Changing `machines/*` does not relink: run `make clean` first. Set `OPENBLAS_NUM_THREADS=1` for MPI
   runs (`run_case.sh` does), or every rank starts one thread per core.
 - `-DDEBUG` enables extra output. `-DGIZA` (set on macOS) makes plots `.pdf` instead of `.ps`.
 - `make cleanrepo` is broken; use the `cleanrun.sh` in a case directory.
@@ -29,8 +32,8 @@ Build first. Each case runs in a scratch `test/<case>/run/` (recreated every tim
 compared to the `gold-*` files. test/README.md has the details.
 
 ```
-ctest -j6 --output-on-failure       # all cases (Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror)
-./runtests.sh                       # the same, one after the other
+(cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror
+test/runtests.sh                    # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
 test/529-JET/test.sh                # 4 ranks, 2-3 minutes, 3 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1-2 minutes: wdot and quasilinear power (also 529-JET-cql3d)
@@ -48,7 +51,7 @@ test/WHAM-mirror/test.sh            # 4 ranks, under a minute: eqtype = 'mirror'
   files: on one machine they should be identical, which is stricter than the gold comparison.
 - Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
   Plot-only changes must leave `out38` and `out138` unchanged.
-- CI: Ubuntu runs `ctest`, macOS runs `runtests.sh`. Off for the `turbo` branch (`branches-ignore` in the workflows).
+- CI: Ubuntu runs `ctest`, macOS `test/runtests.sh`. Off for the `turbo` branch (`branches-ignore` in the workflows).
 
 ### Test coverage gaps (to be filled)
 
@@ -155,7 +158,7 @@ usually has to be repeated for each one.
   needs a dependency line, or `make -j` fails.
 - **Grid limits are compile-time**: `nmodesmax`/`mmodesmax` in `size_mod.f90`. Do a clean rebuild after changing them.
 - **New namelist inputs** need a default and comment in `aorsa2din_mod.f90`, an entry in its `namelist` statement,
-  and an entry in `aorsa2d_namelist_descriptions.md`.
+  and an entry in `doc/aorsa2d_namelist_descriptions.md`.
 - `eqtype = 'mirror'` has special branches throughout (R=0 on the grid, no toroidal field). Search for `eqtype` when
   changing geometry, flux averages or plots. The grid must not extend beyond the throats, because the field-line trace
   goes on to its edge.

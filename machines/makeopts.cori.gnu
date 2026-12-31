@@ -1,4 +1,4 @@
-include compileropts.gnu
+include $(MACHINE_DIR)/compileropts.gnu
 
 FC = ftn
 LIBS = /global/homes/g/greendl1/code/pgplot/build-gnu/libpgplot.a  

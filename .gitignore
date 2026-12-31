@@ -4,7 +4,7 @@
 /xaorsa2d
 
 # ctest logs
-/Testing/
+/test/Testing/
 
 # python
 __pycache__/

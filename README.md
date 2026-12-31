@@ -15,13 +15,13 @@
 ```
 git clone https://github.com/ORNL-Fusion/aorsa.git
 cd aorsa
-source env.cori
+source machines/env.cori
 make clean
 make
 ```
 ### Run
 ```
-source env.cori
+source machines/env.cori
 ulimit -s unlimited
 cp -r examples $SCRATCH/
 cd $SCRATCH/examples
@@ -56,12 +56,14 @@ brew install open-mpi scalapack pgplot netcdf
 git clone https://github.com/ORNL-Fusion/aorsa.git
 cd aorsa
 make 
+cd test
 ctest
 ```
 
 # Tests
 ```
 make
+cd test
 ctest -j6 --output-on-failure   # all cases, or ./runtests.sh to run them one after the other
 ```
 Takes 5 to 10 minutes with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and what they cover are described in
@@ -113,14 +115,11 @@ Takes 5 to 10 minutes with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and
 # Other Notes
 This directory contains the stable release of AORSA. 
 
-src/ source for building AORSA
-
-src/FFTPACK , src/CQL3D_SETUP : source for additional AORSA dependencies
-
-test/ regression tests
-
-doc/papers/ publications on AORSA and its methods
-
-aorsa2d_namelist_descriptions.md : the inputs in aorsa2d.in
-
-
+| File or folder | Contents |
+|---|---|
+| `makefile` | Builds everything, run `make` in this directory |
+| `src` | Source code. Bundled dependencies are in `src/FFTPACK` and `src/CQL3D_SETUP` |
+| `machines` | One `makeopts.<system>` for each computer, the `compileropts.<compiler>` they share, and module and batch scripts. Run `sbatch machines/batchscript.perlmutter` from this directory |
+| `test` | Regression tests, see [test/README.md](test/README.md) |
+| `examples` | Example inputs |
+| `doc` | The inputs in `aorsa2d.in` ([doc/aorsa2d_namelist_descriptions.md](doc/aorsa2d_namelist_descriptions.md)), and publications on AORSA and its methods (`doc/papers`) |

@@ -4,10 +4,11 @@ Each case directory has the inputs for one run and `gold-*` files with the expec
 `xaorsa2d` in a scratch directory `<case>/run/` and compares the output with `compare.py`.
 
 ```
-./runtests.sh                  # all cases, from the repository root
+cd test
+./runtests.sh                  # all cases, one after the other
 ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
 ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d or Mirror
-test/DIIID-helicon/test.sh     # one case directly
+DIIID-helicon/test.sh          # one case directly
 ```
 
 | case           | ranks | modes | time       |
@@ -47,7 +48,8 @@ last digits), so a failure means the results changed. If you add, remove or move
 ## Checking that a change does not alter results
 
 On one machine with one compiler the output is repeatable to the last digit, so a refactoring can be checked more
-strictly than the gold files allow. Keep a build from before the change and compare the two runs:
+strictly than the gold files allow. Keep a build from before the change and compare the two runs, here from the top
+directory:
 
 ```
 XAORSA=/path/to/old/xaorsa2d RUNDIR=run_old test/DIIID-whistler/test.sh

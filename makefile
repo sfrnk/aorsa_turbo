@@ -4,6 +4,11 @@ EXEC = xaorsa2d
 GIT_VERSION := "$(shell git describe --abbrev=4 --dirty --always --tags)"
 DEFS += -DGITHASH=\"$(GIT_VERSION)\"
 
+# Machine files (makeopts.<system>) and the compiler options they include
+# (compileropts.<compiler>). make runs in this directory, so they also include
+# each other with $(MACHINE_DIR)/.
+MACHINE_DIR = machines
+
 SRC_DIR = src
 OBJ_DIR = obj
 
@@ -110,17 +115,17 @@ HOSTNAME := $(shell hostname)
 SYSTEM_IDENTIFIED = 0
 ifeq ($(LMOD_SYSHOST),perlmutter)
   ifeq ($(PE_ENV),GNU)
-    include makeopts.perlmutter.gnu
+    include $(MACHINE_DIR)/makeopts.perlmutter.gnu
     $(info System identified as Perlmutter GNU)
     SYSTEM_IDENTIFIED = 1
   endif
   ifeq ($(PE_ENV),AOCC)
-    include makeopts.perlmutter.aocc
+    include $(MACHINE_DIR)/makeopts.perlmutter.aocc
     $(info System identified as Perlmutter AOCC)
     SYSTEM_IDENTIFIED = 1
   endif
   ifeq ($(PE_ENV),INTEL)
-    include makeopts.perlmutter.intel
+    include $(MACHINE_DIR)/makeopts.perlmutter.intel
     $(info System identified as Perlmutter INTEL)
     SYSTEM_IDENTIFIED = 1
   endif
@@ -128,7 +133,7 @@ endif
 
 ifeq ($(UNAME_S),Darwin) # OSX
   #ifeq ($(UNAME_R),18.7.0)
-    include makeopts.osx-mojave
+    include $(MACHINE_DIR)/makeopts.osx-mojave
     $(info System identified as osx-mojave)
     SYSTEM_IDENTIFIED = 1
   #endif
@@ -136,14 +141,14 @@ endif
 
 ifeq ($(LSB_IS),Ubuntu)
   ifeq ($(LSB_RS),20.04)
-    include makeopts.ubuntu20.04
+    include $(MACHINE_DIR)/makeopts.ubuntu20.04
     $(info System identified as Ubuntu20.04)
     SYSTEM_IDENTIFIED = 1
   endif
 endif
 ifeq ($(LSB_IS),Ubuntu)
   ifeq ($(LSB_RS),22.04)
-    include makeopts.ubuntu20.04
+    include $(MACHINE_DIR)/makeopts.ubuntu20.04
     $(info System identified as Ubuntu20.04)
     SYSTEM_IDENTIFIED = 1
   endif
@@ -151,21 +156,21 @@ endif
 
 ifeq ($(SLURM_CLUSTER_NAME),eofe7) #building on node
 ifeq ($(LSB_IS),Rocky)
-  include makeopts.engagingr8.gnu
+  include $(MACHINE_DIR)/makeopts.engagingr8.gnu
   SYSTEM_IDENTIFIED = 1
 else
   ifdef MKLROOT
-  include makeopts.eofe7.intel
+  include $(MACHINE_DIR)/makeopts.eofe7.intel
   $(info "Intel found" )
   else
-  include makeopts.eofe7
+  include $(MACHINE_DIR)/makeopts.eofe7
   $(info "gcc assumed" )
   endif
   SYSTEM_IDENTIFIED = 1
 endif
 endif
 ifeq ($(HOSTNAME),eofe7.mit.edu)  #building on host
-  include makeopts.eofe7
+  include $(MACHINE_DIR)/makeopts.eofe7
   SYSTEM_IDENTIFIED = 1
 endif
  
