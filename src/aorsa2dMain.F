@@ -72,7 +72,7 @@
       real :: zt_span, zt_lo, zt_hi, dk_span, dk_lo, dk_hi
       real :: zetai_max_table, zetai_min_table,
      &    dKdL_max_table, dKdL_min_table, psiorb, sin_antang, cos_antang
-      real :: antang_rad,xn00,xn10,xn20,xn30, xn40, xn50, xn60, xn_slo0
+      real :: antang_rad
 
       real :: i_ant, z_load, ranval, nmin1, nmin2, nmin3, nmin4, nmin5
       real :: caprh,fn, fm, nperp, nperp_max, fnmax, fmmax, drho1, nmin6
@@ -85,10 +85,8 @@
       real :: dKdL_giv, abs_dKdL, sgn_dKdL, sgn_vprl, dKdL_giv_1
       real :: d2KdL2_giv
       real :: dupara, duperp, dvperp, dvpara, vpara_in
-      real :: vperp_in, xmi_slo, ntilda_e_max
+      real :: vperp_in, ntilda_e_max
       real :: vce_mks_cql3d, vc1_mks_cql3d, vc2_mks_cql3d
-      real :: vce_cgs_cql3d, vc1_cgs_cql3d, vc2_cgs_cql3d, vc3_cgs_cql3d
-      real :: vc4_cgs_cql3d
       real :: bqlavg_i2_out, cqlavg_i2_out, eqlavg_i2_out, fqlavg_i2_out
       real :: diff_coef
       real :: xkalp, xkbet
@@ -120,10 +118,9 @@
 
       real :: kperp_max, valfven, kalfven, xky_ant
       real ::  kperp_max_actual
-      real :: kperprhoi1, kperprhoi2, kperprhoi3, kperprhoi4, kperprhoi5
 
-      real :: eslow, qi_slo, xmi_sl, yant_max,
-     &    xn_slo, a, epsa, epsa_potato, rmaxa, rmina
+      real :: eslow, xmi_sl, yant_max, xn_slo, a, epsa, epsa_potato,
+     &   rmaxa, rmina
 
       real :: flimiter, parabola, dfdx, dfdy, caprmax, caprmin, rmax
       real :: caprl, xprimel, yprimel, zprimel
@@ -137,8 +134,6 @@
 
       real :: dxsqx, dxxsqx, dxysqx, dysqx, dyysqx, UminPara, UmaxPara
 
-      real :: vce_mks,vc1_mks,vc2_mks,vc3_mks, vc4_mks, vc5_mks, vc6_mks
-      real :: vce_cgs,vc1_cgs,vc2_cgs,vc3_cgs, vc4_cgs, vc5_cgs, vc6_cgs
 
       integer ::  nrhomax, nthetamax, ndim
 
@@ -216,88 +211,25 @@
       real, dimension(:),     allocatable :: VPERP, VPARA
       real, dimension(:),     allocatable :: UPERP_work, UPARA_work
 
-      real, dimension(:,:),   allocatable :: DFDUPERe, DFDUPARe
 
-      real, dimension(:,:),   allocatable :: DFDUPER1, DFDUPAR1
-      real, dimension(:,:),   allocatable :: DFDUPER2, DFDUPAR2
-      real, dimension(:,:),   allocatable :: DFDUPER3, DFDUPAR3
-      real, dimension(:,:),   allocatable :: DFDUPER4, DFDUPAR4
-      real, dimension(:,:),   allocatable :: DFDUPER5, DFDUPAR5
-      real, dimension(:,:),   allocatable :: DFDUPER6, DFDUPAR6
 
-      real, dimension(:),     allocatable :: FPERPe
-      real, dimension(:),     allocatable :: FPERP1
-      real, dimension(:),     allocatable :: FPERP2
-      real, dimension(:),     allocatable :: FPERP3
-      real, dimension(:),     allocatable :: FPERP4
-      real, dimension(:),     allocatable :: FPERP5
-      real, dimension(:),     allocatable :: FPERP6
 
 
       real, dimension(:,:),   allocatable :: f
 
-      real, dimension(:,:,:), allocatable :: fe_cql_cart
-      real, dimension(:,:,:), allocatable :: dfe_cql_uprp
-      real, dimension(:,:,:), allocatable :: dfe_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f1_cql_cart
-      real, dimension(:,:,:), allocatable :: df1_cql_uprp
-      real, dimension(:,:,:), allocatable :: df1_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f2_cql_cart
-      real, dimension(:,:,:), allocatable :: df2_cql_uprp
-      real, dimension(:,:,:), allocatable :: df2_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f3_cql_cart
-      real, dimension(:,:,:), allocatable :: df3_cql_uprp
-      real, dimension(:,:,:), allocatable :: df3_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f4_cql_cart
-      real, dimension(:,:,:), allocatable :: df4_cql_uprp
-      real, dimension(:,:,:), allocatable :: df4_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f5_cql_cart
-      real, dimension(:,:,:), allocatable :: df5_cql_uprp
-      real, dimension(:,:,:), allocatable :: df5_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: f6_cql_cart
-      real, dimension(:,:,:), allocatable :: df6_cql_uprp
-      real, dimension(:,:,:), allocatable :: df6_cql_uprl
 
-      real, dimension(:,:,:), allocatable :: bqlavg_e
-      real, dimension(:,:,:), allocatable :: cqlavg_e
-      real, dimension(:,:,:), allocatable :: eqlavg_e
-      real, dimension(:,:,:), allocatable :: fqlavg_e
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i1
-      real, dimension(:,:,:), allocatable :: cqlavg_i1
-      real, dimension(:,:,:), allocatable :: eqlavg_i1
-      real, dimension(:,:,:), allocatable :: fqlavg_i1
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i2
-      real, dimension(:,:,:), allocatable :: cqlavg_i2
-      real, dimension(:,:,:), allocatable :: eqlavg_i2
-      real, dimension(:,:,:), allocatable :: fqlavg_i2
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i3
-      real, dimension(:,:,:), allocatable :: cqlavg_i3
-      real, dimension(:,:,:), allocatable :: eqlavg_i3
-      real, dimension(:,:,:), allocatable :: fqlavg_i3
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i4
-      real, dimension(:,:,:), allocatable :: cqlavg_i4
-      real, dimension(:,:,:), allocatable :: eqlavg_i4
-      real, dimension(:,:,:), allocatable :: fqlavg_i4
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i5
-      real, dimension(:,:,:), allocatable :: cqlavg_i5
-      real, dimension(:,:,:), allocatable :: eqlavg_i5
-      real, dimension(:,:,:), allocatable :: fqlavg_i5
 
-      real, dimension(:,:,:), allocatable :: bqlavg_i6
-      real, dimension(:,:,:), allocatable :: cqlavg_i6
-      real, dimension(:,:,:), allocatable :: eqlavg_i6
-      real, dimension(:,:,:), allocatable :: fqlavg_i6
 
       real, dimension(:,:,:), allocatable :: bqlavg_work
       real, dimension(:,:,:), allocatable :: cqlavg_work
@@ -348,6 +280,44 @@
       integer :: ilayer,nlayer
       integer :: mask(nxmx, nymx), mask2(nxmx,nymx)
 
+*     ------------------------------------------------------------------
+*     By species: 0 electrons, 1 to 6 ions, 7 slowing-down ions
+*     ------------------------------------------------------------------
+      real :: xm_sp(0:7), q_sp(0:7), t0_sp(0:6), tlimj_sp(0:6),
+     &   xn0_sp(0:7), eta_sp(0:7), z_sp(0:7)
+      integer :: ndist_sp(0:6), is
+      real, dimension(5) :: rhoi0_sp, vthi0_sp, omgci0_sp, kperprhoi_sp
+*     on the grid (i, j, species): temperature, density, cyclotron and
+*     square of the plasma frequency
+      real, dimension(:,:,:), allocatable :: xkt_sp, xn_sp, omgc_sp,
+     &   omgp2_sp
+*     plasma current (i, j, component, species), 1/2 Re(E*.J), wdot
+      complex, dimension(:,:,:,:), allocatable :: xjp_sp
+      real, dimension(:,:,:), allocatable :: redotj_sp, wdot_sp
+*     forces
+      real, dimension(:,:,:), allocatable :: fyp_sp, fx0_sp, fy0_sp,
+     &   fz0_sp, fpol0_sp, fprl0_sp, fpol1_sp, dfpol1_sp
+*     flux surface averages (rho, species), _int: integrals over rho
+      real, dimension(nrhomax, 0:7) :: xnavg_sp, redotjavg_sp
+      real, dimension(nrhomax, 0:6) :: xktavg_sp, wdotavg_sp,
+     &   wdot_ql_sp, fypavg_sp, fz0avg_sp, redotjavg_int_sp,
+     &   wdotavg_int_sp, wdot_ql_int_sp
+*     absorbed power and its percentage, from wdot, from the quasilinear
+*     coefficients, and from E*.J
+      real, dimension(0:7) :: p_sp, pct_sp, p_ql_sp, pct_ql_sp,
+     &   pedotj_sp, pcedotj_sp
+*     quasilinear coefficients (u_perp, u_par, rho, 1 to 4 = B, C, E, F)
+      type :: ql_t
+         real, allocatable :: c(:,:,:,:)
+      end type ql_t
+      type(ql_t) :: ql(0:6)
+*     CQL3D distribution and its derivatives (u_perp, u_par, rho, species),
+*     velocity for u = 1
+      real, dimension(:,:,:,:), allocatable :: f_cql_cart_sp,
+     &   df_cql_uprp_sp, df_cql_uprl_sp
+      real, dimension(0:6) :: vc_mks_sp, vc_cgs_sp, vc_cgs_cql3d_sp
+      real, allocatable :: dfduper(:,:), dfdupar(:,:), fperp(:)
+
 *     ---------------------
 *     2D allocatable arrays
 *     ---------------------
@@ -385,27 +355,16 @@
       integer :: nnoderho, mnodetheta
       integer :: n, m, nphi, ndata, ndata2
       real :: xant, delta, xnurf, psio, psimag, psi_tor_max
-      real :: telimj, tilimj, ti2limj, ti3limj,
-     &           ti4limj, ti5limj, ti6limj
 
       real :: reomg1, reomg2, reomg3, reomg4, reomg5, reomg6, r0,
      &   xiota0, rholim, deltay, abs_deltay, delta_theta, xwleft,
      &   xwright, psi_lim, psi1
       real :: xkphi(nxmx), xktau, xkrho, xkphi0, xkphia, xnphi, rlim
-      real :: xkthrho, wphase, vsound, domgk, xkthdx, omgestar, rhoi10,
-     &   v0i, vthi10, vthe, vthi, vphase, rhoi1overl, rnz, eta2, xk0,
-     &   shearedge, eta1, xn1, xmi1, xmh, xme, qi1, xmi2, xmi3, t0i,
-     &   t0i2, t0i3, t0e, teedge, omgci10, omgrf, xmax, qi2, qi3,
-     &   xlnlam, costh, sinth, radius
+      real :: xkthrho, wphase, vsound, domgk, xkthdx, omgestar, v0i,
+     &   vthe, vthi, vphase, rhoi1overl, rnz, xk0, shearedge, xn1, xmh,
+     &   xme, teedge, omgrf, xmax, xlnlam, costh, sinth, radius
       real :: ymaxp, yminp, xminp, xmaxp
       complex ::  omgrfc
-      real :: rhoi20, vthi20, omgci20
-      real :: rhoi30, vthi30, omgci30
-      real :: rhoi40, vthi40, omgci40
-      real :: rhoi50, vthi50, omgci50
-      real :: xmi4, t0i4, qi4
-      real :: xmi5, t0i5, qi5
-      real :: xmi6, t0i6, qi6
       real :: xjantx, xjanty, xjantz, xjant
       complex :: djxdx, djydy
 
@@ -443,82 +402,41 @@
       real :: bmod_flux(nrhomax, nthetamax)
 
       real :: rhon(nrhomax), thetam(nthetamax), rho_in, theta_in,
-     &   capr_out, capz_out,
-     &   wdoti1avg(nrhomax), wdoti2avg(nrhomax),
-     &   wdoti3avg(nrhomax), wdoti4avg(nrhomax),
-     &   dvol(nrhomax), darea(nrhomax), rn(nrhomax), rh(nrhomax),
-     &   dn(nrhomax), dh(nrhomax), dr, an(nrhomax), bn(nrhomax),
-     &   cn(nrhomax), yn(nrhomax), epsn(nrhomax),
-     &   wdoteavg(nrhomax), wdotavg(nrhomax), drho, dpsi,
-     &   capr_bpol_mid(nrhomax), capr_bpol_midavg(nrhomax),
-     &   bmod_midavg(nrhomax), fvol(nrhomax), dvolp(nrhomax),
-     &   volume(nrhomax)
+     &   capr_out, capz_out, dvol(nrhomax), darea(nrhomax), rn(nrhomax),
+     &   rh(nrhomax), dn(nrhomax), dh(nrhomax), dr, an(nrhomax),
+     &   bn(nrhomax), cn(nrhomax), yn(nrhomax), epsn(nrhomax),
+     &   wdotavg(nrhomax), drho, dpsi, capr_bpol_mid(nrhomax),
+     &   capr_bpol_midavg(nrhomax), bmod_midavg(nrhomax), fvol(nrhomax),
+     &   dvolp(nrhomax), volume(nrhomax)
       real :: zeffavg1(nrhomax)
 
       real :: ank(nrhomax), bnk(nrhomax), cnk(nrhomax), ynk(nrhomax)
 
 
-      real ::  wdote_ql(nrhomax), wdoti1_ql(nrhomax), wdoti2_ql(nrhomax)
-      real ::  wdoti3_ql(nrhomax),wdoti4_ql(nrhomax), wdoti5_ql(nrhomax)
-      real ::  wdoti6_ql(nrhomax)
-
-      real :: wdoti5avg(nrhomax), wdoti6avg(nrhomax)
-
-      real :: xnavg(nrhomax), xn1avg(nrhomax), xn2avg(nrhomax),
-     &     xn3avg(nrhomax), xna_sloavg(nrhomax)
-      real :: xn4avg(nrhomax), xn5avg(nrhomax), xn6avg(nrhomax)
 
 
-      real :: xkteavg(nrhomax), xktiavg(nrhomax),  xkti2avg(nrhomax),
-     &     xkti3avg(nrhomax)
-      real :: xkti4avg(nrhomax), xkti5avg(nrhomax), xkti6avg(nrhomax)
+
+
       real :: dldbavg(nrhomax)
 
       !collisional quantities
       real :: fyavg(nrhomax), qhat, omgte, omgti,
      &     vthe0, vthi0, xnuee, xnuii, xnu7omg
 
-      real :: redotj1avg(nrhomax), redotj2avg(nrhomax),
-     &     redotjeavg(nrhomax), redotj3avg(nrhomax),
-     &     redotj4avg(nrhomax),
-     &     redotj5avg(nrhomax), redotj6avg(nrhomax),
-     &     redotjsavg(nrhomax),
-     &     redotjtavg(nrhomax), xjprlavg(nrhomax)
+      real :: redotjtavg(nrhomax), xjprlavg(nrhomax)
 
       real :: xjprl_int(nrhomax), fyp_int(nrhomax), fz0_int(nrhomax)
 
-      real :: wdote_ql_int(nrhomax), wdoti1_ql_int(nrhomax),
-     &                               wdoti2_ql_int(nrhomax),
-     &                               wdoti3_ql_int(nrhomax),
-     &                               wdoti4_ql_int(nrhomax),
-     &                               wdoti5_ql_int(nrhomax),
-     &                               wdoti6_ql_int(nrhomax)
-
-      real :: wdoteavg_int(nrhomax), wdoti1avg_int(nrhomax),
-     &                               wdoti2avg_int(nrhomax),
-     &                               wdoti3avg_int(nrhomax),
-     &                               wdoti4avg_int(nrhomax),
-     &                               wdoti5avg_int(nrhomax),
-     &                               wdoti6avg_int(nrhomax)
 
 
-      real :: redotjeavg_int(nrhomax), redotj1avg_int(nrhomax),
-     &                                 redotj2avg_int(nrhomax),
-     &                                 redotj3avg_int(nrhomax),
-     &                                 redotj4avg_int(nrhomax),
-     &                                 redotj5avg_int(nrhomax),
-     &                                 redotj6avg_int(nrhomax)
-
-      real :: fypavg(nrhomax), fypi1avg(nrhomax), fypi2avg(nrhomax),
-     &     fypeavg(nrhomax), fypi3avg(nrhomax)
-
-      real :: fypi4avg(nrhomax), fypi5avg(nrhomax), fypi6avg(nrhomax)
 
 
-      real :: fz0avg(nrhomax), fz0i1avg(nrhomax), fz0i2avg(nrhomax),
-     &     fz0eavg(nrhomax), fz0i3avg(nrhomax)
+      real :: fypavg(nrhomax)
 
-      real :: fz0i4avg(nrhomax), fz0i5avg(nrhomax), fz0i6avg(nrhomax)
+
+
+      real :: fz0avg(nrhomax)
+
 
 
       real :: capr_fzeta_avg(nrhomax), capr2_avg(nrhomax)
@@ -548,16 +466,11 @@
 
       real :: dxpsi, dxxpsi, dxypsi, dypsi, dyypsi
 
-      real, dimension(:,:), allocatable :: psi, rho, theta,
-     &     rhohatx, rhohaty, theta0, psi_dim, bx, by, bz,
-     &     btau, bzeta, dxdth, dzdth, xntau, xkte, xkti,
-     &     xkti2, xkti3, xkti4, xkti5, xkti6, xn1a, xnea, xn2a,
-     &     xn3a, bmod, omgce, xn4a, xn5a, xn6a,
-     &     omgci1, omgci2, omgci3, omgci4, omgci5, omgci6,
-     &     omgpe2, bpol, capr_bpol, omgp12, omgp22, omgp32,
-     &     omgp42, omgp52, omgp62, xiota, qsafety, bmod_mid,
-     &     capr_bpol_mid2, rho_tor2d, psi_tor2d, omglh, pitch,
-     &     xnuomea, xnuomia
+      real, dimension(:,:), allocatable :: psi, rho, theta, rhohatx,
+     &   rhohaty, theta0, psi_dim, bx, by, bz, btau, bzeta, dxdth,
+     &   dzdth, xntau, bmod, bpol, capr_bpol, xiota, qsafety, bmod_mid,
+     &   capr_bpol_mid2, rho_tor2d, psi_tor2d, omglh, pitch, xnuomea,
+     &   xnuomia
 
       real :: reomgpi, reomglh
 
@@ -577,20 +490,16 @@
       complex :: dezdx, dezdy, deydx, dexdy
       real :: re_acold, rho_giv, the_giv, isq2
 
-      real, dimension(:,:), allocatable :: dxuxx, dxuxy, dxuxz,
-     &   dxuyx, dxuyy, dxuyz, dxuzx, dxuzy, dxuzz,
-     &   dyuxx, dyuxy, dyuxz, dyuyx, dyuyy, dyuyz,
-     &   dyuzx, dyuzy, dyuzz, dyyuxx, dyyuxy, dyyuxz,
-     &   dyyuyx, dyyuyy, dyyuyz, dyyuzx, dyyuzy, dyyuzz,
-     &   dxyuxx, dxyuxy, dxyuxz, dxyuyx, dxyuyy, dxyuyz,
-     &   dxyuzx, dxyuzy, dxyuzz, dxxuxx, dxxuxy, dxxuxz,
-     &   dxxuyx, dxxuyy, dxxuyz, dxxuzx, dxxuzy, dxxuzz,
+      real, dimension(:,:), allocatable :: dxuxx, dxuxy, dxuxz, dxuyx,
+     &   dxuyy, dxuyz, dxuzx, dxuzy, dxuzz, dyuxx, dyuxy, dyuxz, dyuyx,
+     &   dyuyy, dyuyz, dyuzx, dyuzy, dyuzz, dyyuxx, dyyuxy, dyyuxz,
+     &   dyyuyx, dyyuyy, dyyuyz, dyyuzx, dyyuzy, dyyuzz, dxyuxx, dxyuxy,
+     &   dxyuxz, dxyuyx, dxyuyy, dxyuyz, dxyuzx, dxyuzy, dxyuzz, dxxuxx,
+     &   dxxuxy, dxxuxz, dxxuyx, dxxuyy, dxxuyz, dxxuzx, dxxuzy, dxxuzz,
      &   spx, spy, spz, uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   bmod2, rhom1, bxn, byn, bzn, pressi, muhat, nu_star,
-     &   ipsi, xna_slo, gradprlb, omgp2_slo, omgci_slo, zeff,
-     &   rho_pol2d, psi_pol2d, drhodr, drhodz,
-     &   dthedr, dthedz, reomg1a, reomg2a, reomg3a, 
-     &   ntilda_e_real, reomglha
+     &   bmod2, rhom1, bxn, byn, bzn, pressi, muhat, nu_star, ipsi,
+     &   gradprlb, zeff, rho_pol2d, psi_pol2d, drhodr, drhodz, dthedr,
+     &   dthedz, reomg1a, reomg2a, reomg3a, ntilda_e_real, reomglha
 
       real :: cur_mod, cur_mod_max, npar
       integer :: i_cur_max, j_cur_max
@@ -628,15 +537,10 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
      &  uxzk, uyxk, uyyk, uyzk, uzxk, uzyk, uzzk
 
 
-      complex, dimension(:,:), allocatable :: xjpxe, xjpye, xjpze,
-     &   xjpx1, xjpy1, xjpz1,xjpx2, xjpy2, xjpz2, xjpx3,
-     &   xjpy3, xjpz3, xjpx4, xjpy4, xjpz4, xjpx5, xjpy5,
-     &   xjpz5, xjpx6, xjpy6, xjpz6
 
 
       complex, dimension(:,:), allocatable :: xjpx_ehst, xjpy_ehst,
-     &   xjpz_ehst, xj_slox, xj_sloy, xj_sloz,
-     &   xjpx, xjpy, xjpz, xjpx_lab, xjpy_lab, xjpz_lab,  pc
+     &   xjpz_ehst, xjpx, xjpy, xjpz, xjpx_lab, xjpy_lab, xjpz_lab, pc
 
       complex, dimension(:,:), allocatable ::  xjpxe_lab, xjpye_lab,
      &      xjpze_lab
@@ -647,44 +551,25 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
       real :: fxtot_plasma, fytot_plasma, fztot_plasma
 
 
-      real, dimension(:,:), allocatable :: wdote, wdoti1,
-     &   wdoti2, wdoti3, wdot,
-     &   wdoti4, wdoti5, wdoti6, fype, fypi1,
-     &   fypi2, fypi3, fyp, fypi4, fypi5, fypi6, fpol0e, fpol0i1,
-     &   fpol0i2, fpol0i3, fpol0i4, fpol0i5, fpol0i6, fx0e, fx0i1,
-     &   fx0i2, fx0i3,
-     &   fx0i4, fx0i5, fx0i6, fy0e , fy0i1, fy0i2, fy0i3,
-     &   fy0i4, fy0i5, fy0i6, fz0e , fz0i1,
-     &   fz0i2, fz0i3,
-     &   fz0i4, fz0i5, fz0i6, bdotf, capr_fzeta, capr2,
-     &   uzeta, utheta, gpsi, omgexb, jhat, kpsi, epsi, fprl0e,
-     &   fprl0i1,
-     &   fprl0i2, fprl0i3, fprl0i4, fprl0i5, fprl0i6, fx0, fy0, fz0,
-     &   fpsi0, fpsi1, ftheta0, ftheta1, fpol1e , fpol1i1,
-     &   fpol1i2, fpol1i3, fpol1i4, fpol1i5, fpol1i6, dfpol1e,
-     &   dfpol1i1, dfpol1i2, dfpol1i3, dfpol1i4, dfpol1i5, dfpol1i6,
-     &   redotj, divq,
-     &   pcre, pcim, fx_ant, fy_ant, fz_ant, fx_pla, fy_pla, fz_pla,
-     &   xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
-     &   redotj6, redotje, redotjt, redotji, redotjs, redotj_ehst
+      real, dimension(:,:), allocatable :: wdot, fyp, bdotf, capr_fzeta,
+     &   capr2, uzeta, utheta, gpsi, omgexb, jhat, kpsi, epsi, fx0, fy0,
+     &   fz0, fpsi0, fpsi1, ftheta0, ftheta1, redotj, divq, pcre, pcim,
+     &   fx_ant, fy_ant, fz_ant, fx_pla, fy_pla, fz_pla, xjprl, redotjt,
+     &   redotji, redotj_ehst
 
 
 
-      real :: pcedotj1, pcedotje, pcedotj2, pcedotjt, pcedotj3, pcedotjs
-      real :: pcedotj4, pcedotj5, pcedotj6
+      real :: pcedotjt
 
-      real :: pedotj1, pedotje, pedotj2, pedotjt, pedotj3, pedotjs
-      real :: pedotj4, pedotj5, pedotj6
+      real :: pedotjt
 
-      real :: p, pi1, pi2, pit, pi3, pe, pt, pi4, pi5, pi6
+      real :: p, pit, pt
 
-      real :: p_ql, pi1_ql, pi2_ql, pit_ql, pi3_ql, pe_ql,
-     &            pt_ql, pi4_ql, pi5_ql, pi6_ql
+      real :: p_ql, pit_ql, pt_ql
 
-      real :: pcti1, pcte, pcti2, pctt, pcti3, pcti4, pcti5, pcti6
+      real :: pctt
 
-      real :: pcti1_ql, pcte_ql, pcti2_ql, pctt_ql, pcti3_ql, pcti4_ql,
-     &     pcti5_ql, pcti6_ql
+      real :: pctt_ql
 
       complex :: ekl, xintc
 
@@ -845,25 +730,18 @@ c     &         itable,jtable,ntable,mtable
 
       allocate (work(nxmx, nymx))
 
-      allocate ( psi(nxmx, nymx),  rho(nxmx, nymx), theta(nxmx, nymx),
+      allocate(psi(nxmx, nymx), rho(nxmx, nymx), theta(nxmx, nymx),
      &   rhohatx(nxmx, nymx), rhohaty(nxmx, nymx), theta0(nxmx, nymx),
      &   psi_dim(nxmx, nymx), bx(nxmx, nymx), by(nxmx, nymx),
      &   bz(nxmx, nymx), btau(nxmx, nymx), bzeta(nxmx, nymx),
-     &   dxdth(nxmx, nymx),  dzdth(nxmx, nymx), xntau(nxmx, nymx),
-     &   xkte(nxmx, nymx), xkti(nxmx, nymx), xkti2(nxmx, nymx),
-     &   xkti3(nxmx, nymx), xkti4(nxmx, nymx), xkti5(nxmx, nymx),
-     &   xkti6(nxmx, nymx), xn1a(nxmx, nymx), xnea(nxmx, nymx),
-     &   xn2a(nxmx, nymx), xn3a(nxmx, nymx), bmod(nxmx, nymx),
-     &   omgce(nxmx, nymx), xn4a(nxmx, nymx), xn5a(nxmx, nymx),
-     &   xn6a(nxmx, nymx), omgci1(nxmx, nymx), omgci2(nxmx, nymx),
-     &   omgci3(nxmx, nymx), omgci4(nxmx, nymx), omgci5(nxmx, nymx),
-     &   omgci6(nxmx, nymx), omgpe2(nxmx, nymx), bpol(nxmx, nymx),
-     &   capr_bpol(nxmx, nymx), omgp12(nxmx, nymx), omgp22(nxmx, nymx),
-     &   omgp32(nxmx, nymx), omgp42(nxmx, nymx), omgp52(nxmx, nymx),
-     &   omgp62(nxmx, nymx), xiota(nxmx, nymx), qsafety(nxmx, nymx),
-     &   bmod_mid(nxmx, nymx), capr_bpol_mid2(nxmx, nymx),
-     &   rho_tor2d(nxmx, nymx), psi_tor2d(nxmx, nymx), omglh(nxmx,nymx),
-     &   pitch(nxmx, nymx), xnuomea(nxmx, nymx), xnuomia(nxmx, nymx))
+     &   dxdth(nxmx, nymx), dzdth(nxmx, nymx), xntau(nxmx, nymx),
+     &   bmod(nxmx, nymx), bpol(nxmx, nymx), capr_bpol(nxmx, nymx),
+     &   xiota(nxmx, nymx), qsafety(nxmx, nymx), bmod_mid(nxmx, nymx),
+     &   capr_bpol_mid2(nxmx, nymx), rho_tor2d(nxmx, nymx),
+     &   psi_tor2d(nxmx, nymx), omglh(nxmx,nymx), pitch(nxmx, nymx),
+     &   xnuomea(nxmx, nymx), xnuomia(nxmx, nymx))
+      allocate(xkt_sp(nxmx, nymx, 0:6), xn_sp(nxmx, nymx, 0:7),
+     &   omgc_sp(nxmx, nymx, 0:7), omgp2_sp(nxmx, nymx, 0:7))
 
       allocate (acold(nxmx, nymx), bcold(nxmx, nymx), ccold(nxmx, nymx),
      &   xkperp_cold(nxmx, nymx),  xkperp_cold2(nxmx, nymx),
@@ -886,7 +764,7 @@ c     &         itable,jtable,ntable,mtable
      &   kappa_hatz(nxmx, nymx), rc(nxmx, nymx),
      &   bhatx(nxmx, nymx), bhaty(nxmx, nymx), bhatz(nxmx, nymx))
 
-      allocate (dxuxx(nxmx, nymx), dxuxy(nxmx, nymx), dxuxz(nxmx, nymx),
+      allocate(dxuxx(nxmx, nymx), dxuxy(nxmx, nymx), dxuxz(nxmx, nymx),
      &   dxuyx(nxmx, nymx), dxuyy(nxmx, nymx), dxuyz(nxmx, nymx),
      &   dxuzx(nxmx, nymx), dxuzy(nxmx, nymx), dxuzz(nxmx, nymx),
      &   dyuxx(nxmx, nymx), dyuxy(nxmx, nymx), dyuxz(nxmx, nymx),
@@ -905,67 +783,33 @@ c     &         itable,jtable,ntable,mtable
      &   uxx(nxmx, nymx), uxy(nxmx, nymx), uxz(nxmx, nymx),
      &   uyx(nxmx, nymx), uyy(nxmx, nymx), uyz(nxmx, nymx),
      &   uzx(nxmx, nymx), uzy(nxmx, nymx), uzz(nxmx, nymx),
-     &   bmod2(nxmx, nymx), rhom1(nxmx, nymx),
-     &   bxn(nxmx, nymx), byn(nxmx, nymx), bzn(nxmx, nymx),
-     &   pressi(nxmx, nymx), muhat(nxmx, nymx), nu_star(nxmx, nymx),
-     &   ipsi(nxmx, nymx),
-     &   xna_slo(nxmx, nymx), gradprlb(nxmx, nymx),
-     &   omgp2_slo(nxmx, nymx), omgci_slo(nxmx, nymx),
-     &   zeff(nxmx, nymx),
-     &   rho_pol2d(nxmx, nymx), psi_pol2d(nxmx, nymx),
-     &   drhodr(nxmx, nymx), drhodz(nxmx, nymx),
-     &   dthedr(nxmx, nymx),  dthedz(nxmx, nymx),
-     &   reomg1a(nxmx, nymx), reomg2a(nxmx, nymx), reomg3a(nxmx, nymx),
-     &   xjx(nxmx, nymx), xjy(nxmx, nymx), xjz(nxmx, nymx),
-     &   reomglha(nxmx, nymx))
+     &   bmod2(nxmx, nymx), rhom1(nxmx, nymx), bxn(nxmx, nymx),
+     &   byn(nxmx, nymx), bzn(nxmx, nymx), pressi(nxmx, nymx),
+     &   muhat(nxmx, nymx), nu_star(nxmx, nymx), ipsi(nxmx, nymx),
+     &   gradprlb(nxmx, nymx), zeff(nxmx, nymx), rho_pol2d(nxmx, nymx),
+     &   psi_pol2d(nxmx, nymx), drhodr(nxmx, nymx), drhodz(nxmx, nymx),
+     &   dthedr(nxmx, nymx), dthedz(nxmx, nymx), reomg1a(nxmx, nymx),
+     &   reomg2a(nxmx, nymx), reomg3a(nxmx, nymx), xjx(nxmx, nymx),
+     &   xjy(nxmx, nymx), xjz(nxmx, nymx), reomglha(nxmx, nymx))
 
 
-      allocate (wdote(nxmx, nymx), wdoti1(nxmx, nymx),
-     &   wdoti2(nxmx, nymx), wdoti3(nxmx, nymx), wdot(nxmx, nymx),
-     &   wdoti4(nxmx, nymx), wdoti5(nxmx, nymx), wdoti6(nxmx, nymx),
-     &   fype(nxmx, nymx), fypi1(nxmx, nymx),
-     &   fypi2(nxmx, nymx), fypi3(nxmx, nymx), fyp(nxmx, nymx),
-     &   fypi4(nxmx, nymx), fypi5(nxmx, nymx), fypi6(nxmx, nymx),
-     &   fpol0e (nxmx, nymx), fpol0i1(nxmx, nymx),
-     &   fpol0i2(nxmx, nymx), fpol0i3(nxmx, nymx),
-     &   fpol0i4(nxmx, nymx), fpol0i5(nxmx, nymx), fpol0i6(nxmx,nymx),
-     &   fx0e (nxmx, nymx), fx0i1(nxmx, nymx),
-     &   fx0i2(nxmx, nymx), fx0i3(nxmx, nymx),
-     &   fx0i4(nxmx, nymx), fx0i5(nxmx, nymx), fx0i6(nxmx, nymx),
-     &   fy0e (nxmx, nymx), fy0i1(nxmx, nymx),
-     &   fy0i2(nxmx, nymx), fy0i3(nxmx, nymx),
-     &   fy0i4(nxmx, nymx), fy0i5(nxmx, nymx), fy0i6(nxmx, nymx),
-     &   fz0e (nxmx, nymx), fz0i1(nxmx, nymx),
-     &   fz0i2(nxmx, nymx), fz0i3(nxmx, nymx),
-     &   fz0i4(nxmx, nymx), fz0i5(nxmx, nymx), fz0i6(nxmx, nymx),
-     &   bdotf(nxmx, nymx),
-     &   capr_fzeta(nxmx, nymx), capr2(nxmx, nymx),
-     &   uzeta(nxmx, nymx), utheta(nxmx, nymx),
-     &   gpsi(nxmx, nymx), omgexb(nxmx, nymx),
-     &   jhat(nxmx, nymx),
-     &   kpsi(nxmx, nymx), epsi(nxmx, nymx),
-     &   fprl0e (nxmx, nymx), fprl0i1(nxmx, nymx),
-     &   fprl0i2(nxmx, nymx), fprl0i3(nxmx, nymx),
-     &   fprl0i4(nxmx, nymx), fprl0i5(nxmx, nymx), fprl0i6(nxmx, nymx),
+      allocate(wdot(nxmx, nymx), fyp(nxmx, nymx), bdotf(nxmx, nymx),
+     &   capr_fzeta(nxmx, nymx), capr2(nxmx, nymx), uzeta(nxmx, nymx),
+     &   utheta(nxmx, nymx), gpsi(nxmx, nymx), omgexb(nxmx, nymx),
+     &   jhat(nxmx, nymx), kpsi(nxmx, nymx), epsi(nxmx, nymx),
      &   fx0(nxmx, nymx), fy0(nxmx, nymx), fz0(nxmx, nymx),
-     &   fpsi0(nxmx, nymx), fpsi1(nxmx, nymx),
-     &   ftheta0(nxmx, nymx), ftheta1(nxmx, nymx),
-     &   fpol1e (nxmx, nymx), fpol1i1(nxmx, nymx),
-     &   fpol1i2(nxmx, nymx), fpol1i3(nxmx, nymx),
-     &   fpol1i4(nxmx, nymx), fpol1i5(nxmx, nymx), fpol1i6(nxmx, nymx),
-     &   dfpol1e (nxmx, nymx), dfpol1i1(nxmx, nymx),
-     &   dfpol1i2(nxmx, nymx), dfpol1i3(nxmx, nymx),
-     &   dfpol1i4(nxmx,nymx), dfpol1i5(nxmx,nymx), dfpol1i6(nxmx,nymx),
-     &   redotj(nxmx, nymx), pcre(nxmx, nymx), pcim(nxmx, nymx),
-     &   divq(nxmx, nymx),
-     &   fx_ant(nxmx, nymx), fy_ant(nxmx, nymx), fz_ant(nxmx, nymx),
-     &   fx_pla(nxmx, nymx), fy_pla(nxmx, nymx), fz_pla(nxmx, nymx),
-     &   xjprl(nxmx, nymx),
-     &   redotj1(nxmx, nymx), redotj2(nxmx, nymx), redotj3(nxmx, nymx),
-     &   redotj4(nxmx, nymx), redotj5(nxmx, nymx), redotj6(nxmx, nymx),
-     &   redotje(nxmx, nymx), redotjt(nxmx, nymx), redotji(nxmx, nymx),
-     &   redotjs(nxmx, nymx),
-     &   redotj_ehst(nxmx, nymx)  )
+     &   fpsi0(nxmx, nymx), fpsi1(nxmx, nymx), ftheta0(nxmx, nymx),
+     &   ftheta1(nxmx, nymx), redotj(nxmx, nymx), pcre(nxmx, nymx),
+     &   pcim(nxmx, nymx), divq(nxmx, nymx), fx_ant(nxmx, nymx),
+     &   fy_ant(nxmx, nymx), fz_ant(nxmx, nymx), fx_pla(nxmx, nymx),
+     &   fy_pla(nxmx, nymx), fz_pla(nxmx, nymx), xjprl(nxmx, nymx),
+     &   redotjt(nxmx, nymx), redotji(nxmx, nymx),
+     &   redotj_ehst(nxmx, nymx))
+      allocate(redotj_sp(nxmx, nymx, 0:7), wdot_sp(nxmx, nymx, 0:6),
+     &   fyp_sp(nxmx, nymx, 0:6), fx0_sp(nxmx, nymx, 0:6),
+     &   fy0_sp(nxmx, nymx, 0:6), fz0_sp(nxmx, nymx, 0:6),
+     &   fpol0_sp(nxmx, nymx, 0:6), fprl0_sp(nxmx, nymx, 0:6),
+     &   fpol1_sp(nxmx, nymx, 0:6), dfpol1_sp(nxmx, nymx, 0:6))
 
       allocate ( uxxk(nkdim1 : nkdim2, mkdim1 : mkdim2),
      &         uxyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
@@ -978,49 +822,57 @@ c     &         itable,jtable,ntable,mtable
      &         uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2) )
 
 
-      allocate (xjpxe(nxmx, nymx), xjpye(nxmx, nymx), xjpze(nxmx, nymx),
-     &   xjpx1(nxmx, nymx), xjpy1(nxmx, nymx), xjpz1(nxmx, nymx),
-     &   xjpx2(nxmx, nymx), xjpy2(nxmx, nymx), xjpz2(nxmx, nymx),
-     &   xjpx3(nxmx, nymx), xjpy3(nxmx, nymx), xjpz3(nxmx, nymx),
-     &   xjpx4(nxmx, nymx), xjpy4(nxmx, nymx), xjpz4(nxmx, nymx),
-     &   xjpx5(nxmx, nymx), xjpy5(nxmx, nymx), xjpz5(nxmx, nymx),
-     &   xjpx6(nxmx, nymx), xjpy6(nxmx, nymx), xjpz6(nxmx, nymx)  )
+      allocate(xjp_sp(nxmx, nymx, 3, 0:7))
 
 
-      allocate (xjpx_ehst(nxmx, nymx), xjpy_ehst(nxmx, nymx),
-     &   xjpz_ehst(nxmx, nymx), xj_slox(nxmx, nymx),
-     &   xj_sloy(nxmx, nymx), xj_sloz(nxmx, nymx),
-     &   xjpx(nxmx, nymx), xjpy(nxmx, nymx), xjpz(nxmx, nymx),
-     &   xjpx_lab(nxmx, nymx), xjpy_lab(nxmx, nymx),
-     &   xjpz_lab(nxmx, nymx), pc(nxmx, nymx) )
+      allocate(xjpx_ehst(nxmx, nymx), xjpy_ehst(nxmx, nymx),
+     &   xjpz_ehst(nxmx, nymx), xjpx(nxmx, nymx), xjpy(nxmx, nymx),
+     &   xjpz(nxmx, nymx), xjpx_lab(nxmx, nymx), xjpy_lab(nxmx, nymx),
+     &   xjpz_lab(nxmx, nymx), pc(nxmx, nymx))
 
 c     zero what is only set for species that are present or calculated
-      xjpx1 = 0.0 ; xjpy1 = 0.0 ; xjpz1 = 0.0
-      xjpx2 = 0.0 ; xjpy2 = 0.0 ; xjpz2 = 0.0
-      xjpx3 = 0.0 ; xjpy3 = 0.0 ; xjpz3 = 0.0
-      xjpx4 = 0.0 ; xjpy4 = 0.0 ; xjpz4 = 0.0
-      xjpx5 = 0.0 ; xjpy5 = 0.0 ; xjpz5 = 0.0
-      xjpx6 = 0.0 ; xjpy6 = 0.0 ; xjpz6 = 0.0
-      xj_slox = 0.0 ; xj_sloy = 0.0 ; xj_sloz = 0.0
+      xjp_sp(:,:,1,1) = 0.0 ; xjp_sp(:,:,2,1) = 0.0 ; xjp_sp(:,:,3,
+     &   1) = 0.0
+      xjp_sp(:,:,1,2) = 0.0 ; xjp_sp(:,:,2,2) = 0.0 ; xjp_sp(:,:,3,
+     &   2) = 0.0
+      xjp_sp(:,:,1,3) = 0.0 ; xjp_sp(:,:,2,3) = 0.0 ; xjp_sp(:,:,3,
+     &   3) = 0.0
+      xjp_sp(:,:,1,4) = 0.0 ; xjp_sp(:,:,2,4) = 0.0 ; xjp_sp(:,:,3,
+     &   4) = 0.0
+      xjp_sp(:,:,1,5) = 0.0 ; xjp_sp(:,:,2,5) = 0.0 ; xjp_sp(:,:,3,
+     &   5) = 0.0
+      xjp_sp(:,:,1,6) = 0.0 ; xjp_sp(:,:,2,6) = 0.0 ; xjp_sp(:,:,3,
+     &   6) = 0.0
+      xjp_sp(:,:,1,7) = 0.0 ; xjp_sp(:,:,2,7) = 0.0 ; xjp_sp(:,:,3,
+     &   7) = 0.0
       xjpx_ehst = 0.0 ; xjpy_ehst = 0.0 ; xjpz_ehst = 0.0
-      redotj1 = 0.0 ; redotj2 = 0.0 ; redotj3 = 0.0
-      redotj4 = 0.0 ; redotj5 = 0.0 ; redotj6 = 0.0
-      redotjs = 0.0
-      wdote  = 0.0 ; wdoti1 = 0.0 ; wdoti2 = 0.0 ; wdoti3 = 0.0
-      wdoti4 = 0.0 ; wdoti5 = 0.0 ; wdoti6 = 0.0 ; wdot = 0.0
+      redotj_sp(:,:,1) = 0.0 ; redotj_sp(:,:,2) = 0.0 ; redotj_sp(:,:,
+     &   3) = 0.0
+      redotj_sp(:,:,4) = 0.0 ; redotj_sp(:,:,5) = 0.0 ; redotj_sp(:,:,
+     &   6) = 0.0
+      redotj_sp(:,:,7) = 0.0
+      wdot_sp(:,:,0)  = 0.0 ; wdot_sp(:,:,1) = 0.0 ; wdot_sp(:,:,
+     &   2) = 0.0 ; wdot_sp(:,:,3) = 0.0
+      wdot_sp(:,:,4) = 0.0 ; wdot_sp(:,:,5) = 0.0 ; wdot_sp(:,:,
+     &   6) = 0.0 ; wdot = 0.0
 c     forces: only set when nzeta_wdote or nzeta_wdoti > 0
-      fx0e  = 0.0 ; fx0i1 = 0.0 ; fx0i2 = 0.0 ; fx0i3 = 0.0
-      fx0i4 = 0.0 ; fx0i5 = 0.0 ; fx0i6 = 0.0
-      fy0e  = 0.0 ; fy0i1 = 0.0 ; fy0i2 = 0.0 ; fy0i3 = 0.0
-      fy0i4 = 0.0 ; fy0i5 = 0.0 ; fy0i6 = 0.0
-      fz0e  = 0.0 ; fz0i1 = 0.0 ; fz0i2 = 0.0 ; fz0i3 = 0.0
-      fz0i4 = 0.0 ; fz0i5 = 0.0 ; fz0i6 = 0.0
+      fx0_sp(:,:,0)  = 0.0 ; fx0_sp(:,:,1) = 0.0 ; fx0_sp(:,:,
+     &   2) = 0.0 ; fx0_sp(:,:,3) = 0.0
+      fx0_sp(:,:,4) = 0.0 ; fx0_sp(:,:,5) = 0.0 ; fx0_sp(:,:,6) = 0.0
+      fy0_sp(:,:,0)  = 0.0 ; fy0_sp(:,:,1) = 0.0 ; fy0_sp(:,:,
+     &   2) = 0.0 ; fy0_sp(:,:,3) = 0.0
+      fy0_sp(:,:,4) = 0.0 ; fy0_sp(:,:,5) = 0.0 ; fy0_sp(:,:,6) = 0.0
+      fz0_sp(:,:,0)  = 0.0 ; fz0_sp(:,:,1) = 0.0 ; fz0_sp(:,:,
+     &   2) = 0.0 ; fz0_sp(:,:,3) = 0.0
+      fz0_sp(:,:,4) = 0.0 ; fz0_sp(:,:,5) = 0.0 ; fz0_sp(:,:,6) = 0.0
 c     Poynting flux: only set at interior points
       spx = 0.0 ; spy = 0.0 ; spz = 0.0
       ntilda_e = 0.0 ; ntilda_e_real = 0.0
 c     fpsi1 is only set with a second ion species, fyp never
-      fype  = 0.0 ; fypi1 = 0.0 ; fypi2 = 0.0 ; fypi3 = 0.0
-      fypi4 = 0.0 ; fypi5 = 0.0 ; fypi6 = 0.0 ; fyp = 0.0
+      fyp_sp(:,:,0)  = 0.0 ; fyp_sp(:,:,1) = 0.0 ; fyp_sp(:,:,
+     &   2) = 0.0 ; fyp_sp(:,:,3) = 0.0
+      fyp_sp(:,:,4) = 0.0 ; fyp_sp(:,:,5) = 0.0 ; fyp_sp(:,:,
+     &   6) = 0.0 ; fyp = 0.0
       fpsi1 = 0.0
 c     only set at interior points with rho below rhomax
       omgexb = 0.0 ; uzeta = 0.0 ; utheta = 0.0
@@ -1077,6 +929,12 @@ c     only set at interior points with rho below rhomax
 *     Read namelist input data
 *     ------------------------
       read (63, aorsa2din)
+
+      ndist_sp = [ndiste, ndisti1, ndisti2, ndisti3, ndisti4, ndisti5,
+     &            ndisti6]
+      z_sp = [-1.0, z1, z2, z3, z4, z5, z6, z_slo]
+*     density over that of the electrons; 1 and 2 are set below
+      eta_sp = [1.0, 0.0, 0.0, eta3, eta4, eta5, eta6, eta_slo]
 
 ! DLG - check to make sure the problem size you are running is <= the
 ! compile time parameters, i.e.,
@@ -1256,15 +1114,15 @@ c      write(6, *) 'myid = ', myid
          open(unit=28, file='fields_local',   status='unknown',
      &      form='formatted')
 
-         if (ndiste .eq. 1)  open(unit=40, file='out_cql3d.coefe',
+         if (ndist_sp(0) .eq. 1)  open(unit=40, file='out_cql3d.coefe',
      &                            status='unknown', form='formatted')
-         if (ndisti1 .eq. 1) open(unit=41, file='out_cql3d.coef1',
+         if (ndist_sp(1) .eq. 1) open(unit=41, file='out_cql3d.coef1',
      &                            status='unknown', form='formatted')
-         if (ndisti2 .eq. 1) open(unit=42, file='out_cql3d.coef2',
+         if (ndist_sp(2) .eq. 1) open(unit=42, file='out_cql3d.coef2',
      &                            status='unknown', form='formatted')
-         if (ndisti3 .eq. 1) open(unit=43, file='out_cql3d.coef3',
+         if (ndist_sp(3) .eq. 1) open(unit=43, file='out_cql3d.coef3',
      &                            status='unknown', form='formatted')
-         if (ndisti4 .eq. 1) open(unit=44, file='out_cql3d.coef4',
+         if (ndist_sp(4) .eq. 1) open(unit=44, file='out_cql3d.coef4',
      &                            status='unknown', form='formatted')
 
       endif
@@ -1303,46 +1161,46 @@ c      jequat  = nnodey / 2
 
       if(te0 .eq. 0.0)te0 = ti0
 
-      t0e = te0
-      t0i = ti0
-      t0i2 = ti02
-      t0i3 = ti03
-      t0i4 = ti04
-      t0i5 = ti05
-      t0i6 = ti06
+      t0_sp(0) = te0
+      t0_sp(1) = ti0
+      t0_sp(2) = ti02
+      t0_sp(3) = ti03
+      t0_sp(4) = ti04
+      t0_sp(5) = ti05
+      t0_sp(6) = ti06
 
       teedge = 400.0
 
       qhat = qavg0
 
       eslow = eslowev * q
-      t0e = t0e   * q
-      t0i = t0i   * q
-      t0i2 = t0i2 * q
-      t0i3 = t0i3 * q
-      t0i4 = t0i4 * q
-      t0i5 = t0i5 * q
-      t0i6 = t0i6 * q
+      t0_sp(0) = t0_sp(0)   * q
+      t0_sp(1) = t0_sp(1)   * q
+      t0_sp(2) = t0_sp(2) * q
+      t0_sp(3) = t0_sp(3) * q
+      t0_sp(4) = t0_sp(4) * q
+      t0_sp(5) = t0_sp(5) * q
+      t0_sp(6) = t0_sp(6) * q
 
       teedge = teedge * q
 
       xme = 9.11e-31
       xmh = 1.67e-27
-      xmi1 = amu1 * xmh
-      xmi2 = amu2 * xmh
-      xmi3 = amu3 * xmh
-      xmi4 = amu4 * xmh
-      xmi5 = amu5 * xmh
-      xmi6 = amu6 * xmh
-      xmi_slo = amu_slo * xmh
+      xm_sp(1) = amu1 * xmh
+      xm_sp(2) = amu2 * xmh
+      xm_sp(3) = amu3 * xmh
+      xm_sp(4) = amu4 * xmh
+      xm_sp(5) = amu5 * xmh
+      xm_sp(6) = amu6 * xmh
+      xm_sp(7) = amu_slo * xmh
 
-      qi1 = z1 * q
-      qi2 = z2 * q
-      qi3 = z3 * q
-      qi4 = z4 * q
-      qi5 = z5 * q
-      qi6 = z6 * q
-      qi_slo = z_slo * q
+      q_sp(1) = z_sp(1) * q
+      q_sp(2) = z_sp(2) * q
+      q_sp(3) = z_sp(3) * q
+      q_sp(4) = z_sp(4) * q
+      q_sp(5) = z_sp(5) * q
+      q_sp(6) = z_sp(6) * q
+      q_sp(7) = z_sp(7) * q
 
       xlnlam = 20.0
 
@@ -1365,8 +1223,8 @@ c      jequat  = nnodey / 2
 
       call profstart('initialization')
       vphase = omgrf / xkphi0
-      vthe = sqrt(t0e / xme)
-      vsound = sqrt(teedge / xmi1)
+      vthe = sqrt(t0_sp(0) / xme)
+      vsound = sqrt(teedge / xm_sp(1))
       wphase = 0.0
       if(vthe .ne. 0.0)wphase = vphase / vthe
 
@@ -1451,17 +1309,17 @@ c      jequat  = nnodey / 2
          write (6, *) "alphate = ", alphate
          write (6, *) "betate  = ", betate
          write (6, *)
-         write (6, *) "ndisti1 = ", ndisti1
+         write (6, *) "ndisti1 = ", ndist_sp(1)
          write (6, *) "amu1    = ", amu1
-         write (6, *) "z1      = ", z1
+         write (6, *) "z1      = ", z_sp(1)
          write (6, *) "ti0     = ", ti0
          write (6, *) "tilim   = ", tilim
          write (6, *) "alphati = ", alphati
          write (6, *) "betati  = ", betati
          write (6, *)
-         write (6, *) "ndisti2 = ", ndisti2
+         write (6, *) "ndisti2 = ", ndist_sp(2)
          write (6, *) "amu2    = ", amu2
-         write (6, *) "z2      = ", z2
+         write (6, *) "z2      = ", z_sp(2)
          write (6, *) "xn2     = ", xn2
          write (6, *) "xn2lim  = ", xn2lim
          write (6, *) "alphan2 = ", alphan2
@@ -1471,9 +1329,9 @@ c      jequat  = nnodey / 2
          write (6, *) "alphati2= ", alphati2
          write (6, *) "betati2 = ", betati2
          write (6, *)
-         write (6, *) "ndisti3 = ", ndisti3
+         write (6, *) "ndisti3 = ", ndist_sp(3)
          write (6, *) "amu3    = ", amu3
-         write (6, *) "z3      = ", z3
+         write (6, *) "z3      = ", z_sp(3)
          write (6, *) "xn3     = ", xn3
          write (6, *) "xn3lim  = ", xn3lim
          write (6, *) "alphan3 = ", alphan3
@@ -1483,9 +1341,9 @@ c      jequat  = nnodey / 2
          write (6, *) "alphati3= ", alphati3
          write (6, *) "betati3 = ", betati3
          write (6, *)
-         write (6, *) "ndisti4 = ", ndisti4
+         write (6, *) "ndisti4 = ", ndist_sp(4)
          write (6, *) "amu4    = ", amu4
-         write (6, *) "z4      = ", z4
+         write (6, *) "z4      = ", z_sp(4)
          write (6, *) "xn4     = ", xn4
          write (6, *) "xn4lim  = ", xn4lim
          write (6, *) "alphan4 = ", alphan4
@@ -1495,9 +1353,9 @@ c      jequat  = nnodey / 2
          write (6, *) "alphati4= ", alphati4
          write (6, *) "betati4 = ", betati4
          write (6, *)
-         write (6, *) "ndisti5 = ", ndisti5
+         write (6, *) "ndisti5 = ", ndist_sp(5)
          write (6, *) "amu5    = ", amu5
-         write (6, *) "z5      = ", z5
+         write (6, *) "z5      = ", z_sp(5)
          write (6, *) "xn5     = ", xn5
          write (6, *) "xn5lim  = ", xn5lim
          write (6, *) "alphan5 = ", alphan5
@@ -1554,17 +1412,17 @@ c      jequat  = nnodey / 2
          write (15, *) "alphate = ", alphate
          write (15, *) "betate  = ", betate
          write (15, *)
-         write (15, *) "ndisti1 = ", ndisti1
+         write (15, *) "ndisti1 = ", ndist_sp(1)
          write (15, *) "amu1    = ", amu1
-         write (15, *) "z1      = ", z1
+         write (15, *) "z1      = ", z_sp(1)
          write (15, *) "ti0     = ", ti0
          write (15, *) "tilim   = ", tilim
          write (15, *) "alphati = ", alphati
          write (15, *) "betati  = ", betati
          write (15, *)
-         write (15, *) "ndisti2 = ", ndisti2
+         write (15, *) "ndisti2 = ", ndist_sp(2)
          write (15, *) "amu2    = ", amu2
-         write (15, *) "z2      = ", z2
+         write (15, *) "z2      = ", z_sp(2)
          write (15, *) "xn2     = ", xn2
          write (15, *) "xn2lim  = ", xn2lim
          write (15, *) "alphan2 = ", alphan2
@@ -1574,9 +1432,9 @@ c      jequat  = nnodey / 2
          write (15, *) "alphati2= ", alphati2
          write (15, *) "betati2 = ", betati2
          write (15, *)
-         write (15, *) "ndisti3 = ", ndisti3
+         write (15, *) "ndisti3 = ", ndist_sp(3)
          write (15, *) "amu3    = ", amu3
-         write (15, *) "z3      = ", z3
+         write (15, *) "z3      = ", z_sp(3)
          write (15, *) "xn3     = ", xn3
          write (15, *) "xn3lim  = ", xn3lim
          write (15, *) "alphan3 = ", alphan3
@@ -1586,9 +1444,9 @@ c      jequat  = nnodey / 2
          write (15, *) "alphati3= ", alphati3
          write (15, *) "betati3 = ", betati3
          write (15, *)
-         write (15, *) "ndisti4 = ", ndisti4
+         write (15, *) "ndisti4 = ", ndist_sp(4)
          write (15, *) "amu4    = ", amu4
-         write (15, *) "z4      = ", z4
+         write (15, *) "z4      = ", z_sp(4)
          write (15, *) "xn4     = ", xn4
          write (15, *) "xn4lim  = ", xn4lim
          write (15, *) "alphan4 = ", alphan4
@@ -1598,9 +1456,9 @@ c      jequat  = nnodey / 2
          write (15, *) "alphati4= ", alphati4
          write (15, *) "betati4 = ", betati4
          write (15, *)
-         write (15, *) "ndisti5 = ", ndisti5
+         write (15, *) "ndisti5 = ", ndist_sp(5)
          write (15, *) "amu5    = ", amu5
-         write (15, *) "z5      = ", z5
+         write (15, *) "z5      = ", z_sp(5)
          write (15, *) "xn5     = ", xn5
          write (15, *) "xn5lim  = ", xn5lim
          write (15, *) "alphan5 = ", alphan5
@@ -1719,13 +1577,13 @@ c         write(15, 7017)rhoi10
          write(15, *) "psilim = ", psilim
       endif
 
-      telimj   = telim  * q
-      tilimj   = tilim  * q
-      ti2limj  = ti2lim * q
-      ti3limj  = ti3lim * q
-      ti4limj  = ti4lim * q
-      ti5limj  = ti5lim * q
-      ti6limj  = ti6lim * q
+      tlimj_sp(0)   = telim  * q
+      tlimj_sp(1)   = tilim  * q
+      tlimj_sp(2)  = ti2lim * q
+      tlimj_sp(3)  = ti3lim * q
+      tlimj_sp(4)  = ti4lim * q
+      tlimj_sp(5)  = ti5lim * q
+      tlimj_sp(6)  = ti6lim * q
 
 
 *------------------------------------
@@ -1862,30 +1720,31 @@ c            write(6, 1022)rnz
          end if
 
 
-         omgci10 = qi1 * b0 / xmi1
-         vthi10 = sqrt(2.0 * t0i / xmi1)
-         rhoi10 = vthi10 / omgci10
-         if(myid==0)write(15, *)"rhoi10 = ", rhoi10, t0i,xmi1
+         omgci0_sp(1) = q_sp(1) * b0 / xm_sp(1)
+         vthi0_sp(1) = sqrt(2.0 * t0_sp(1) / xm_sp(1))
+         rhoi0_sp(1) = vthi0_sp(1) / omgci0_sp(1)
+         if(myid==0)write(15, *)"rhoi10 = ", rhoi0_sp(1), t0_sp(1),
+     &      xm_sp(1)
 
-         omgci20 = qi2 * b0 / xmi2
-         vthi20 = sqrt(2.0 * t0i2 / xmi2)
-         rhoi20 = vthi20 / omgci20
-         if(myid==0)write(15, *)"rhoi20 = ", rhoi20,b0
+         omgci0_sp(2) = q_sp(2) * b0 / xm_sp(2)
+         vthi0_sp(2) = sqrt(2.0 * t0_sp(2) / xm_sp(2))
+         rhoi0_sp(2) = vthi0_sp(2) / omgci0_sp(2)
+         if(myid==0)write(15, *)"rhoi20 = ", rhoi0_sp(2),b0
 
-         omgci30 = qi3 * b0 / xmi3
-         vthi30 = sqrt(2.0 * t0i3 / xmi3)
-         rhoi30 = vthi30 / omgci30
-         if(myid==0)write(15, *)"rhoi30 = ", rhoi30
+         omgci0_sp(3) = q_sp(3) * b0 / xm_sp(3)
+         vthi0_sp(3) = sqrt(2.0 * t0_sp(3) / xm_sp(3))
+         rhoi0_sp(3) = vthi0_sp(3) / omgci0_sp(3)
+         if(myid==0)write(15, *)"rhoi30 = ", rhoi0_sp(3)
 
-         omgci40 = qi4 * b0 / xmi4
-         vthi40 = sqrt(2.0 * t0i4 / xmi4)
-         rhoi40 = vthi40 / omgci40
-         if(myid==0)write(15, *)"rhoi40 = ", rhoi40
+         omgci0_sp(4) = q_sp(4) * b0 / xm_sp(4)
+         vthi0_sp(4) = sqrt(2.0 * t0_sp(4) / xm_sp(4))
+         rhoi0_sp(4) = vthi0_sp(4) / omgci0_sp(4)
+         if(myid==0)write(15, *)"rhoi40 = ", rhoi0_sp(4)
 
-         omgci50 = qi5 * b0 / xmi5
-         vthi50 = sqrt(2.0 * t0i5 / xmi5)
-         rhoi50 = vthi50 / omgci50
-         if (myid==0) write(15, *) "rhoi50 = ", rhoi50
+         omgci0_sp(5) = q_sp(5) * b0 / xm_sp(5)
+         vthi0_sp(5) = sqrt(2.0 * t0_sp(5) / xm_sp(5))
+         rhoi0_sp(5) = vthi0_sp(5) / omgci0_sp(5)
+         if (myid==0) write(15, *) "rhoi50 = ", rhoi0_sp(5)
 
 
          do j = 1, nnodey
@@ -2359,237 +2218,38 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
 *     Distribution function from CQL3D
 *     --------------------------------
 
-!     -----------------
-!     allocate arrays
-!     -----------------
+      allocate(UPERP(nuper), UPARA(nupar), VPERP(nuper), VPARA(nupar),
+     &   UPERP_work(nuper), UPARA_work(nupar), f(nuper, nupar),
+     &   dfduper(nuper, nupar), dfdupar(nuper, nupar), fperp(nuper))
+      UPERP = 0.0
+      UPARA = 0.0
+      UPERP_work = 0.0
+      UPARA_work = 0.0
+      f = 0.0
+      dfduper = 0.0
+      dfdupar = 0.0
 
-      if(ndisti1   .eq. 0 .and.
-     &   ndisti2   .eq. 0 .and.
-     &   ndisti3   .eq. 0 .and.
-     &   ndisti4   .eq. 0 .and.
-     &   ndisti5   .eq. 0 .and.
-     &   ndisti6   .eq. 0 .and.
-     &   ndiste    .eq. 0)   then
-
-         allocate( UPERP(nuper) )
-         allocate( UPARA(nupar) )
-         allocate( VPERP(nuper) )
-         allocate( VPARA(nupar) )
-
-         allocate( UPERP_work(nuper) )
-         allocate( UPARA_work(nupar) )
-
-         allocate( f(nuper, nupar) )
-
-         allocate( dfdupere(nuper, nupar) )
-         allocate( dfdupare(nuper, nupar) )
-         allocate( fperpe(nuper) )
-
-         allocate( dfduper1(nuper, nupar) )
-         allocate( dfdupar1(nuper, nupar) )
-         allocate( fperp1(nuper) )
-
-         allocate( dfduper2(nuper, nupar) )
-         allocate( dfdupar2(nuper, nupar) )
-         allocate( fperp2(nuper) )
-
-         allocate( dfduper3(nuper, nupar) )
-         allocate( dfdupar3(nuper, nupar) )
-         allocate( fperp3(nuper) )
-
-         allocate( dfduper4(nuper, nupar) )
-         allocate( dfdupar4(nuper, nupar) )
-         allocate( fperp4(nuper) )
-
-         allocate( dfduper5(nuper, nupar) )
-         allocate( dfdupar5(nuper, nupar) )
-         allocate( fperp5(nuper) )
-
-         allocate( dfduper6(nuper, nupar) )
-         allocate( dfdupar6(nuper, nupar) )
-         allocate( fperp6(nuper) )
-
-
-
-
-         UPERP = 0.0
-         UPARA = 0.0
-         UPERP_work = 0.0
-         UPARA_work = 0.0
-
-         f = 0.0
-
-         dfdupere = 0.0
-         dfdupare = 0.0
-
-         dfduper1 = 0.0
-         dfdupar1 = 0.0
-
-         dfduper2 = 0.0
-         dfdupar2 = 0.0
-
-         dfduper3 = 0.0
-         dfdupar3 = 0.0
-
-         dfduper4 = 0.0
-         dfdupar4 = 0.0
-
-         dfduper5 = 0.0
-         dfdupar5 = 0.0
-
-         dfduper6 = 0.0
-         dfdupar6 = 0.0
-
-      end if
-
-      if(ndisti1   .ne. 0 .or.
-     &   ndisti2   .ne. 0 .or.
-     &   ndisti3   .ne. 0 .or.
-     &   ndisti4   .ne. 0 .or.
-     &   ndisti5   .ne. 0 .or.
-     &   ndisti6   .ne. 0 .or.
-     &   ndiste    .ne. 0)   then
-
-
-!        -----------------
-!        allocate arrays
-!        -----------------
-         allocate( UPERP(nuper) )
-         allocate( UPARA(nupar) )
-         allocate( VPERP(nuper) )
-         allocate( VPARA(nupar) )
-         allocate( UPERP_work(nuper) )
-         allocate( UPARA_work(nupar) )
-
-
-         allocate( f(nuper, nupar) )
-
-         allocate( dfdupere(nuper, nupar) )
-         allocate( dfdupare(nuper, nupar) )
-         allocate( fperpe(nuper) )
-
-         allocate( dfduper1(nuper, nupar) )
-         allocate( dfdupar1(nuper, nupar) )
-         allocate( fperp1(nuper) )
-
-         allocate( dfduper2(nuper, nupar) )
-         allocate( dfdupar2(nuper, nupar) )
-         allocate( fperp2(nuper) )
-
-         allocate( dfduper3(nuper, nupar) )
-         allocate( dfdupar3(nuper, nupar) )
-         allocate( fperp3(nuper) )
-
-         allocate( dfduper4(nuper, nupar) )
-         allocate( dfdupar4(nuper, nupar) )
-         allocate( fperp4(nuper) )
-
-         allocate( dfduper5(nuper, nupar) )
-         allocate( dfdupar5(nuper, nupar) )
-         allocate( fperp5(nuper) )
-
-         allocate( dfduper6(nuper, nupar) )
-         allocate( dfdupar6(nuper, nupar) )
-         allocate( fperp6(nuper) )
-
-
-         UPERP = 0.0
-         UPARA = 0.0
-         UPERP_work = 0.0
-         UPARA_work = 0.0
-
-         f = 0.0
-
-         dfdupere = 0.0
-         dfdupare = 0.0
-
-         dfduper1 = 0.0
-         dfdupar1 = 0.0
-
-         dfduper2 = 0.0
-         dfdupar2 = 0.0
-
-         dfduper3 = 0.0
-         dfdupar3 = 0.0
-
-         dfduper4 = 0.0
-         dfdupar4 = 0.0
-
-         dfduper5 = 0.0
-         dfdupar5 = 0.0
-
-         dfduper6 = 0.0
-         dfdupar6 = 0.0
-
-         allocate( fe_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( dfe_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( dfe_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f1_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df1_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df1_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f2_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df2_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df2_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f3_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df3_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df3_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f4_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df4_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df4_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f5_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df5_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df5_cql_uprl(nuper, nupar, n_psi_dim) )
-
-         allocate( f6_cql_cart(nuper, nupar, n_psi_dim) )
-         allocate( df6_cql_uprp(nuper, nupar, n_psi_dim) )
-         allocate( df6_cql_uprl(nuper, nupar, n_psi_dim) )
-
-
-
-         fe_cql_cart = 0.0
-         dfe_cql_uprp = 0.0
-         dfe_cql_uprl = 0.0
-
-         f1_cql_cart = 0.0
-         df1_cql_uprp = 0.0
-         df1_cql_uprl = 0.0
-
-         f2_cql_cart = 0.0
-         df2_cql_uprp = 0.0
-         df2_cql_uprl = 0.0
-
-         f3_cql_cart = 0.0
-         df3_cql_uprp = 0.0
-         df3_cql_uprl = 0.0
-
-         f4_cql_cart = 0.0
-         df4_cql_uprp = 0.0
-         df4_cql_uprl = 0.0
-
-         f5_cql_cart = 0.0
-         df5_cql_uprp = 0.0
-         df5_cql_uprl = 0.0
-
-         f6_cql_cart = 0.0
-         df6_cql_uprp = 0.0
-         df6_cql_uprl = 0.0
+      if (any(ndist_sp .ne. 0)) then
+         allocate(f_cql_cart_sp(nuper, nupar, n_psi_dim, 0:6),
+     &      df_cql_uprp_sp(nuper, nupar, n_psi_dim, 0:6),
+     &      df_cql_uprl_sp(nuper, nupar, n_psi_dim, 0:6))
+         f_cql_cart_sp = 0.0
+         df_cql_uprp_sp = 0.0
+         df_cql_uprl_sp = 0.0
 
          call profstart('CQL3D distributions')
          call blacs_barrier(icontxt, 'All')
 
 
 
-         if (ndisti1 .eq. 1) call read_distribution(1, netcdf_file1,
-     &      xmi1, vc1_mks_cql3d, vc1_cgs_cql3d, vc1_mks,
-     &      f1_cql_cart, df1_cql_uprp, df1_cql_uprl)
-         if (ndisti2 .eq. 1) call read_distribution(2, netcdf_file2,
-     &      xmi2, vc2_mks_cql3d, vc2_cgs_cql3d, vc2_mks,
-     &      f2_cql_cart, df2_cql_uprp, df2_cql_uprl)
+         if (ndist_sp(1) .eq. 1) call read_distribution(1, netcdf_file1,
+     &      xm_sp(1), vc1_mks_cql3d, vc_cgs_cql3d_sp(1), vc_mks_sp(1),
+     &      f_cql_cart_sp(:,:,:,1), df_cql_uprp_sp(:,:,:,1),
+     &      df_cql_uprl_sp(:,:,:,1))
+         if (ndist_sp(2) .eq. 1) call read_distribution(2, netcdf_file2,
+     &      xm_sp(2), vc2_mks_cql3d, vc_cgs_cql3d_sp(2), vc_mks_sp(2),
+     &      f_cql_cart_sp(:,:,:,2), df_cql_uprp_sp(:,:,:,2),
+     &      df_cql_uprl_sp(:,:,:,2))
 
          call profend('CQL3D distributions')
 
@@ -2600,13 +2260,13 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
             WRITE (6,*) "n_psi = ",  n_psi
 
             WRITE (6,*)
-            WRITE (6,*) "vce_mks = ", vce_mks
-            WRITE (6,*) "vc1_mks = ", vc1_mks, vc1_mks_cql3d
-            WRITE (6,*) "vc2_mks = ", vc2_mks
-            WRITE (6,*) "vc3_mks = ", vc3_mks
-            WRITE (6,*) "vc4_mks = ", vc4_mks
-            WRITE (6,*) "vc5_mks = ", vc5_mks
-            WRITE (6,*) "vc6_mks = ", vc6_mks
+            WRITE (6,*) "vce_mks = ", vc_mks_sp(0)
+            WRITE (6,*) "vc1_mks = ", vc_mks_sp(1), vc1_mks_cql3d
+            WRITE (6,*) "vc2_mks = ", vc_mks_sp(2)
+            WRITE (6,*) "vc3_mks = ", vc_mks_sp(3)
+            WRITE (6,*) "vc4_mks = ", vc_mks_sp(4)
+            WRITE (6,*) "vc5_mks = ", vc_mks_sp(5)
+            WRITE (6,*) "vc6_mks = ", vc_mks_sp(6)
 
             write(6, *)
             write(6, *) "rho/a(i_psi)"
@@ -2628,13 +2288,13 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
             WRITE (15,*) "n_psi = ",  n_psi
 
             WRITE (15,*)
-            WRITE (15,*) "vce_mks = ", vce_mks
-            WRITE (15,*) "vc1_mks = ", vc1_mks
-            WRITE (15,*) "vc2_mks = ", vc2_mks
-            WRITE (15,*) "vc3_mks = ", vc3_mks
-            WRITE (15,*) "vc4_mks = ", vc4_mks
-            WRITE (15,*) "vc5_mks = ", vc5_mks
-            WRITE (15,*) "vc6_mks = ", vc6_mks
+            WRITE (15,*) "vce_mks = ", vc_mks_sp(0)
+            WRITE (15,*) "vc1_mks = ", vc_mks_sp(1)
+            WRITE (15,*) "vc2_mks = ", vc_mks_sp(2)
+            WRITE (15,*) "vc3_mks = ", vc_mks_sp(3)
+            WRITE (15,*) "vc4_mks = ", vc_mks_sp(4)
+            WRITE (15,*) "vc5_mks = ", vc_mks_sp(5)
+            WRITE (15,*) "vc6_mks = ", vc_mks_sp(6)
 
             write(15, *)
             write(15, *) "rho/a(i_psi)"
@@ -2650,59 +2310,15 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
          end if
       else
 
-c        Allocate as single element arrays so compiler warnings can be
-c        enabled. This should really be fixed properly, but lets just
-c        get the compiler warnings turned on first
-
-         allocate( fe_cql_cart (1,1,1) )
-         allocate( dfe_cql_uprp(1,1,1) )
-         allocate( dfe_cql_uprl(1,1,1) )
-
-         allocate( f1_cql_cart (1,1,1) )
-         allocate( df1_cql_uprp(1,1,1) )
-         allocate( df1_cql_uprl(1,1,1) )
-
-         allocate( f2_cql_cart (1,1,1) )
-         allocate( df2_cql_uprp(1,1,1) )
-         allocate( df2_cql_uprl(1,1,1) )
-
-         allocate( f3_cql_cart (1,1,1) )
-         allocate( df3_cql_uprp(1,1,1) )
-         allocate( df3_cql_uprl(1,1,1) )
-
-         allocate( f4_cql_cart (1,1,1) )
-         allocate( df4_cql_uprp(1,1,1) )
-         allocate( df4_cql_uprl(1,1,1) )
-
-         allocate( f5_cql_cart (1,1,1) )
-         allocate( df5_cql_uprp(1,1,1) )
-         allocate( df5_cql_uprl(1,1,1) )
-
-         allocate( f6_cql_cart (1,1,1) )
-         allocate( df6_cql_uprp(1,1,1) )
-         allocate( df6_cql_uprl(1,1,1) )
-
+c        not used, but passed as arguments
+         allocate(df_cql_uprp_sp(1, 1, 1, 0:6),
+     &            df_cql_uprl_sp(1, 1, 1, 0:6))
       end if
 
       xmax = rwright - rwleft  !JCW check inputs
       ymax = ytop - ybottom
 
-      if(ndisti1   .ne. 0 .or.
-     &   ndisti2   .ne. 0 .or.
-     &   ndisti3   .ne. 0 .or.
-     &   ndisti4   .ne. 0 .or.
-     &   ndisti5   .ne. 0 .or.
-     &   ndisti6   .ne. 0 .or.
-     &   ndiste    .ne. 0)   then
-
-         deallocate( fe_cql_cart )
-         deallocate( f1_cql_cart )
-         deallocate( f2_cql_cart )
-         deallocate( f3_cql_cart )
-         deallocate( f4_cql_cart )
-         deallocate( f5_cql_cart )
-         deallocate( f6_cql_cart )
-      end if
+      if (allocated(f_cql_cart_sp)) deallocate(f_cql_cart_sp)
 
 *--------------------------------------------
 *--   Define x mesh: x(i), xprime(i), capr(i)
@@ -3299,19 +2915,19 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
                end if
 
 
-               xnea(i,j) =
+               xn_sp(i,j, 0) =
      &            xnlim  + (xn0 - xnlim)  * shapen**alphan   * flimiter
-               xn2a(i,j) =
+               xn_sp(i,j, 2) =
      &            xn2lim + (xn2 - xn2lim) * shapen2**alphan2 * flimiter
-               xn3a(i,j) =
+               xn_sp(i,j, 3) =
      &            xn3lim + (xn3 - xn3lim) * shapen3**alphan3 * flimiter
-               xn4a(i,j) =
+               xn_sp(i,j, 4) =
      &            xn4lim + (xn4 - xn4lim) * shapen4**alphan4 * flimiter
-               xn5a(i,j) =
+               xn_sp(i,j, 5) =
      &            xn5lim + (xn5 - xn5lim) * shapen5**alphan5 * flimiter
-               xn6a(i,j) =
+               xn_sp(i,j, 6) =
      &            xn6lim + (xn6 - xn6lim) * shapen6**alphan6 * flimiter
-               xna_slo(i,j) =
+               xn_sp(i,j, 7) =
      &            xnslolim + (xnslo - xnslolim) * shapen_slo**alphan_slo
      &                                                        * flimiter
 
@@ -3325,88 +2941,101 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
 
                if(rho(i,j) .gt. rholim) then
                   drho1 = rho(i,j) - rholim
-                  xnea(i,j) = nmin +
+                  xn_sp(i,j, 0) = nmin +
      &                  (xnlim - nmin) * exp(- drho1 / scrape)
-                  xn2a(i,j) = nmin2 +
+                  xn_sp(i,j, 2) = nmin2 +
      &                  (xn2lim - nmin2) * exp(- drho1 / scrape)
-                  xn3a(i,j) = nmin3 +
+                  xn_sp(i,j, 3) = nmin3 +
      &                  (xn3lim - nmin3) * exp(- drho1 / scrape)
-                  xn4a(i,j) = nmin4 +
+                  xn_sp(i,j, 4) = nmin4 +
      &                  (xn4lim - nmin4) * exp(- drho1 / scrape)
-                  xn5a(i,j) = nmin5 +
+                  xn_sp(i,j, 5) = nmin5 +
      &                  (xn5lim - nmin6) * exp(- drho1 / scrape)
-                  xn6a(i,j) = nmin6 +
+                  xn_sp(i,j, 6) = nmin6 +
      &                  (xn6lim - nmin6) * exp(- drho1 / scrape)
-                  xna_slo(i,j) = nminslo +
+                  xn_sp(i,j, 7) = nminslo +
      &                  (xnslolim - nminslo) * exp(- drho1 / scrape)
               end if
 
 
-               xn1a(i, j) = (xnea(i, j) - z2 * xn2a(i, j)
-     &                                  - z3 * xn3a(i, j)
-     &                                  - z4 * xn4a(i, j)
-     &                                  - z5 * xn5a(i, j)
-     &                                  - z6 * xn6a(i, j)
-     &                               - z_slo * xna_slo(i, j)   ) / z1
+               xn_sp(i, j, 1) = (xn_sp(i, j, 0) - z_sp(2) * xn_sp(i, j,
+     &            2)
+     &                                  - z_sp(3) * xn_sp(i, j, 3)
+     &                                  - z_sp(4) * xn_sp(i, j, 4)
+     &                                  - z_sp(5) * xn_sp(i, j, 5)
+     &                                  - z_sp(6) * xn_sp(i, j, 6)
+     &                               - z_sp(7) * xn_sp(i, j,
+     &                               7)   ) / z_sp(1)
 
-               if (xn1a(i, j) .le. 0.0) then
-                  xn1a(i, j) = 1.0e-10
-                  if(myid .eq.0) write(6, *) xnea(i,j), xn1a(i,j),
-     &               xn2a(i,j), xn3a(i,j), xn4a(i,j), xn5a(i,j),
-     &               xn6a(i,j), xna_slo(i,j)
+               if (xn_sp(i, j, 1) .le. 0.0) then
+                  xn_sp(i, j, 1) = 1.0e-10
+                  if(myid .eq.0) write(6, *) xn_sp(i,j, 0), xn_sp(i,j,
+     &               1),
+     &               xn_sp(i,j, 2), xn_sp(i,j, 3), xn_sp(i,j, 4),
+     &               xn_sp(i,j, 5),
+     &               xn_sp(i,j, 6), xn_sp(i,j, 7)
                   stop 3
                end if
 
 
 
-               eta2 = xn2 / xn0
-               eta3 = xn3 / xn0
-               eta4 = xn4 / xn0
-               eta5 = xn5 / xn0
-               eta6 = xn6 / xn0
-               eta_slo = xnslo / xn0
+               eta_sp(2) = xn2 / xn0
+               eta_sp(3) = xn3 / xn0
+               eta_sp(4) = xn4 / xn0
+               eta_sp(5) = xn5 / xn0
+               eta_sp(6) = xn6 / xn0
+               eta_sp(7) = xnslo / xn0
 
-               eta1 = 1.0 / z1 * (1.0 - z2 * eta2 - z3 * eta3
-     &                    - z4 * eta4 - z5 * eta5 - z6 * eta6
-     &                                            - z_slo * eta_slo)
-               xn1 = eta1 * xn0
+               eta_sp(1) = 1.0 / z_sp(1) * (1.0 - z_sp(2) * eta_sp(2) -
+     &            z_sp(3) * eta_sp(3)
+     &                    - z_sp(4) * eta_sp(4) - z_sp(5) * eta_sp(5) -
+     &                    z_sp(6) * eta_sp(6)
+     &                                            - z_sp(7) * eta_sp(7))
+               xn1 = eta_sp(1) * xn0
 
-               xkte(i,j) =
-     &            telimj + (t0e - telimj) * shapete**alphate * flimiter
-               xkti(i,j) =
-     &            tilimj + (t0i - tilimj) * shapeti**alphati * flimiter
-               xkti2(i,j) =
-     &            ti2limj + (t0i2 - ti2limj) * shapeti2**alphati2
+               xkt_sp(i,j, 0) =
+     &            tlimj_sp(0) + (t0_sp(0) - tlimj_sp(0)) *
+     &            shapete**alphate * flimiter
+               xkt_sp(i,j, 1) =
+     &            tlimj_sp(1) + (t0_sp(1) - tlimj_sp(1)) *
+     &            shapeti**alphati * flimiter
+               xkt_sp(i,j, 2) =
+     &            tlimj_sp(2) + (t0_sp(2) - tlimj_sp(2)) *
+     &            shapeti2**alphati2
      &                                                      * flimiter
-               xkti3(i,j) =
-     &            ti3limj + (t0i3 - ti3limj) * shapeti3**alphati3
+               xkt_sp(i,j, 3) =
+     &            tlimj_sp(3) + (t0_sp(3) - tlimj_sp(3)) *
+     &            shapeti3**alphati3
      &                                                      * flimiter
-               xkti4(i,j) =
-     &            ti4limj + (t0i4 - ti4limj) * shapeti4**alphati4
+               xkt_sp(i,j, 4) =
+     &            tlimj_sp(4) + (t0_sp(4) - tlimj_sp(4)) *
+     &            shapeti4**alphati4
      &                                                      * flimiter
-               xkti5(i,j) =
-     &            ti5limj + (t0i5 - ti5limj) * shapeti5**alphati5
+               xkt_sp(i,j, 5) =
+     &            tlimj_sp(5) + (t0_sp(5) - tlimj_sp(5)) *
+     &            shapeti5**alphati5
      &                                                      * flimiter
-               xkti6(i,j) =
-     &            ti6limj + (t0i6 - ti6limj) * shapeti6**alphati6
+               xkt_sp(i,j, 6) =
+     &            tlimj_sp(6) + (t0_sp(6) - tlimj_sp(6)) *
+     &            shapeti6**alphati6
      &                                                      * flimiter
 
                Temin0 = Temin * q * 1.0e+3
-               Tmini =  tilimj  / telimj * Temin0
-               Tmini2 = ti2limj / telimj * Temin0
-               Tmini3 = ti3limj / telimj * Temin0
-               Tmini4 = ti4limj / telimj * Temin0
-               Tmini5 = ti5limj / telimj * Temin0
-               Tmini6 = ti6limj / telimj * Temin0
+               Tmini =  tlimj_sp(1)  / tlimj_sp(0) * Temin0
+               Tmini2 = tlimj_sp(2) / tlimj_sp(0) * Temin0
+               Tmini3 = tlimj_sp(3) / tlimj_sp(0) * Temin0
+               Tmini4 = tlimj_sp(4) / tlimj_sp(0) * Temin0
+               Tmini5 = tlimj_sp(5) / tlimj_sp(0) * Temin0
+               Tmini6 = tlimj_sp(6) / tlimj_sp(0) * Temin0
 
                if(rho(i,j) .gt. rholim) then
-                  xkte(i,j)  = telimj
-                  xkti(i,j)  = tilimj
-                  xkti2(i,j) = ti2limj
-                  xkti3(i,j) = ti3limj
-                  xkti4(i,j) = ti4limj
-                  xkti5(i,j) = ti5limj
-                  xkti6(i,j) = ti6limj
+                  xkt_sp(i,j, 0)  = tlimj_sp(0)
+                  xkt_sp(i,j, 1)  = tlimj_sp(1)
+                  xkt_sp(i,j, 2) = tlimj_sp(2)
+                  xkt_sp(i,j, 3) = tlimj_sp(3)
+                  xkt_sp(i,j, 4) = tlimj_sp(4)
+                  xkt_sp(i,j, 5) = tlimj_sp(5)
+                  xkt_sp(i,j, 6) = tlimj_sp(6)
                   drho1 = rho(i,j) - rholim
 c                  xkte(i,j) = Temin0 +
 c     &                  (telimj - Temin0) * exp(- drho1 / scrape)
@@ -3433,18 +3062,21 @@ c     &                  (ti6limj - Tmini6) * exp(- drho1 / scrape)
             if (iprofile .eq. 1 .or. iprofile .eq. 2) then
 
 
-               xn1 = xn0 / z1 * (1.0 - z2 * eta  - z3 * eta3
-     &                   - z4 * eta4 - z5 * eta5 - z6 * eta6
-     &                                             - z_slo * eta_slo)
-               eta1 = xn1 / xn0
-               xn20 = xn0 * eta
-               eta2 = xn20 / xn0
-               xn3 = xn0 * eta3
-               xn4 = xn0 * eta4
-               xn5 = xn0 * eta5
-               xn6 = xn0 * eta6
+               xn1 = xn0 / z_sp(1) * (1.0 - z_sp(2) * eta  - z_sp(3) *
+     &            eta_sp(3)
+     &                   - z_sp(4) * eta_sp(4) - z_sp(5) * eta_sp(5) -
+     &                   z_sp(6) * eta_sp(6)
+     &                                             - z_sp(7) *
+     &                                             eta_sp(7))
+               eta_sp(1) = xn1 / xn0
+               xn0_sp(2) = xn0 * eta
+               eta_sp(2) = xn0_sp(2) / xn0
+               xn3 = xn0 * eta_sp(3)
+               xn4 = xn0 * eta_sp(4)
+               xn5 = xn0 * eta_sp(5)
+               xn6 = xn0 * eta_sp(6)
 
-               xn_slo = xn0 * eta_slo
+               xn_slo = xn0 * eta_sp(7)
 
                gaussian_ne  = exp(-psi(i,j) / psipne)
                gaussian_te  = exp(-psi(i,j) / psipte)
@@ -3463,31 +3095,40 @@ c     &                  (ti6limj - Tmini6) * exp(- drho1 / scrape)
                if(iprofile .eq. 2) shape = parabola * flimiter
 
 
-               xnea(i,j)  = xnlim +  (xn0 - xnlim) * shape**alphan
-               xn2a(i, j) = xnea(i, j) * eta2
-               xn3a(i, j) = xnea(i, j) * eta3
-               xn4a(i, j) = xnea(i, j) * eta4
-               xn5a(i, j) = xnea(i, j) * eta5
-               xn6a(i, j) = xnea(i, j) * eta6
-               xna_slo(i, j) = xnea(i,j) * eta_slo
+               xn_sp(i,j, 0)  = xnlim +  (xn0 - xnlim) * shape**alphan
+               xn_sp(i, j, 2) = xn_sp(i, j, 0) * eta_sp(2)
+               xn_sp(i, j, 3) = xn_sp(i, j, 0) * eta_sp(3)
+               xn_sp(i, j, 4) = xn_sp(i, j, 0) * eta_sp(4)
+               xn_sp(i, j, 5) = xn_sp(i, j, 0) * eta_sp(5)
+               xn_sp(i, j, 6) = xn_sp(i, j, 0) * eta_sp(6)
+               xn_sp(i, j, 7) = xn_sp(i,j, 0) * eta_sp(7)
 
-               xn1a(i, j) = (xnea(i, j) - z2 * xn2a(i, j)
-     &                                  - z3 * xn3a(i, j)
-     &                                  - z4 * xn4a(i, j)
-     &                                  - z5 * xn5a(i, j)
-     &                                  - z6 * xn6a(i, j)
-     &                               - z_slo * xna_slo(i, j)   ) / z1
+               xn_sp(i, j, 1) = (xn_sp(i, j, 0) - z_sp(2) * xn_sp(i, j,
+     &            2)
+     &                                  - z_sp(3) * xn_sp(i, j, 3)
+     &                                  - z_sp(4) * xn_sp(i, j, 4)
+     &                                  - z_sp(5) * xn_sp(i, j, 5)
+     &                                  - z_sp(6) * xn_sp(i, j, 6)
+     &                               - z_sp(7) * xn_sp(i, j,
+     &                               7)   ) / z_sp(1)
 
-               if (xn1a(i, j) .le. 0.0) xn1a(i, j) = 1.0e-10
+               if (xn_sp(i, j, 1) .le. 0.0) xn_sp(i, j, 1) = 1.0e-10
 
 
-               xkte(i,j)  = telimj +  (t0e - telimj) * shape**alphate
-               xkti(i,j)  = tilimj +  (t0i - tilimj) * shape**alphati
-               xkti2(i,j) = ti2limj + (t0i2 - ti2limj) * shape**alphati
-               xkti3(i,j) = ti3limj + (t0i3 - ti3limj) * shape**alphati
-               xkti4(i,j) = ti4limj + (t0i4 - ti4limj) * shape**alphati
-               xkti5(i,j) = ti5limj + (t0i5 - ti5limj) * shape**alphati
-               xkti6(i,j) = ti6limj + (t0i6 - ti6limj) * shape**alphati
+               xkt_sp(i,j, 0)  = tlimj_sp(0) +  (t0_sp(0) -
+     &            tlimj_sp(0)) * shape**alphate
+               xkt_sp(i,j, 1)  = tlimj_sp(1) +  (t0_sp(1) -
+     &            tlimj_sp(1)) * shape**alphati
+               xkt_sp(i,j, 2) = tlimj_sp(2) + (t0_sp(2) - tlimj_sp(2))
+     &            * shape**alphati
+               xkt_sp(i,j, 3) = tlimj_sp(3) + (t0_sp(3) - tlimj_sp(3))
+     &            * shape**alphati
+               xkt_sp(i,j, 4) = tlimj_sp(4) + (t0_sp(4) - tlimj_sp(4))
+     &            * shape**alphati
+               xkt_sp(i,j, 5) = tlimj_sp(5) + (t0_sp(5) - tlimj_sp(5))
+     &            * shape**alphati
+               xkt_sp(i,j, 6) = tlimj_sp(6) + (t0_sp(6) - tlimj_sp(6))
+     &            * shape**alphati
 
             end if
 
@@ -3502,7 +3143,7 @@ c     &                  (ti6limj - Tmini6) * exp(- drho1 / scrape)
       if (iprofile .eq. 5 .or. iprofile .eq. 6) then
 *        The plasma state has no slowing-down species; xna_slo is used below
 *        for charge neutrality
-         xna_slo = 0.0
+         xn_sp(:,:,7) = 0.0
 
 *        ----------------------------------------------------------
 *        iprofile = 5: numerical profiles for core but analytic SOL
@@ -3611,15 +3252,15 @@ c           s_t_s(n,4) = s_t_s(n,4) / (1. + (rhod(n) / rho0)**n1)
                   xn_min(n) = eta * xneavg(n)
                end if
 
-               if(eta3 .gt. 0.0)then
-                  xn_beam(n) = eta3 * xneavg(n)
+               if(eta_sp(3) .gt. 0.0)then
+                  xn_beam(n) = eta_sp(3) * xneavg(n)
                end if
 
-               xn_maj(n) = (xneavg(n) - z2 * xn_min(n)
-     &                                - z3 * s_n_s(n,3)
-     &                                - z4 * s_n_s(n,4)
-     &                                - z5 * s_n_s(n,5)
-     &                                - z6 * s_n_s(n,6) ) / z1
+               xn_maj(n) = (xneavg(n) - z_sp(2) * xn_min(n)
+     &                                - z_sp(3) * s_n_s(n,3)
+     &                                - z_sp(4) * s_n_s(n,4)
+     &                                - z_sp(5) * s_n_s(n,5)
+     &                                - z_sp(6) * s_n_s(n,6) ) / z_sp(1)
 
                xneavg_cgs(n) = xneavg(n) * 1.0e-06
                xn_min_cgs(n) = xn_min(n) * 1.0e-06
@@ -3715,20 +3356,20 @@ c              rhod(n) = sqrt(rhod(n))
             write(6, *)
 
             write(6, *) "xme = ", xme
-            write(6, *) "xmi1 = ", xmi1
-            write(6, *) "xmi2 = ", xmi2
-            write(6, *) "xmi3 = ", xmi3
-            write(6, *) "xmi4 = ", xmi4
-            write(6, *) "xmi5 = ", xmi5
-            write(6, *) "xmi6 = ", xmi6
+            write(6, *) "xmi1 = ", xm_sp(1)
+            write(6, *) "xmi2 = ", xm_sp(2)
+            write(6, *) "xmi3 = ", xm_sp(3)
+            write(6, *) "xmi4 = ", xm_sp(4)
+            write(6, *) "xmi5 = ", xm_sp(5)
+            write(6, *) "xmi6 = ", xm_sp(6)
 
             write(6, *) "qe = ", qe
-            write(6, *) "qi1 = ", qi1
-            write(6, *) "qi2 = ", qi2
-            write(6, *) "qi3 = ", qi3
-            write(6, *) "qi4 = ", qi4
-            write(6, *) "qi5 = ", qi5
-            write(6, *) "qi6 = ", qi6
+            write(6, *) "qi1 = ", q_sp(1)
+            write(6, *) "qi2 = ", q_sp(2)
+            write(6, *) "qi3 = ", q_sp(3)
+            write(6, *) "qi4 = ", q_sp(4)
+            write(6, *) "qi5 = ", q_sp(5)
+            write(6, *) "qi6 = ", q_sp(6)
 
             write(15, *)
             write(15, *) "rhod = "
@@ -3785,20 +3426,20 @@ c              rhod(n) = sqrt(rhod(n))
             write(15, *)
 
             write(15, *) "xme = ", xme
-            write(15, *) "xmi1 = ", xmi1
-            write(15, *) "xmi2 = ", xmi2
-            write(15, *) "xmi3 = ", xmi3
-            write(15, *) "xmi4 = ", xmi4
-            write(15, *) "xmi5 = ", xmi5
-            write(15, *) "xmi6 = ", xmi6
+            write(15, *) "xmi1 = ", xm_sp(1)
+            write(15, *) "xmi2 = ", xm_sp(2)
+            write(15, *) "xmi3 = ", xm_sp(3)
+            write(15, *) "xmi4 = ", xm_sp(4)
+            write(15, *) "xmi5 = ", xm_sp(5)
+            write(15, *) "xmi6 = ", xm_sp(6)
 
             write(15, *) "qe = ", qe
-            write(15, *) "qi1 = ", qi1
-            write(15, *) "qi2 = ", qi2
-            write(15, *) "qi3 = ", qi3
-            write(15, *) "qi4 = ", qi4
-            write(15, *) "qi5 = ", qi5
-            write(15, *) "qi6 = ", qi6
+            write(15, *) "qi1 = ", q_sp(1)
+            write(15, *) "qi2 = ", q_sp(2)
+            write(15, *) "qi3 = ", q_sp(3)
+            write(15, *) "qi4 = ", q_sp(4)
+            write(15, *) "qi5 = ", q_sp(5)
+            write(15, *) "qi6 = ", q_sp(6)
 
 
 
@@ -3829,103 +3470,103 @@ c              rhod(n) = sqrt(rhod(n))
 *        deposit data on 2D flux grid:
 *        -----------------------------
 
-         xnea(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 0) = 1.0e-10
 c        if(nboundary .eq. 0)xnea = s_n_s(ndata,0)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,0),
-     &        xnea(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 0),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkte(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 0) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkte = s_t_s(ndata,0)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,0),
-     &        xkte(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 0),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn1a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 1) = 1.0e-10
 c        if(nboundary .eq. 0)xn1a = s_n_s(ndata,1)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,1),
-     &        xn1a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 1),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 1) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti = s_t_s(ndata,1)
 
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,1),
-     &        xkti(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 1),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn2a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 2) = 1.0e-10
 c        if(nboundary .eq. 0)xn2a = s_n_s(ndata,2)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,2),
-     &        xn2a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 2),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti2(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 2) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti2 = s_t_s(ndata,2)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,2),
-     &        xkti2(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 2),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn3a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 3) = 1.0e-10
 c        if(nboundary .eq. 0)xn3a = s_n_s(ndata,3)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,3),
-     &        xn3a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 3),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti3(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 3) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti3 = s_t_s(ndata,3)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,3),
-     &        xkti3(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 3),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn4a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 4) = 1.0e-10
 c        if(nboundary .eq. 0)xn4a = s_n_s(ndata,4)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,4),
-     &        xn4a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 4),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti4(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 4) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti4 = s_t_s(ndata,4)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,4),
-     &        xkti4(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 4),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn5a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 5) = 1.0e-10
 c        if(nboundary .eq. 0)xn5a = s_n_s(ndata,5)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,5),
-     &        xn5a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 5),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti5(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 5) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti5 = s_t_s(ndata,5)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,5),
-     &        xkti5(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 5),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xn6a(1:nnodex, 1:nnodey) = 1.0e-10
+         xn_sp(1:nnodex, 1:nnodey, 6) = 1.0e-10
 c        if(nboundary .eq. 0)xn6a = s_n_s(ndata,6)
 
          call flux_to_rz(nnodex,nnodey,s_n_s(1:s_nrho_n,6),
-     &        xn6a(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xn_sp(1:nnodex,1:nnodey, 6),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
-         xkti6(1:nnodex, 1:nnodey) = 1.0e-10 * q
+         xkt_sp(1:nnodex, 1:nnodey, 6) = 1.0e-10 * q
 c        if(nboundary .eq. 0)xkti6 = s_t_s(ndata,6)
 
          call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,6),
-     &        xkti6(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
+     &        xkt_sp(1:nnodex,1:nnodey, 6),s_rho_n_grid(1:s_nrho_n),
      &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
 
@@ -3947,21 +3588,21 @@ c        if(nboundary .eq. 0)zeff = s_zeff(ndata)
                   drho1 = rho(i,j) - rholim
                   if(rho(i,j) .gt. rholim) then
 
-                     xna_slo(i,j) = 0.0e-10
+                     xn_sp(i,j, 7) = 0.0e-10
 
-                     xnea(i,j) = nmin +
+                     xn_sp(i,j, 0) = nmin +
      &                  (s_n_s(ndata, 0) - nmin) * exp(- drho1 / scrape)
-                     xn1a(i,j) = nmin1 +
+                     xn_sp(i,j, 1) = nmin1 +
      &                  (s_n_s(ndata, 1) - nmin1) * exp(- drho1/ scrape)
-                     xn2a(i,j) = nmin2 +
+                     xn_sp(i,j, 2) = nmin2 +
      &                  (s_n_s(ndata, 2) - nmin2) * exp(- drho1/ scrape)
-                     xn3a(i,j) = nmin3 +
+                     xn_sp(i,j, 3) = nmin3 +
      &                  (s_n_s(ndata, 3) - nmin3) * exp(- drho1/ scrape)
-                     xn4a(i,j) = nmin4 +
+                     xn_sp(i,j, 4) = nmin4 +
      &                  (s_n_s(ndata, 4) - nmin4) * exp(- drho1/ scrape)
-                     xn5a(i,j) = nmin5 +
+                     xn_sp(i,j, 5) = nmin5 +
      &                  (s_n_s(ndata, 5) - nmin5) * exp(- drho1/ scrape)
-                     xn6a(i,j) = nmin6 +
+                     xn_sp(i,j, 6) = nmin6 +
      &                  (s_n_s(ndata, 6) - nmin6) * exp(- drho1/ scrape)
 
 c                    xnuomea(i,j) = xnuome * exp(+ drho1/ scrape)
@@ -3970,19 +3611,19 @@ c                    xnuomia(i,j) = xnuomi * exp(+ drho1/ scrape)
                      xnuomea(i,j) = xnuome
                      xnuomia(i,j) = xnuomi
 
-                     xkte(i,j) = Temin0 +
+                     xkt_sp(i,j, 0) = Temin0 +
      &                  (s_t_s(ndata, 0) -Temin0) * exp(- drho1/ scrape)
-                     xkti(i,j) = Tmin1 +
+                     xkt_sp(i,j, 1) = Tmin1 +
      &                  (s_t_s(ndata, 1) - Tmin1) * exp(- drho1/ scrape)
-                     xkti2(i,j) = Tmin2 +
+                     xkt_sp(i,j, 2) = Tmin2 +
      &                  (s_t_s(ndata, 2) - Tmin2) * exp(- drho1/ scrape)
-                     xkti3(i,j) = Tmin3 +
+                     xkt_sp(i,j, 3) = Tmin3 +
      &                  (s_t_s(ndata, 3) - Tmin3) * exp(- drho1/ scrape)
-                     xkti4(i,j) = Tmin4 +
+                     xkt_sp(i,j, 4) = Tmin4 +
      &                  (s_t_s(ndata, 4) - Tmin4) * exp(- drho1/ scrape)
-                     xkti5(i,j) = Tmin5 +
+                     xkt_sp(i,j, 5) = Tmin5 +
      &                  (s_t_s(ndata, 5) - Tmin5) * exp(- drho1/ scrape)
-                     xkti6(i,j) = Tmin6 +
+                     xkt_sp(i,j, 6) = Tmin6 +
      &                  (s_t_s(ndata, 6) - Tmin6) * exp(- drho1/ scrape)
                      zeff(i,j) = s_zeff(ndata)
                   end if
@@ -3997,13 +3638,13 @@ c                    xnuomia(i,j) = xnuomi * exp(+ drho1/ scrape)
                   xnuomea(i,j) = xnuome !JCW can modify for internal resonances
                   xnuomia(i,j) = xnuomi
                   if(rho(i,j) .gt. rholim) then
-                     xnea(i,j) = 1.0e-10
+                     xn_sp(i,j, 0) = 1.0e-10
                      zeff(i,j) = 1.0e-10
-                     xn3a(i,j) = 1.0e-10
-                     xna_slo(i,j) = 0.0e-10
-                     xkte(i,j) = 1.0e-10 * q
-                     xkti(i,j) = 1.0e-10 * q
-                     xkti3(i,j) = 1.0e-10 * q
+                     xn_sp(i,j, 3) = 1.0e-10
+                     xn_sp(i,j, 7) = 0.0e-10
+                     xkt_sp(i,j, 0) = 1.0e-10 * q
+                     xkt_sp(i,j, 1) = 1.0e-10 * q
+                     xkt_sp(i,j, 3) = 1.0e-10 * q
                   end if
                end do
             end do
@@ -4019,7 +3660,7 @@ c                    xnuomia(i,j) = xnuomi * exp(+ drho1/ scrape)
          if(eta .ge. 1.0e-6) then
             do i = 1, nnodex
                do j = 1, nnodey
-                  xn2a(i,j) = eta * xnea(i,j)
+                  xn_sp(i,j, 2) = eta * xn_sp(i,j, 0)
 
 *                 ----------------
 *                 Cold minority H:
@@ -4036,14 +3677,16 @@ c                 xkti2(i,j) = xkti3(i,j)
 
             do i = 1, nnodex
                do j = 1, nnodey
-                  xn1a(i, j) = (xnea(i, j) - z2 * xn2a(i, j)
-     &                                  - z3 * xn3a(i, j)
-     &                                  - z4 * xn4a(i, j)
-     &                                  - z5 * xn5a(i, j)
-     &                                  - z6 * xn6a(i, j)
-     &                               - z_slo * xna_slo(i, j)   ) / z1
+                  xn_sp(i, j, 1) = (xn_sp(i, j, 0) - z_sp(2) * xn_sp(i,
+     &               j, 2)
+     &                                  - z_sp(3) * xn_sp(i, j, 3)
+     &                                  - z_sp(4) * xn_sp(i, j, 4)
+     &                                  - z_sp(5) * xn_sp(i, j, 5)
+     &                                  - z_sp(6) * xn_sp(i, j, 6)
+     &                               - z_sp(7) * xn_sp(i, j,
+     &                               7)   ) / z_sp(1)
 
-                  if (xn1a(i, j) .le. 0.0) xn1a(i, j) = 1.0e-10
+                  if (xn_sp(i, j, 1) .le. 0.0) xn_sp(i, j, 1) = 1.0e-10
                end do
             end do
 
@@ -4054,89 +3697,100 @@ c                 xkti2(i,j) = xkti3(i,j)
 *        --------------------------------------------------
          do i = 1, nnodex
             do j = 1, nnodey
-               xn1a(i, j) = (xnea(i, j) - z2 * xn2a(i, j)
-     &                                  - z3 * xn3a(i, j)
-     &                                  - z4 * xn4a(i, j)
-     &                                  - z5 * xn5a(i, j)
-     &                                  - z6 * xn6a(i, j)
-     &                               - z_slo * xna_slo(i, j)   ) / z1
+               xn_sp(i, j, 1) = (xn_sp(i, j, 0) - z_sp(2) * xn_sp(i, j,
+     &            2)
+     &                                  - z_sp(3) * xn_sp(i, j, 3)
+     &                                  - z_sp(4) * xn_sp(i, j, 4)
+     &                                  - z_sp(5) * xn_sp(i, j, 5)
+     &                                  - z_sp(6) * xn_sp(i, j, 6)
+     &                               - z_sp(7) * xn_sp(i, j,
+     &                               7)   ) / z_sp(1)
 
-               if (xn1a(i, j) .le. 0.0) xn1a(i, j) = 1.0e-10
+               if (xn_sp(i, j, 1) .le. 0.0) xn_sp(i, j, 1) = 1.0e-10
             end do
          end do
 
 
 
-         xn00 = xnea(i0, j0)
-         xn10 = xn1a(i0, j0)
-         xn20 = xn2a(i0, j0)
-         xn30 = xn3a(i0, j0)
-         xn_slo0 = xna_slo(i0, j0)
-         eta1 = xn10 / xn00
-         eta2 = xn20 / xn00
-         eta3 = xn30 / xn00
-         eta_slo = xn_slo0 / xn00
+         xn0_sp(0) = xn_sp(i0, j0, 0)
+         xn0_sp(1) = xn_sp(i0, j0, 1)
+         xn0_sp(2) = xn_sp(i0, j0, 2)
+         xn0_sp(3) = xn_sp(i0, j0, 3)
+         xn0_sp(7) = xn_sp(i0, j0, 7)
+         eta_sp(1) = xn0_sp(1) / xn0_sp(0)
+         eta_sp(2) = xn0_sp(2) / xn0_sp(0)
+         eta_sp(3) = xn0_sp(3) / xn0_sp(0)
+         eta_sp(7) = xn0_sp(7) / xn0_sp(0)
 
          if(myid==0)then
-            write(6, 6834)eta1
-            write(6, 6835)eta2
-            write(6, 6836)eta3
+            write(6, 6834)eta_sp(1)
+            write(6, 6835)eta_sp(2)
+            write(6, 6836)eta_sp(3)
 
-            write(15, 6834)eta1
-            write(15, 6835)eta2
-            write(15, 6836)eta3
+            write(15, 6834)eta_sp(1)
+            write(15, 6835)eta_sp(2)
+            write(15, 6836)eta_sp(3)
          end if
 
 
-         call fluxavg3(xnea, xnavg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xn_sp(:,:,0), xnavg_sp(:,0), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
          call fluxavg3(zeff, zeffavg1, rho, nxmx, nymx, nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xn1a, xn1avg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xn_sp(:,:,1), xnavg_sp(:,1), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xn2a, xn2avg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xn_sp(:,:,2), xnavg_sp(:,2), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xn3a, xn3avg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xn_sp(:,:,3), xnavg_sp(:,3), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xna_slo, xna_sloavg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xn_sp(:,:,7), xnavg_sp(:,7), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xkte, xkteavg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xkt_sp(:,:,0), xktavg_sp(:,0), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xkti, xktiavg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xkt_sp(:,:,1), xktavg_sp(:,1), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xkti2, xkti2avg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xkt_sp(:,:,2), xktavg_sp(:,2), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
-         call fluxavg3(xkti3, xkti3avg, rho, nxmx, nymx, nrhomax,
+         call fluxavg3(xkt_sp(:,:,3), xktavg_sp(:,3), rho, nxmx, nymx,
+     &      nrhomax,
      &      nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol)
 
 
-         xn00 = xnea(i0, j0)
-         xn10 = xn1a(i0, j0)
-         xn20 = xn2a(i0, j0)
-         xn30 = xn3a(i0, j0)
-         xn40 = xn4a(i0, j0)
-         xn50 = xn5a(i0, j0)
-         xn60 = xn6a(i0, j0)
-         xn_slo0 = xna_slo(i0, j0)
+         xn0_sp(0) = xn_sp(i0, j0, 0)
+         xn0_sp(1) = xn_sp(i0, j0, 1)
+         xn0_sp(2) = xn_sp(i0, j0, 2)
+         xn0_sp(3) = xn_sp(i0, j0, 3)
+         xn0_sp(4) = xn_sp(i0, j0, 4)
+         xn0_sp(5) = xn_sp(i0, j0, 5)
+         xn0_sp(6) = xn_sp(i0, j0, 6)
+         xn0_sp(7) = xn_sp(i0, j0, 7)
 
-         eta1 = xn10 / xn00
-         eta2 = xn20 / xn00
-         eta3 = xn30 / xn00
-         eta4 = xn40 / xn00
-         eta5 = xn50 / xn00
-         eta6 = xn60 / xn00
-         eta_slo = xn_slo0 / xn00
+         eta_sp(1) = xn0_sp(1) / xn0_sp(0)
+         eta_sp(2) = xn0_sp(2) / xn0_sp(0)
+         eta_sp(3) = xn0_sp(3) / xn0_sp(0)
+         eta_sp(4) = xn0_sp(4) / xn0_sp(0)
+         eta_sp(5) = xn0_sp(5) / xn0_sp(0)
+         eta_sp(6) = xn0_sp(6) / xn0_sp(0)
+         eta_sp(7) = xn0_sp(7) / xn0_sp(0)
 
-         xn1 = xn10 !JCW for valfven
+         xn1 = xn0_sp(1) !JCW for valfven
       end if
 
 *     --------------------------
@@ -4150,20 +3804,25 @@ c     write (6, *) "xmu0 = ", xmu0
 c     write (6, *) "xn1 = ", xn1
 c     write (6, *) "xmi1 = ", xmi1
 ! JCW xn1 (charge neutrality is not set by iprofile=5, existing issue not related to mirrors
-      valfven = sqrt(b0**2/(xmu0 * xn1 * xmi1))
+      valfven = sqrt(b0**2/(xmu0 * xn1 * xm_sp(1)))
       kalfven = omgrf / valfven
 
-      kperprhoi1 = 0.0
-      kperprhoi2 = 0.0
-      kperprhoi3 = 0.0
-      kperprhoi4 = 0.0
-      kperprhoi5 = 0.0
+      kperprhoi_sp(1) = 0.0
+      kperprhoi_sp(2) = 0.0
+      kperprhoi_sp(3) = 0.0
+      kperprhoi_sp(4) = 0.0
+      kperprhoi_sp(5) = 0.0
 
-      if (eta1 >= 100.*epsilon(eta1)) kperprhoi1 = kalfven * rhoi10
-      if (eta2 >= 100.*epsilon(eta1)) kperprhoi2 = kalfven * rhoi20
-      if (eta3 >= 100.*epsilon(eta1)) kperprhoi3 = kalfven * rhoi30
-      if (eta4 >= 100.*epsilon(eta1)) kperprhoi4 = kalfven * rhoi40
-      if (eta5 >= 100.*epsilon(eta1)) kperprhoi5 = kalfven * rhoi50
+      if (eta_sp(1) >= 100.*epsilon(eta_sp(1))) kperprhoi_sp(1) =
+     &   kalfven * rhoi0_sp(1)
+      if (eta_sp(2) >= 100.*epsilon(eta_sp(1))) kperprhoi_sp(2) =
+     &   kalfven * rhoi0_sp(2)
+      if (eta_sp(3) >= 100.*epsilon(eta_sp(1))) kperprhoi_sp(3) =
+     &   kalfven * rhoi0_sp(3)
+      if (eta_sp(4) >= 100.*epsilon(eta_sp(1))) kperprhoi_sp(4) =
+     &   kalfven * rhoi0_sp(4)
+      if (eta_sp(5) >= 100.*epsilon(eta_sp(1))) kperprhoi_sp(5) =
+     &   kalfven * rhoi0_sp(5)
 
 
 *     -----------
@@ -4214,37 +3873,52 @@ c     write (6, *) "xmi1 = ", xmi1
 *     Do flux surface averages:
 *     ------------------------
 
-      call fluxavg(xnea, xnavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,0), xnavg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn1a, xn1avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,1), xnavg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn2a, xn2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,2), xnavg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn3a, xn3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,3), xnavg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn4a, xn4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,4), xnavg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn5a, xn5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,5), xnavg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xn6a, xn6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,6), xnavg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xna_slo, xna_sloavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xn_sp(:,:,7), xnavg_sp(:,7), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
 
 
-      call fluxavg(xkte, xkteavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,0), xktavg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti, xktiavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,1), xktavg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti2, xkti2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,2), xktavg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti3, xkti3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,3), xktavg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti4, xkti4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,4), xktavg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti5, xkti5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,5), xktavg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(xkti6, xkti6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(xkt_sp(:,:,6), xktavg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
 
 
@@ -4267,39 +3941,39 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
       do i = 1, nnodex
          do j = 1, nnodey
 
-            rhome  = xnea(i, j) * xme
-            rhomi1 = xn1a(i, j) * xmi1
-            rhomi2 = xn2a(i, j) * xmi2
-            rhomi3 = xn3a(i, j) * xmi3
-            rhomi4 = xn4a(i, j) * xmi4
-            rhomi5 = xn5a(i, j) * xmi5
-            rhomi6 = xn6a(i, j) * xmi6
+            rhome  = xn_sp(i, j, 0) * xme
+            rhomi1 = xn_sp(i, j, 1) * xm_sp(1)
+            rhomi2 = xn_sp(i, j, 2) * xm_sp(2)
+            rhomi3 = xn_sp(i, j, 3) * xm_sp(3)
+            rhomi4 = xn_sp(i, j, 4) * xm_sp(4)
+            rhomi5 = xn_sp(i, j, 5) * xm_sp(5)
+            rhomi6 = xn_sp(i, j, 6) * xm_sp(6)
 
-            rhom1(i,j) = xn1a(i, j) * xmi1
+            rhom1(i,j) = xn_sp(i, j, 1) * xm_sp(1)
 
 
-            presse  = xnea(i, j) * xkte(i, j)
-            pressi1 = xn1a(i, j) * xkti(i, j)
-            pressi2 = xn2a(i, j) * xkti2(i, j)
-            pressi3 = xn3a(i, j) * xkti3(i, j)
-            pressi4 = xn4a(i, j) * xkti4(i, j)
-            pressi5 = xn5a(i, j) * xkti5(i, j)
-            pressi6 = xn6a(i, j) * xkti6(i, j)
+            presse  = xn_sp(i, j, 0) * xkt_sp(i, j, 0)
+            pressi1 = xn_sp(i, j, 1) * xkt_sp(i, j, 1)
+            pressi2 = xn_sp(i, j, 2) * xkt_sp(i, j, 2)
+            pressi3 = xn_sp(i, j, 3) * xkt_sp(i, j, 3)
+            pressi4 = xn_sp(i, j, 4) * xkt_sp(i, j, 4)
+            pressi5 = xn_sp(i, j, 5) * xkt_sp(i, j, 5)
+            pressi6 = xn_sp(i, j, 6) * xkt_sp(i, j, 6)
 
 c           pressi(i, j) = presse + pressi1 pressi2 + pressi3
 c     &                             + pressi4 pressi5 + pressi6
             pressi(i, j) = pressi1
 
-            xnuee = 2.859e-27 * xnea(i,j) * xlnlam /
-     &                      (sqrt(xme) * (xkte(i,j)/q)**1.5)
+            xnuee = 2.859e-27 * xn_sp(i,j, 0) * xlnlam /
+     &                      (sqrt(xme) * (xkt_sp(i,j, 0)/q)**1.5)
 
-            xnuii = 2.859e-27 * xn1a(i,j) * xlnlam /
-     &                      (sqrt(xmi1) * (xkti(i,j)/q)**1.5)
+            xnuii = 2.859e-27 * xn_sp(i,j, 1) * xlnlam /
+     &                      (sqrt(xm_sp(1)) * (xkt_sp(i,j, 1)/q)**1.5)
 
-            if(xnuii >= 100.*epsilon(eta1))then
+            if(xnuii >= 100.*epsilon(eta_sp(1)))then
 
-               vthi0 = sqrt(2.0 * xkti(i,j) / xmi1)
-               vthe0 = sqrt(2.0 * xkte(i,j) / xme)
+               vthi0 = sqrt(2.0 * xkt_sp(i,j, 1) / xm_sp(1))
+               vthe0 = sqrt(2.0 * xkt_sp(i,j, 0) / xme)
 
                tauii = 1.0 / xnuii
                if (eqtype/='tokamak') then !JCW mirror, dipole
@@ -4358,9 +4032,9 @@ c     &                             + pressi4 pressi5 + pressi6
                if(myid==0) then
                   if(j .eq. 16) then
                      write(6, 1312) i, taup, tauii, xnustar, epsa,
-     &                  xnea(i,j), xkti(i,j)
+     &                  xn_sp(i,j, 0), xkt_sp(i,j, 1)
                      write(15,1312) i, taup, tauii, xnustar, epsa,
-     &                  xnea(i,j), xkti(i,j)
+     &                  xn_sp(i,j, 0), xkt_sp(i,j, 1)
                   end if
                end if
 
@@ -4375,27 +4049,33 @@ c     &                             + pressi4 pressi5 + pressi6
 
             signb = b0 / abs(b0)
 
-            omgce(i, j)  = qe  * bmod(i, j) / xme  * signb
-            omgci1(i, j) = qi1 * bmod(i, j) / xmi1 * signb
-            omgci2(i, j) = qi2 * bmod(i, j) / xmi2 * signb
-            omgci3(i, j) = qi3 * bmod(i, j) / xmi3 * signb
-            omgci4(i, j) = qi4 * bmod(i, j) / xmi4 * signb
-            omgci5(i, j) = qi5 * bmod(i, j) / xmi5 * signb
-            omgci6(i, j) = qi6 * bmod(i, j) / xmi6 * signb
-            omgci_slo(i, j) = qi_slo * bmod(i, j) / xmi_slo * signb
+            omgc_sp(i, j, 0)  = qe  * bmod(i, j) / xme  * signb
+            omgc_sp(i, j, 1) = q_sp(1) * bmod(i, j) / xm_sp(1) * signb
+            omgc_sp(i, j, 2) = q_sp(2) * bmod(i, j) / xm_sp(2) * signb
+            omgc_sp(i, j, 3) = q_sp(3) * bmod(i, j) / xm_sp(3) * signb
+            omgc_sp(i, j, 4) = q_sp(4) * bmod(i, j) / xm_sp(4) * signb
+            omgc_sp(i, j, 5) = q_sp(5) * bmod(i, j) / xm_sp(5) * signb
+            omgc_sp(i, j, 6) = q_sp(6) * bmod(i, j) / xm_sp(6) * signb
+            omgc_sp(i, j, 7) = q_sp(7) * bmod(i, j) / xm_sp(7) * signb
 
-            omgpe2(i, j) = xnea(i ,j) * qe**2  / (eps0 * xme)
-            omgp12(i, j) = xn1a(i, j) * qi1**2 / (eps0 * xmi1)
-            omgp22(i, j) = xn2a(i, j) * qi2**2 / (eps0 * xmi2)
-            omgp32(i, j) = xn3a(i, j) * qi3**2 / (eps0 * xmi3)
-            omgp42(i, j) = xn4a(i, j) * qi4**2 / (eps0 * xmi4)
-            omgp52(i, j) = xn5a(i, j) * qi5**2 / (eps0 * xmi5)
-            omgp62(i, j) = xn6a(i, j) * qi6**2 / (eps0 * xmi6)
-            omgp2_slo(i, j) = xna_slo(i, j) * qi_slo**2
-     &                                         / (eps0 * xmi_slo)
+            omgp2_sp(i, j, 0) = xn_sp(i ,j, 0) * qe**2  / (eps0 * xme)
+            omgp2_sp(i, j, 1) = xn_sp(i, j, 1) * q_sp(1)**2 / (eps0 *
+     &         xm_sp(1))
+            omgp2_sp(i, j, 2) = xn_sp(i, j, 2) * q_sp(2)**2 / (eps0 *
+     &         xm_sp(2))
+            omgp2_sp(i, j, 3) = xn_sp(i, j, 3) * q_sp(3)**2 / (eps0 *
+     &         xm_sp(3))
+            omgp2_sp(i, j, 4) = xn_sp(i, j, 4) * q_sp(4)**2 / (eps0 *
+     &         xm_sp(4))
+            omgp2_sp(i, j, 5) = xn_sp(i, j, 5) * q_sp(5)**2 / (eps0 *
+     &         xm_sp(5))
+            omgp2_sp(i, j, 6) = xn_sp(i, j, 6) * q_sp(6)**2 / (eps0 *
+     &         xm_sp(6))
+            omgp2_sp(i, j, 7) = xn_sp(i, j, 7) * q_sp(7)**2
+     &                                         / (eps0 * xm_sp(7))
 
-            omglh2i = 1.0 / (omgci1(i,j)**2 + omgp12(i,j))
-     &           + 1.0 / abs(omgci1(i,j) * omgce(i,j))
+            omglh2i = 1.0 / (omgc_sp(i,j, 1)**2 + omgp2_sp(i,j, 1))
+     &           + 1.0 / abs(omgc_sp(i,j, 1) * omgc_sp(i,j, 0))
 
 
             omglh(i,j) =  sqrt(1.0 / omglh2i)
@@ -4405,21 +4085,35 @@ c     &                             + pressi4 pressi5 + pressi6
             xc(i,j) = -zi / omgrfc / eps0 * xjy(i,j)
             xd(i,j) = -zi / omgrfc / eps0 * xjz(i,j)
 
-            capk_perp = 1.0 - omgpe2(i,j) / (omgrfc**2 - omgce(i,j)**2)
-     &                      - omgp12(i,j) / (omgrfc**2 - omgci1(i,j)**2)
-     &                      - omgp22(i,j) / (omgrfc**2 - omgci2(i,j)**2)
-     &                      - omgp32(i,j) / (omgrfc**2 - omgci3(i,j)**2)
-     &                      - omgp42(i,j) / (omgrfc**2 - omgci4(i,j)**2)
-     &                      - omgp52(i,j) / (omgrfc**2 - omgci5(i,j)**2)
-     &                      - omgp62(i,j) / (omgrfc**2 - omgci6(i,j)**2)
+            capk_perp = 1.0 - omgp2_sp(i,j, 0) / (omgrfc**2 - omgc_sp(i,
+     &         j, 0)**2)
+     &                      - omgp2_sp(i,j, 1) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 1)**2)
+     &                      - omgp2_sp(i,j, 2) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 2)**2)
+     &                      - omgp2_sp(i,j, 3) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 3)**2)
+     &                      - omgp2_sp(i,j, 4) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 4)**2)
+     &                      - omgp2_sp(i,j, 5) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 5)**2)
+     &                      - omgp2_sp(i,j, 6) / (omgrfc**2 - omgc_sp(i,
+     &                      j, 6)**2)
 
-            capk_x =(omgce(i,j) * omgpe2(i,j)/(omgrfc**2-omgce(i,j)**2)
-     &            + omgci1(i,j) * omgp12(i,j)/(omgrfc**2-omgci1(i,j)**2)
-     &            + omgci2(i,j) * omgp22(i,j)/(omgrfc**2-omgci2(i,j)**2)
-     &            + omgci3(i,j) * omgp32(i,j)/(omgrfc**2-omgci3(i,j)**2)
-     &            + omgci4(i,j) * omgp42(i,j)/(omgrfc**2-omgci4(i,j)**2)
-     &            + omgci5(i,j) * omgp52(i,j)/(omgrfc**2-omgci5(i,j)**2)
-     &           + omgci6(i,j) * omgp62(i,j)/(omgrfc**2-omgci6(i,j)**2))
+            capk_x =(omgc_sp(i,j, 0) * omgp2_sp(i,j,
+     &         0)/(omgrfc**2-omgc_sp(i,j, 0)**2)
+     &            + omgc_sp(i,j, 1) * omgp2_sp(i,j,
+     &            1)/(omgrfc**2-omgc_sp(i,j, 1)**2)
+     &            + omgc_sp(i,j, 2) * omgp2_sp(i,j,
+     &            2)/(omgrfc**2-omgc_sp(i,j, 2)**2)
+     &            + omgc_sp(i,j, 3) * omgp2_sp(i,j,
+     &            3)/(omgrfc**2-omgc_sp(i,j, 3)**2)
+     &            + omgc_sp(i,j, 4) * omgp2_sp(i,j,
+     &            4)/(omgrfc**2-omgc_sp(i,j, 4)**2)
+     &            + omgc_sp(i,j, 5) * omgp2_sp(i,j,
+     &            5)/(omgrfc**2-omgc_sp(i,j, 5)**2)
+     &           + omgc_sp(i,j, 6) * omgp2_sp(i,j,
+     &           6)/(omgrfc**2-omgc_sp(i,j, 6)**2))
      &             / omgrf
 
            left  = capk_perp - capk_x
@@ -4451,31 +4145,31 @@ c     &                             + pressi4 pressi5 + pressi6
          write (15, *) 'kalfven = ', kalfven, 'm-1'
          write (6,  *) 'kalfven = ', kalfven, 'm-1'
 
-         write (15, *) 'kperprhoi1 = ', kperprhoi1
-         write (15, *) 'kperprhoi2 = ', kperprhoi2
-         write (15, *) 'kperprhoi3 = ', kperprhoi3
-         write (15, *) 'kperprhoi4 = ', kperprhoi4
-         write (15, *) 'kperprhoi5 = ', kperprhoi5
+         write (15, *) 'kperprhoi1 = ', kperprhoi_sp(1)
+         write (15, *) 'kperprhoi2 = ', kperprhoi_sp(2)
+         write (15, *) 'kperprhoi3 = ', kperprhoi_sp(3)
+         write (15, *) 'kperprhoi4 = ', kperprhoi_sp(4)
+         write (15, *) 'kperprhoi5 = ', kperprhoi_sp(5)
 
-         write (6, *) 'kperprhoi1 = ', kperprhoi1
-         write (6, *) 'kperprhoi2 = ', kperprhoi2
-         write (6, *) 'kperprhoi3 = ', kperprhoi3
-         write (6, *) 'kperprhoi4 = ', kperprhoi4
-         write (6, *) 'kperprhoi5 = ', kperprhoi5
+         write (6, *) 'kperprhoi1 = ', kperprhoi_sp(1)
+         write (6, *) 'kperprhoi2 = ', kperprhoi_sp(2)
+         write (6, *) 'kperprhoi3 = ', kperprhoi_sp(3)
+         write (6, *) 'kperprhoi4 = ', kperprhoi_sp(4)
+         write (6, *) 'kperprhoi5 = ', kperprhoi_sp(5)
 
-         write (15, *) 'eta1 = ', eta1
-         write (15, *) 'eta2 = ', eta2
-         write (15, *) 'eta3 = ', eta3
-         write (15, *) 'eta4 = ', eta4
-         write (15, *) 'eta5 = ', eta5
-         write (15, *) 'eta6 = ', eta6
+         write (15, *) 'eta1 = ', eta_sp(1)
+         write (15, *) 'eta2 = ', eta_sp(2)
+         write (15, *) 'eta3 = ', eta_sp(3)
+         write (15, *) 'eta4 = ', eta_sp(4)
+         write (15, *) 'eta5 = ', eta_sp(5)
+         write (15, *) 'eta6 = ', eta_sp(6)
 
-         write (6, *) 'eta1 = ', eta1
-         write (6, *) 'eta2 = ', eta2
-         write (6, *) 'eta3 = ', eta3
-         write (6, *) 'eta4 = ', eta4
-         write (6, *) 'eta5 = ', eta5
-         write (6, *) 'eta6 = ', eta6
+         write (6, *) 'eta1 = ', eta_sp(1)
+         write (6, *) 'eta2 = ', eta_sp(2)
+         write (6, *) 'eta3 = ', eta_sp(3)
+         write (6, *) 'eta4 = ', eta_sp(4)
+         write (6, *) 'eta5 = ', eta_sp(5)
+         write (6, *) 'eta6 = ', eta_sp(6)
 
          write(15, 920)
          write(15, 164)
@@ -4490,35 +4184,35 @@ c     &                             + pressi4 pressi5 + pressi6
 
       do i = 1, nnodex
          do j = 1, nnodey
-            reomg1a(i,j) = omgrf / omgci1(i, j)
-            reomg2a(i,j) = omgrf / omgci2(i, j)
-            reomg3a(i,j) = omgrf / omgci3(i, j)
+            reomg1a(i,j) = omgrf / omgc_sp(i, j, 1)
+            reomg2a(i,j) = omgrf / omgc_sp(i, j, 2)
+            reomg3a(i,j) = omgrf / omgc_sp(i, j, 3)
             reomglha(i,j) = omgrf / omglh(i, j)
          end do
       end do
 
       j = jequat
       do i = 1, nnodex
-         reomg1 = omgrf / omgci1(i, j)
-         reomg2 = omgrf / omgci2(i, j)
-         reomg3 = omgrf / omgci3(i, j)
-         reomg4 = omgrf / omgci4(i, j)
-         reomg5 = omgrf / omgci5(i, j)
-         reomg6 = omgrf / omgci6(i, j)
+         reomg1 = omgrf / omgc_sp(i, j, 1)
+         reomg2 = omgrf / omgc_sp(i, j, 2)
+         reomg3 = omgrf / omgc_sp(i, j, 3)
+         reomg4 = omgrf / omgc_sp(i, j, 4)
+         reomg5 = omgrf / omgc_sp(i, j, 5)
+         reomg6 = omgrf / omgc_sp(i, j, 6)
 
-         reomgpi = sqrt(omgp12(i,j))
+         reomgpi = sqrt(omgp2_sp(i,j, 1))
          reomglh = reomglha(i,j)
 
-         teev = xkte(i,j) / q
+         teev = xkt_sp(i,j, 0) / q
          re_acold = real(acold(i,j))
 
          if (myid==0) then
             write(6, 2163)i, capr(i), x(i), btau(i, j),
      &         bmod(i,j), reomg1, reomg2, reomg3, reomgpi, reomglh,
-     &         xnea(i,j), re_acold
+     &         xn_sp(i,j, 0), re_acold
             write(15, 2163)i, capr(i), x(i), btau(i, j),
      &         bmod(i,j), reomg1, reomg2, reomg3, reomgpi, reomglh,
-     &         xnea(i,j), re_acold
+     &         xn_sp(i,j, 0), re_acold
          end if
       end do
 
@@ -4534,17 +4228,17 @@ c     &                             + pressi4 pressi5 + pressi6
 
       i = icenter
       do j = 1, nnodey
-         reomg1 = omgrf / omgci1(i, j)
-         reomg2 = omgrf / omgci2(i, j)
-         reomg3 = omgrf / omgci3(i, j)
-         reomg4 = omgrf / omgci4(i, j)
-         reomg5 = omgrf / omgci5(i, j)
-         reomg6 = omgrf / omgci6(i, j)
+         reomg1 = omgrf / omgc_sp(i, j, 1)
+         reomg2 = omgrf / omgc_sp(i, j, 2)
+         reomg3 = omgrf / omgc_sp(i, j, 3)
+         reomg4 = omgrf / omgc_sp(i, j, 4)
+         reomg5 = omgrf / omgc_sp(i, j, 5)
+         reomg6 = omgrf / omgc_sp(i, j, 6)
 
-         reomgpi = sqrt(omgp12(i,j))
+         reomgpi = sqrt(omgp2_sp(i,j, 1))
          reomglh = reomglha(i,j)
 
-         teev = xkte(i,j) / q
+         teev = xkt_sp(i,j, 0) / q
 
          if (myid==0) then
 c            write(6, 2163)j, capr(i), y(j), btau(i, j),
@@ -4556,10 +4250,10 @@ c     &         xnea(i,j), re_acold
 
             write(6, 2163)j, capr(i), y(j), btau(i, j),
      &         bmod(i,j), reomg1, reomg2, reomg3, reomgpi, reomglh,
-     &         xnea(i,j), re_acold
+     &         xn_sp(i,j, 0), re_acold
             write(15, 2163)j, capr(i), y(j), btau(i, j),
      &         bmod(i,j), reomg1, reomg2, reomg3, reomgpi, reomglh,
-     &         xnea(i,j), re_acold
+     &         xn_sp(i,j, 0), re_acold
          endif
       end do
 
@@ -4582,20 +4276,22 @@ c     &         xnea(i,j), re_acold
 
       j = jequat
       do i = 1, nnodex
-         t1ev = xkti(i,j)  / q
-         t2ev = xkti2(i,j) / q
-         t3ev = xkti3(i,j) / q
-         t4ev = xkti4(i,j) / q
-         t5ev = xkti5(i,j) / q
-         t6ev = xkti6(i,j) / q
+         t1ev = xkt_sp(i,j, 1)  / q
+         t2ev = xkt_sp(i,j, 2) / q
+         t3ev = xkt_sp(i,j, 3) / q
+         t4ev = xkt_sp(i,j, 4) / q
+         t5ev = xkt_sp(i,j, 5) / q
+         t6ev = xkt_sp(i,j, 6) / q
 
          if (myid==0) then
             write(6, 2163) i, capr(i), x(i), bmod(i,j),
-     &           xn1a(i,j), t1ev, xn2a(i,j), t2ev, xn3a(i,j), t3ev,
-     &           xnea(i,j), xn4a(i,j)
+     &           xn_sp(i,j, 1), t1ev, xn_sp(i,j, 2), t2ev, xn_sp(i,j,
+     &           3), t3ev,
+     &           xn_sp(i,j, 0), xn_sp(i,j, 4)
             write(15, 2163)i, capr(i), x(i), bmod(i,j),
-     &           xn1a(i,j), t1ev, xn2a(i,j), t2ev, xn3a(i,j), t3ev,
-     &           xnea(i,j), xn4a(i,j)
+     &           xn_sp(i,j, 1), t1ev, xn_sp(i,j, 2), t2ev, xn_sp(i,j,
+     &           3), t3ev,
+     &           xn_sp(i,j, 0), xn_sp(i,j, 4)
          endif
       end do
 
@@ -4933,7 +4629,7 @@ c            end if
       do i = 1, nnodex
          do j = 1, nnodey
             if (psi(i,j) .gt. psilim .and. nboundary .eq. 1) cycle
-            alphae = sqrt(2.0 * xkte(i,j) / xme)
+            alphae = sqrt(2.0 * xkt_sp(i,j, 0) / xme)
             do n = nkx1, nkx2, max(nkx2 - nkx1, 1)
                do m = nky1, nky2, max(nky2 - nky1, 1)
                   zetai = (uzx(i, j) * xkxsav(n) + uzy(i, j) * xkysav(m)
@@ -5353,8 +5049,10 @@ c              if (nperp .gt. 1.0) then
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   z1, xkte, xkti, xmi1, omgrf, omgci1, omgce, xkphi,
-     &   omgpe2, omgp12, xme, upshift, nphi, rt, 0, capr, y, jmid,
+     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
+     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
+     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
+     &   capr, y, jmid,
      &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
      &   xk_cutoff)
 
@@ -5365,8 +5063,10 @@ c              if (nperp .gt. 1.0) then
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   z1, xkte, xkti, xmi1, omgrf, omgci1, omgce, xkphi,
-     &   omgpe2, omgp12, xme, upshift, nphi, rt, 0, capr, y, jmid,
+     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
+     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
+     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 0,
+     &   capr, y, jmid,
      &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
      &   xk_cutoff)
 
@@ -5380,8 +5080,10 @@ c              if (nperp .gt. 1.0) then
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
      &   myid, nproc, icontxt,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   z1, xkte, xkti, xmi1, omgrf, omgci1, omgce, xkphi,
-     &   omgpe2, omgp12, xme, upshift, nphi, rt, 1, capr, y, jmid,
+     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
+     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
+     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, 1,
+     &   capr, y, jmid,
      &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
      &   xk_cutoff)
 
@@ -5638,7 +5340,8 @@ c              if (nperp .gt. 1.0) then
 *     Calculate minimum and maximum xkprl
 *     -----------------------------------
       call profstart('range of k_parallel')
-      kz_range = wave_kz_range(points(omgci2 / (2.0 * vthi20)), myid,
+      kz_range = wave_kz_range(points(omgc_sp(:,:,
+     &   2) / (2.0 * vthi0_sp(2))), myid,
      &                         nproc)
       call profend('range of k_parallel', .true.)
 
@@ -5688,15 +5391,21 @@ c              if (nperp .gt. 1.0) then
 !*     --------------------------------------------
       do i = 1, nnodex
          do j = 1, nnodey
-            xjpx(i,j) = xjpxe(i,j) + xjpx1(i,j) + xjpx2(i,j)+ xjpx3(i,j)
-     &                + xjpx4(i,j) + xjpx5(i,j) + xjpx6(i,j)
-     &                + xj_slox(i, j)
-            xjpy(i,j) = xjpye(i,j) + xjpy1(i,j) + xjpy2(i,j)+ xjpy3(i,j)
-     &                + xjpy4(i,j) + xjpy5(i,j) + xjpy6(i,j)
-     &                + xj_sloy(i, j)
-            xjpz(i,j) = xjpze(i,j) + xjpz1(i,j) + xjpz2(i,j)+ xjpz3(i,j)
-     &                + xjpz4(i,j) + xjpz5(i,j) + xjpz6(i,j)
-     &                + xj_sloz(i, j)
+            xjpx(i,j) = xjp_sp(i,j, 1, 0) + xjp_sp(i,j, 1,
+     &         1) + xjp_sp(i,j, 1, 2)+ xjp_sp(i,j, 1, 3)
+     &                + xjp_sp(i,j, 1, 4) + xjp_sp(i,j, 1,
+     &                5) + xjp_sp(i,j, 1, 6)
+     &                + xjp_sp(i, j, 1, 7)
+            xjpy(i,j) = xjp_sp(i,j, 2, 0) + xjp_sp(i,j, 2,
+     &         1) + xjp_sp(i,j, 2, 2)+ xjp_sp(i,j, 2, 3)
+     &                + xjp_sp(i,j, 2, 4) + xjp_sp(i,j, 2,
+     &                5) + xjp_sp(i,j, 2, 6)
+     &                + xjp_sp(i, j, 2, 7)
+            xjpz(i,j) = xjp_sp(i,j, 3, 0) + xjp_sp(i,j, 3,
+     &         1) + xjp_sp(i,j, 3, 2)+ xjp_sp(i,j, 3, 3)
+     &                + xjp_sp(i,j, 3, 4) + xjp_sp(i,j, 3,
+     &                5) + xjp_sp(i,j, 3, 6)
+     &                + xjp_sp(i, j, 3, 7)
 
          end do
       end do
@@ -5720,17 +5429,17 @@ c              if (nperp .gt. 1.0) then
      &                      + uzz(i,j) * xjpz(i,j)
 
 
-            xjpxe_lab(i,j)   = uxx(i,j) * xjpxe(i,j)
-     &                       + uyx(i,j) * xjpye(i,j)
-     &                       + uzx(i,j) * xjpze(i,j)
+            xjpxe_lab(i,j)   = uxx(i,j) * xjp_sp(i,j, 1, 0)
+     &                       + uyx(i,j) * xjp_sp(i,j, 2, 0)
+     &                       + uzx(i,j) * xjp_sp(i,j, 3, 0)
 
-            xjpye_lab(i,j)   = uxy(i,j) * xjpxe(i,j)
-     &                       + uyy(i,j) * xjpye(i,j)
-     &                       + uzy(i,j) * xjpze(i,j)
+            xjpye_lab(i,j)   = uxy(i,j) * xjp_sp(i,j, 1, 0)
+     &                       + uyy(i,j) * xjp_sp(i,j, 2, 0)
+     &                       + uzy(i,j) * xjp_sp(i,j, 3, 0)
 
-            xjpze_lab(i,j)   = uxz(i,j) * xjpxe(i,j)
-     &                       + uyz(i,j) * xjpye(i,j)
-     &                       + uzz(i,j) * xjpze(i,j)
+            xjpze_lab(i,j)   = uxz(i,j) * xjp_sp(i,j, 1, 0)
+     &                       + uyz(i,j) * xjp_sp(i,j, 2, 0)
+     &                       + uzz(i,j) * xjp_sp(i,j, 3, 0)
 
 
          end do
@@ -5787,24 +5496,11 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 !     allocate arrays
 !     -----------------
 
-      allocate( bqlavg_e(nuper, nupar, nnoderho) )
-      allocate( cqlavg_e(nuper, nupar, nnoderho) )
-      allocate( eqlavg_e(nuper, nupar, nnoderho) )
-      allocate( fqlavg_e(nuper, nupar, nnoderho) )
-      bqlavg_e = 0.0
-      cqlavg_e = 0.0
-      eqlavg_e = 0.0
-      fqlavg_e = 0.0
-
-
-      allocate( bqlavg_i1(nuper, nupar, nnoderho) )
-      allocate( cqlavg_i1(nuper, nupar, nnoderho) )
-      allocate( eqlavg_i1(nuper, nupar, nnoderho) )
-      allocate( fqlavg_i1(nuper, nupar, nnoderho) )
-      bqlavg_i1 = 0.0
-      cqlavg_i1 = 0.0
-      eqlavg_i1 = 0.0
-      fqlavg_i1 = 0.0
+      do is = 0, 6
+         if (is .gt. 1 .and. eta_sp(is) < 100.*epsilon(1.0)) cycle
+         allocate(ql(is)%c(nuper, nupar, nnoderho, 4))
+         ql(is)%c = 0.0
+      end do
 
       allocate( bqlavg_work(nuper, nupar, nnoderho) )
       allocate( cqlavg_work(nuper, nupar, nnoderho) )
@@ -5816,63 +5512,6 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       fqlavg_work = 0.0
 
 
-      if(eta2 >= 100.*epsilon(eta1))then
-         allocate( bqlavg_i2(nuper, nupar, nnoderho) )
-         allocate( cqlavg_i2(nuper, nupar, nnoderho) )
-         allocate( eqlavg_i2(nuper, nupar, nnoderho) )
-         allocate( fqlavg_i2(nuper, nupar, nnoderho) )
-         bqlavg_i2 = 0.0
-         cqlavg_i2 = 0.0
-         eqlavg_i2 = 0.0
-         fqlavg_i2 = 0.0
-      end if
-
-      if(eta3 >= 100.*epsilon(eta1))then
-         allocate( bqlavg_i3(nuper, nupar, nnoderho) )
-         allocate( cqlavg_i3(nuper, nupar, nnoderho) )
-         allocate( eqlavg_i3(nuper, nupar, nnoderho) )
-         allocate( fqlavg_i3(nuper, nupar, nnoderho) )
-         bqlavg_i3 = 0.0
-         cqlavg_i3 = 0.0
-         eqlavg_i3 = 0.0
-         fqlavg_i3 = 0.0
-      end if
-
-      if(eta4 >= 100.*epsilon(eta1))then
-         allocate( bqlavg_i4(nuper, nupar, nnoderho) )
-         allocate( cqlavg_i4(nuper, nupar, nnoderho) )
-         allocate( eqlavg_i4(nuper, nupar, nnoderho) )
-         allocate( fqlavg_i4(nuper, nupar, nnoderho) )
-         bqlavg_i4 = 0.0
-         cqlavg_i4 = 0.0
-         eqlavg_i4 = 0.0
-         fqlavg_i4 = 0.0
-      end if
-
-      if(eta5 >= 100.*epsilon(eta1))then
-         allocate( bqlavg_i5(nuper, nupar, nnoderho) )
-         allocate( cqlavg_i5(nuper, nupar, nnoderho) )
-         allocate( eqlavg_i5(nuper, nupar, nnoderho) )
-         allocate( fqlavg_i5(nuper, nupar, nnoderho) )
-         bqlavg_i5 = 0.0
-         cqlavg_i5 = 0.0
-         eqlavg_i5 = 0.0
-         fqlavg_i5 = 0.0
-      end if
-
-      if(eta6 >= 100.*epsilon(eta1))then
-         allocate( bqlavg_i6(nuper, nupar, nnoderho) )
-         allocate( cqlavg_i6(nuper, nupar, nnoderho) )
-         allocate( eqlavg_i6(nuper, nupar, nnoderho) )
-         allocate( fqlavg_i6(nuper, nupar, nnoderho) )
-         bqlavg_i6 = 0.0
-         cqlavg_i6 = 0.0
-         eqlavg_i6 = 0.0
-         fqlavg_i6 = 0.0
-      end if
-
-
-
       if (nzeta_wdote .gt. 0) then
 
       ! ------------------ !
@@ -5882,18 +5521,21 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       call profstart('QL e')
 
 
-      call ql_myra_write(bqlavg_e, cqlavg_e,
-     &   eqlavg_e, fqlavg_e, wdote, fx0e, fy0e, fz0e,
+      call ql_myra_write(ql(0)%c(:,:,:,1), ql(0)%c(:,:,:,2),
+     &   ql(0)%c(:,:,:,3), ql(0)%c(:,:,:,4), wdot_sp(:,:,0), fx0_sp(:,:,
+     &   0), fy0_sp(:,:,0), fz0_sp(:,:,0),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xme, qe, xkte, omgce, omgpe2, lmaxe, xkxsav, xkysav,
+     &   xme, qe, xkt_sp(:,:,0), omgc_sp(:,:,0), omgp2_sp(:,:,0), lmaxe,
+     &   xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomea, psi, psilim, nboundary, myid, nproc,
      &   gradprlb, bmod, 0, bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(0), df_cql_uprp_sp(:,:,:,0), df_cql_uprl_sp(:,:,:,0),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdote, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 !      write(*,*) '*********** Checkpt 3'
@@ -5914,18 +5556,21 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! ------------------ !
       call profstart('QL 1')
 
-      call ql_myra_write(bqlavg_i1, cqlavg_i1,
-     &   eqlavg_i1, fqlavg_i1, wdoti1, fx0i1, fy0i1, fz0i1,
+      call ql_myra_write(ql(1)%c(:,:,:,1), ql(1)%c(:,:,:,2),
+     &   ql(1)%c(:,:,:,3), ql(1)%c(:,:,:,4), wdot_sp(:,:,1), fx0_sp(:,:,
+     &   1), fy0_sp(:,:,1), fz0_sp(:,:,1),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi1, qi1, xkti, omgci1, omgp12, lmax, xkxsav, xkysav,
+     &   xm_sp(1), q_sp(1), xkt_sp(:,:,1), omgc_sp(:,:,1), omgp2_sp(:,:,
+     &   1), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti1, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(1), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc1_mks, df1_cql_uprp, df1_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(1), df_cql_uprp_sp(:,:,:,1), df_cql_uprl_sp(:,:,:,1),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -5938,20 +5583,23 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Minority ions -- !
       ! ------------------ !
 
-      if(eta2 >= 100.*epsilon(eta1))then
+      if(eta_sp(2) >= 100.*epsilon(eta_sp(1)))then
       call profstart('QL 2')
-      call ql_myra_write(bqlavg_i2, cqlavg_i2,
-     &   eqlavg_i2, fqlavg_i2, wdoti2, fx0i2, fy0i2, fz0i2,
+      call ql_myra_write(ql(2)%c(:,:,:,1), ql(2)%c(:,:,:,2),
+     &   ql(2)%c(:,:,:,3), ql(2)%c(:,:,:,4), wdot_sp(:,:,2), fx0_sp(:,:,
+     &   2), fy0_sp(:,:,2), fz0_sp(:,:,2),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi2, qi2, xkti2, omgci2, omgp22, lmax, xkxsav, xkysav,
+     &   xm_sp(2), q_sp(2), xkt_sp(:,:,2), omgc_sp(:,:,2), omgp2_sp(:,:,
+     &   2), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti2, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(2), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc2_mks, df2_cql_uprp, df2_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(2), df_cql_uprp_sp(:,:,:,2), df_cql_uprl_sp(:,:,:,2),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -5964,20 +5612,23 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Third ion species-- !
       ! --------------------- !
 
-      if(eta3 >= 100.*epsilon(eta1))then
+      if(eta_sp(3) >= 100.*epsilon(eta_sp(1)))then
       call profstart('QL 3')
-      call ql_myra_write(bqlavg_i3, cqlavg_i3,
-     &   eqlavg_i3, fqlavg_i3, wdoti3, fx0i3, fy0i3, fz0i3,
+      call ql_myra_write(ql(3)%c(:,:,:,1), ql(3)%c(:,:,:,2),
+     &   ql(3)%c(:,:,:,3), ql(3)%c(:,:,:,4), wdot_sp(:,:,3), fx0_sp(:,:,
+     &   3), fy0_sp(:,:,3), fz0_sp(:,:,3),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi3, qi3, xkti3, omgci3, omgp32, lmax, xkxsav, xkysav,
+     &   xm_sp(3), q_sp(3), xkt_sp(:,:,3), omgc_sp(:,:,3), omgp2_sp(:,:,
+     &   3), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti3, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(3), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc3_mks, df3_cql_uprp, df3_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(3), df_cql_uprp_sp(:,:,:,3), df_cql_uprl_sp(:,:,:,3),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -5992,20 +5643,23 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Fourth ion species-- !
       ! ---------------------- !
 
-      if(eta4 >= 100.*epsilon(eta1))then
+      if(eta_sp(4) >= 100.*epsilon(eta_sp(1)))then
       call profstart('QL 4')
-      call ql_myra_write(bqlavg_i4, cqlavg_i4,
-     &   eqlavg_i4, fqlavg_i4, wdoti4, fx0i4, fy0i4, fz0i4,
+      call ql_myra_write(ql(4)%c(:,:,:,1), ql(4)%c(:,:,:,2),
+     &   ql(4)%c(:,:,:,3), ql(4)%c(:,:,:,4), wdot_sp(:,:,4), fx0_sp(:,:,
+     &   4), fy0_sp(:,:,4), fz0_sp(:,:,4),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi4, qi4, xkti4, omgci4, omgp42, lmax, xkxsav, xkysav,
+     &   xm_sp(4), q_sp(4), xkt_sp(:,:,4), omgc_sp(:,:,4), omgp2_sp(:,:,
+     &   4), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti4, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(4), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc4_mks, df4_cql_uprp, df4_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(4), df_cql_uprp_sp(:,:,:,4), df_cql_uprl_sp(:,:,:,4),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -6018,20 +5672,23 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Fifth ion species-- !
       ! --------------------- !
 
-      if(eta5 >= 100.*epsilon(eta1))then
+      if(eta_sp(5) >= 100.*epsilon(eta_sp(1)))then
       call profstart('QL 5')
-      call ql_myra_write(bqlavg_i5, cqlavg_i5,
-     &   eqlavg_i5, fqlavg_i5, wdoti5, fx0i5, fy0i5, fz0i5,
+      call ql_myra_write(ql(5)%c(:,:,:,1), ql(5)%c(:,:,:,2),
+     &   ql(5)%c(:,:,:,3), ql(5)%c(:,:,:,4), wdot_sp(:,:,5), fx0_sp(:,:,
+     &   5), fy0_sp(:,:,5), fz0_sp(:,:,5),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi5, qi5, xkti5, omgci5, omgp52, lmax, xkxsav, xkysav,
+     &   xm_sp(5), q_sp(5), xkt_sp(:,:,5), omgc_sp(:,:,5), omgp2_sp(:,:,
+     &   5), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti5, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(5), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc5_mks, df5_cql_uprp, df5_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(5), df_cql_uprp_sp(:,:,:,5), df_cql_uprl_sp(:,:,:,5),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -6045,20 +5702,23 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Sixth ion species-- !
       ! --------------------- !
 
-      if(eta6 >= 100.*epsilon(eta1))then
+      if(eta_sp(6) >= 100.*epsilon(eta_sp(1)))then
       call profstart('QL 6')
-      call ql_myra_write(bqlavg_i6, cqlavg_i6,
-     &   eqlavg_i6, fqlavg_i6, wdoti6, fx0i6, fy0i6, fz0i6,
+      call ql_myra_write(ql(6)%c(:,:,:,1), ql(6)%c(:,:,:,2),
+     &   ql(6)%c(:,:,:,3), ql(6)%c(:,:,:,4), wdot_sp(:,:,6), fx0_sp(:,:,
+     &   6), fy0_sp(:,:,6), fz0_sp(:,:,6),
      &   dvol, nrhomax, nnoderho, drho, dx, dy,
      &   nxmx, nymx, nnodex, nnodey, nkx1, nkx2, nky1, nky2,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi6, qi6, xkti6, omgci6, omgp62, lmax, xkxsav, xkysav,
+     &   xm_sp(6), q_sp(6), xkt_sp(:,:,6), omgc_sp(:,:,6), omgp2_sp(:,:,
+     &   6), lmax, xkxsav, xkysav,
      &   ealphak, ebetak, ebk, nphi, capr,
      &   uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz, icontxt,
      &   xx, yy, xnuomia, psi, psilim, nboundary, myid, nproc,
-     &   gradprlb, bmod, ndisti6, bmod_mid, nupar, nuper, n_psi,
+     &   gradprlb, bmod, ndist_sp(6), bmod_mid, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
-     &   vc6_mks, df6_cql_uprp, df6_cql_uprl, rho, rho_a, omgrf,
+     &   vc_mks_sp(6), df_cql_uprp_sp(:,:,:,6), df_cql_uprl_sp(:,:,:,6),
+     &   rho, rho_a, omgrf,
      &   nzeta_wdoti, dldbavg, upshift, xk_cutoff, akprl_min,
      &   use_new_wdot)
 
@@ -6086,13 +5746,15 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! ------------------ !
 
 
-      call wdot_qlcheck(wdote_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,0),
      &   nnoderho, nrhomax,
-     &   bqlavg_e, cqlavg_e, xme, omgrf, xkteavg, 0,
+     &   ql(0)%c(:,:,:,1), ql(0)%c(:,:,:,2), xme, omgrf, xktavg_sp(:,0),
+     &   0,
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfdupere, dfdupare, fperpe,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vce_mks, dfe_cql_uprp, dfe_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(0), df_cql_uprp_sp(:,:,:,0), df_cql_uprl_sp(:,:,:,0),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
 
@@ -6101,13 +5763,15 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Majority ions -- !
       ! ------------------ !
 
-      call wdot_qlcheck(wdoti1_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,1),
      &   nnoderho, nrhomax,
-     &   bqlavg_i1, cqlavg_i1, xmi1, omgrf, xktiavg, ndisti1,
+     &   ql(1)%c(:,:,:,1), ql(1)%c(:,:,:,2), xm_sp(1), omgrf,
+     &   xktavg_sp(:,1), ndist_sp(1),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper1, dfdupar1, fperp1,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc1_mks, df1_cql_uprp, df1_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(1), df_cql_uprp_sp(:,:,:,1), df_cql_uprl_sp(:,:,:,1),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
 
@@ -6116,15 +5780,17 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Minority ions -- !
       ! ------------------ !
 
-      if(eta2 >= 100.*epsilon(eta1))then
+      if(eta_sp(2) >= 100.*epsilon(eta_sp(1)))then
 
-      call wdot_qlcheck(wdoti2_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,2),
      &   nnoderho, nrhomax,
-     &   bqlavg_i2, cqlavg_i2, xmi2, omgrf, xkti2avg, ndisti2,
+     &   ql(2)%c(:,:,:,1), ql(2)%c(:,:,:,2), xm_sp(2), omgrf,
+     &   xktavg_sp(:,2), ndist_sp(2),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper2, dfdupar2, fperp2,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc2_mks, df2_cql_uprp, df2_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(2), df_cql_uprp_sp(:,:,:,2), df_cql_uprl_sp(:,:,:,2),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
       end if
@@ -6135,15 +5801,17 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Third ion species-- !
       ! --------------------- !
 
-      if(eta3 >= 100.*epsilon(eta1))then
+      if(eta_sp(3) >= 100.*epsilon(eta_sp(1)))then
 
-      call wdot_qlcheck(wdoti3_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,3),
      &   nnoderho, nrhomax,
-     &   bqlavg_i3, cqlavg_i3, xmi3, omgrf, xkti3avg, ndisti3,
+     &   ql(3)%c(:,:,:,1), ql(3)%c(:,:,:,2), xm_sp(3), omgrf,
+     &   xktavg_sp(:,3), ndist_sp(3),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper3, dfdupar3, fperp3,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc3_mks, df3_cql_uprp, df3_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(3), df_cql_uprp_sp(:,:,:,3), df_cql_uprl_sp(:,:,:,3),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
       end if
@@ -6152,15 +5820,17 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Fourth ion species-- !
       ! --------------------- !
 
-      if(eta4 >= 100.*epsilon(eta1))then
+      if(eta_sp(4) >= 100.*epsilon(eta_sp(1)))then
 
-      call wdot_qlcheck(wdoti4_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,4),
      &   nnoderho, nrhomax,
-     &   bqlavg_i4, cqlavg_i4, xmi4, omgrf, xkti4avg, ndisti4,
+     &   ql(4)%c(:,:,:,1), ql(4)%c(:,:,:,2), xm_sp(4), omgrf,
+     &   xktavg_sp(:,4), ndist_sp(4),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper4, dfdupar4, fperp4,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc4_mks, df4_cql_uprp, df4_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(4), df_cql_uprp_sp(:,:,:,4), df_cql_uprl_sp(:,:,:,4),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
       end if
@@ -6169,15 +5839,17 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Fifth ion species-- !
       ! --------------------- !
 
-      if(eta5 >= 100.*epsilon(eta1))then
+      if(eta_sp(5) >= 100.*epsilon(eta_sp(1)))then
 
-      call wdot_qlcheck(wdoti5_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,5),
      &   nnoderho, nrhomax,
-     &   bqlavg_i5, cqlavg_i5, xmi5, omgrf, xkti5avg, ndisti5,
+     &   ql(5)%c(:,:,:,1), ql(5)%c(:,:,:,2), xm_sp(5), omgrf,
+     &   xktavg_sp(:,5), ndist_sp(5),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper5, dfdupar5, fperp5,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc5_mks, df5_cql_uprp, df5_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(5), df_cql_uprp_sp(:,:,:,5), df_cql_uprl_sp(:,:,:,5),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
       end if
@@ -6186,15 +5858,17 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --Sixth ion species-- !
       ! --------------------- !
 
-      if(eta6 >= 100.*epsilon(eta1))then
+      if(eta_sp(6) >= 100.*epsilon(eta_sp(1)))then
 
-      call wdot_qlcheck(wdoti6_ql,
+      call wdot_qlcheck(wdot_ql_sp(:,6),
      &   nnoderho, nrhomax,
-     &   bqlavg_i6, cqlavg_i6, xmi6, omgrf, xkti6avg, ndisti6,
+     &   ql(6)%c(:,:,:,1), ql(6)%c(:,:,:,2), xm_sp(6), omgrf,
+     &   xktavg_sp(:,6), ndist_sp(6),
      &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper6, dfdupar6, fperp6,
+     &   n_psi_dim, dfduper, dfdupar, fperp,
      &   UminPara, UmaxPara, UPERP, UPARA, UPERP_work, UPARA_work,
-     &   vc6_mks, df6_cql_uprp, df6_cql_uprl, rhon, rho_a, myid,
+     &   vc_mks_sp(6), df_cql_uprp_sp(:,:,:,6), df_cql_uprl_sp(:,:,:,6),
+     &   rhon, rho_a, myid,
      &   dldbavg)
 
       end if
@@ -6214,12 +5888,18 @@ c      end if
       do i = 1, nnodex
          do j = 1, nnodey
 
-            fx0(i,j) = fx0e(i,j) + fx0i1(i,j) + fx0i2(i,j) + fx0i3(i,j)
-     &                           + fx0i4(i,j) + fx0i5(i,j) + fx0i6(i,j)
-            fy0(i,j) = fy0e(i,j) + fy0i1(i,j) + fy0i2(i,j) + fy0i3(i,j)
-     &                           + fy0i4(i,j) + fy0i5(i,j) + fy0i6(i,j)
-            fz0(i,j) = fz0e(i,j) + fz0i1(i,j) + fz0i2(i,j) + fz0i3(i,j)
-     &                           + fz0i4(i,j) + fz0i5(i,j) + fz0i6(i,j)
+            fx0(i,j) = fx0_sp(i,j, 0) + fx0_sp(i,j, 1) + fx0_sp(i,j,
+     &         2) + fx0_sp(i,j, 3)
+     &                           + fx0_sp(i,j, 4) + fx0_sp(i,j,
+     &                           5) + fx0_sp(i,j, 6)
+            fy0(i,j) = fy0_sp(i,j, 0) + fy0_sp(i,j, 1) + fy0_sp(i,j,
+     &         2) + fy0_sp(i,j, 3)
+     &                           + fy0_sp(i,j, 4) + fy0_sp(i,j,
+     &                           5) + fy0_sp(i,j, 6)
+            fz0(i,j) = fz0_sp(i,j, 0) + fz0_sp(i,j, 1) + fz0_sp(i,j,
+     &         2) + fz0_sp(i,j, 3)
+     &                           + fz0_sp(i,j, 4) + fz0_sp(i,j,
+     &                           5) + fz0_sp(i,j, 6)
 
 
             bdotf(i,j) = bmod(i,j) * (bxn(i,j) * fx0(i,j)
@@ -6231,9 +5911,11 @@ c      end if
             capr_fzeta(i,j) = capr(i) * fz0(i,j)
             capr2(i,j) = capr(i)**2
 
-            wdot(i,j) = wdote(i,j)
-     &                + wdoti1(i,j) + wdoti2(i,j) + wdoti3(i,j)
-     &                + wdoti4(i,j) + wdoti5(i,j) + wdoti6(i,j)
+            wdot(i,j) = wdot_sp(i,j, 0)
+     &                + wdot_sp(i,j, 1) + wdot_sp(i,j, 2) + wdot_sp(i,j,
+     &                3)
+     &                + wdot_sp(i,j, 4) + wdot_sp(i,j, 5) + wdot_sp(i,j,
+     &                6)
 
             redotj(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx(i, j)
      &                              + conjg(ebeta(i, j)) * xjpy(i, j)
@@ -6340,16 +6022,16 @@ c     1               + zi * xky * spy(i) + zi * xkz * spz(i)
 !*           Calculate radial and theta force:
 !*           ---------------------------------
 !            write(*,*) '*********** Checkpt 1'
-            fpsi0(i, j)  = fx0i2(i, j) * rhohatx(i, j)
-     &                   + fy0i2(i, j) * rhohaty(i, j)
+            fpsi0(i, j)  = fx0_sp(i, j, 2) * rhohatx(i, j)
+     &                   + fy0_sp(i, j, 2) * rhohaty(i, j)
 
-            ftheta0(i,j) = fy0i2(i, j) * rhohatx(i, j)
-     &                   - fx0i2(i, j) * rhohaty(i, j)
+            ftheta0(i,j) = fy0_sp(i, j, 2) * rhohatx(i, j)
+     &                   - fx0_sp(i, j, 2) * rhohaty(i, j)
 !            write(*,*) '*********** Checkpt 2'
 !            write(*,*) 'eta2',eta2,qi2,xn2a(i,j),fpsi0(i,j),capr(i),
 !     &        bpol(i,j)
-            if (eta2 .gt. 0) then
-            fpsi1(i,j) = 1.0 / (qi2 * xn2a(i, j) )
+            if (eta_sp(2) .gt. 0) then
+            fpsi1(i,j) = 1.0 / (q_sp(2) * xn_sp(i, j, 2) )
      &                 * fpsi0(i, j) / (capr(i) * bpol(i, j))
             end if
 
@@ -6374,11 +6056,11 @@ c     &                    + uzz(i, j) * xkphi(i)
 
             c_ehst = 0.0
 
-            if(xkte(i, j) >= 100.*epsilon(eta1)) then
+            if(xkt_sp(i, j, 0) >= 100.*epsilon(eta_sp(1))) then
 
-               xlnlam = 24. - alog(sqrt(xnea(i, j)
-     &                     /1.e+06) / (xkte(i, j)/ abs(qe)))
-               wphase = vphase / sqrt(xkte(i, j) / xme)
+               xlnlam = 24. - alog(sqrt(xn_sp(i, j, 0)
+     &                     /1.e+06) / (xkt_sp(i, j, 0)/ abs(qe)))
+               wphase = vphase / sqrt(xkt_sp(i, j, 0) / xme)
 
                if (wphase .lt. 10.0 .and. wphase .gt. 0.1)then
 
@@ -6413,8 +6095,8 @@ c     &                    + uzz(i, j) * xkphi(i)
 
                   xjtild = c1 * xm1 * eta0 * r1
 
-                  c_ehst = -19.19E+15 / xlnlam * (xkte(i, j)
-     &                     / abs(qe))/ xnea(i, j) * xjtild * signkz
+                  c_ehst = -19.19E+15 / xlnlam * (xkt_sp(i, j, 0)
+     &                     / abs(qe))/ xn_sp(i, j, 0) * xjtild * signkz
 c                 c_ehst = 1.0
                end if
             end if
@@ -6422,7 +6104,7 @@ c                 c_ehst = 1.0
 
             if (vphase .ge. clight .or. akprl .lt. 1.e-05) c_ehst = 0.0
 
-            xjprl(i,j) = c_ehst * wdote(i,j)
+            xjprl(i,j) = c_ehst * wdot_sp(i,j, 0)
 
          end do !nnodey
       end do    !nnodex
@@ -6463,31 +6145,38 @@ c                 c_ehst = 1.0
 !*     -----------------
 
 
-      call rhograte(rhon, wdote_ql,  1, nnoderho, wdote_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,0),  1, nnoderho,
+     &   wdot_ql_int_sp(:,0),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti1_ql, 1, nnoderho, wdoti1_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,1), 1, nnoderho,
+     &   wdot_ql_int_sp(:,1),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti2_ql, 1, nnoderho, wdoti2_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,2), 1, nnoderho,
+     &   wdot_ql_int_sp(:,2),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti3_ql, 1, nnoderho, wdoti3_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,3), 1, nnoderho,
+     &   wdot_ql_int_sp(:,3),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti4_ql, 1, nnoderho, wdoti4_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,4), 1, nnoderho,
+     &   wdot_ql_int_sp(:,4),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti5_ql, 1, nnoderho, wdoti5_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,5), 1, nnoderho,
+     &   wdot_ql_int_sp(:,5),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti6_ql, 1, nnoderho, wdoti6_ql_int,
+      call rhograte(rhon, wdot_ql_sp(:,6), 1, nnoderho,
+     &   wdot_ql_int_sp(:,6),
      &   nrhomax, dvol)
 
 
-      pe_ql  =  wdote_ql_int(nnoderho)
-      pi1_ql = wdoti1_ql_int(nnoderho)
-      pi2_ql = wdoti2_ql_int(nnoderho)
-      pi3_ql = wdoti3_ql_int(nnoderho)
-      pi4_ql = wdoti4_ql_int(nnoderho)
-      pi5_ql = wdoti5_ql_int(nnoderho)
-      pi6_ql = wdoti6_ql_int(nnoderho)
-      pt_ql  = pe_ql + pi1_ql + pi2_ql + pi3_ql
-     &                   + pi4_ql +pi5_ql + pi6_ql
+      p_ql_sp(0)  =  wdot_ql_int_sp(nnoderho, 0)
+      p_ql_sp(1) = wdot_ql_int_sp(nnoderho, 1)
+      p_ql_sp(2) = wdot_ql_int_sp(nnoderho, 2)
+      p_ql_sp(3) = wdot_ql_int_sp(nnoderho, 3)
+      p_ql_sp(4) = wdot_ql_int_sp(nnoderho, 4)
+      p_ql_sp(5) = wdot_ql_int_sp(nnoderho, 5)
+      p_ql_sp(6) = wdot_ql_int_sp(nnoderho, 6)
+      pt_ql  = p_ql_sp(0) + p_ql_sp(1) + p_ql_sp(2) + p_ql_sp(3)
+     &                   + p_ql_sp(4) +p_ql_sp(5) + p_ql_sp(6)
 
 
 
@@ -6511,7 +6200,7 @@ c                 c_ehst = 1.0
       if(norm .eq. 3)powtot = pt_ql
 
 
-      if (powtot >= 100.*epsilon(eta1)) pscale = prfin / powtot
+      if (powtot >= 100.*epsilon(eta_sp(1))) pscale = prfin / powtot
       if (powtot .eq. 0.0) pscale = 1.0
 
       if (prfin .eq. 0.0) pscale = 1.0
@@ -6526,13 +6215,13 @@ c                 c_ehst = 1.0
 !*     Scale powers to Prf,in:
 !*     -----------------------
 
-      pe_ql  = pe_ql  * pscale
-      pi1_ql = pi1_ql * pscale
-      pi2_ql = pi2_ql * pscale
-      pi3_ql = pi3_ql * pscale
-      pi4_ql = pi4_ql * pscale
-      pi5_ql = pi5_ql * pscale
-      pi6_ql = pi6_ql * pscale
+      p_ql_sp(0)  = p_ql_sp(0)  * pscale
+      p_ql_sp(1) = p_ql_sp(1) * pscale
+      p_ql_sp(2) = p_ql_sp(2) * pscale
+      p_ql_sp(3) = p_ql_sp(3) * pscale
+      p_ql_sp(4) = p_ql_sp(4) * pscale
+      p_ql_sp(5) = p_ql_sp(5) * pscale
+      p_ql_sp(6) = p_ql_sp(6) * pscale
       pt_ql  = pt_ql  * pscale
 
 
@@ -6601,9 +6290,9 @@ c                 c_ehst = 1.0
             ntilda_e(i,j) = ntilda_e(i,j) * sqrt(pscale)
             ntilda_e_real(i,j) = real(ntilda_e(i,j))
 
-            xjpxe(i,j) = xjpxe(i,j) * sqrt(pscale)
-            xjpye(i,j) = xjpye(i,j) * sqrt(pscale)
-            xjpze(i,j) = xjpze(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 0) = xjp_sp(i,j, 1, 0) * sqrt(pscale)
+            xjp_sp(i,j, 2, 0) = xjp_sp(i,j, 2, 0) * sqrt(pscale)
+            xjp_sp(i,j, 3, 0) = xjp_sp(i,j, 3, 0) * sqrt(pscale)
 
             xjpxe_lab(i,j) = xjpxe_lab(i,j) * sqrt(pscale)
             xjpye_lab(i,j) = xjpye_lab(i,j) * sqrt(pscale)
@@ -6613,33 +6302,33 @@ c                 c_ehst = 1.0
             xjpy_ehst(i,j) = xjpy_ehst(i,j) * sqrt(pscale)
             xjpz_ehst(i,j) = xjpz_ehst(i,j) * sqrt(pscale)
 
-            xjpx1(i,j) = xjpx1(i,j) * sqrt(pscale)
-            xjpy1(i,j) = xjpy1(i,j) * sqrt(pscale)
-            xjpz1(i,j) = xjpz1(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 1) = xjp_sp(i,j, 1, 1) * sqrt(pscale)
+            xjp_sp(i,j, 2, 1) = xjp_sp(i,j, 2, 1) * sqrt(pscale)
+            xjp_sp(i,j, 3, 1) = xjp_sp(i,j, 3, 1) * sqrt(pscale)
 
-            xjpx2(i,j) = xjpx2(i,j) * sqrt(pscale)
-            xjpy2(i,j) = xjpy2(i,j) * sqrt(pscale)
-            xjpz2(i,j) = xjpz2(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 2) = xjp_sp(i,j, 1, 2) * sqrt(pscale)
+            xjp_sp(i,j, 2, 2) = xjp_sp(i,j, 2, 2) * sqrt(pscale)
+            xjp_sp(i,j, 3, 2) = xjp_sp(i,j, 3, 2) * sqrt(pscale)
 
-            xjpx3(i,j) = xjpx3(i,j) * sqrt(pscale)
-            xjpy3(i,j) = xjpy3(i,j) * sqrt(pscale)
-            xjpz3(i,j) = xjpz3(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 3) = xjp_sp(i,j, 1, 3) * sqrt(pscale)
+            xjp_sp(i,j, 2, 3) = xjp_sp(i,j, 2, 3) * sqrt(pscale)
+            xjp_sp(i,j, 3, 3) = xjp_sp(i,j, 3, 3) * sqrt(pscale)
 
-            xjpx4(i,j) = xjpx4(i,j) * sqrt(pscale)
-            xjpy4(i,j) = xjpy4(i,j) * sqrt(pscale)
-            xjpz4(i,j) = xjpz4(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 4) = xjp_sp(i,j, 1, 4) * sqrt(pscale)
+            xjp_sp(i,j, 2, 4) = xjp_sp(i,j, 2, 4) * sqrt(pscale)
+            xjp_sp(i,j, 3, 4) = xjp_sp(i,j, 3, 4) * sqrt(pscale)
 
-            xjpx5(i,j) = xjpx5(i,j) * sqrt(pscale)
-            xjpy5(i,j) = xjpy5(i,j) * sqrt(pscale)
-            xjpz5(i,j) = xjpz5(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 5) = xjp_sp(i,j, 1, 5) * sqrt(pscale)
+            xjp_sp(i,j, 2, 5) = xjp_sp(i,j, 2, 5) * sqrt(pscale)
+            xjp_sp(i,j, 3, 5) = xjp_sp(i,j, 3, 5) * sqrt(pscale)
 
-            xjpx6(i,j) = xjpx6(i,j) * sqrt(pscale)
-            xjpy6(i,j) = xjpy6(i,j) * sqrt(pscale)
-            xjpz6(i,j) = xjpz6(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 6) = xjp_sp(i,j, 1, 6) * sqrt(pscale)
+            xjp_sp(i,j, 2, 6) = xjp_sp(i,j, 2, 6) * sqrt(pscale)
+            xjp_sp(i,j, 3, 6) = xjp_sp(i,j, 3, 6) * sqrt(pscale)
 
-            xj_slox(i,j) = xj_slox(i,j) * sqrt(pscale)
-            xj_sloy(i,j) = xj_sloy(i,j) * sqrt(pscale)
-            xj_sloz(i,j) = xj_sloz(i,j) * sqrt(pscale)
+            xjp_sp(i,j, 1, 7) = xjp_sp(i,j, 1, 7) * sqrt(pscale)
+            xjp_sp(i,j, 2, 7) = xjp_sp(i,j, 2, 7) * sqrt(pscale)
+            xjp_sp(i,j, 3, 7) = xjp_sp(i,j, 3, 7) * sqrt(pscale)
 
 
             redotj(i,j) = redotj(i,j) * pscale
@@ -6649,35 +6338,35 @@ c                 c_ehst = 1.0
             pcre(i,j) = pcre(i,j) * pscale
             pcim(i,j) = pcim(i,j) * pscale
 
-            wdote(i,j)  = wdote(i,j)  * pscale
-            wdoti1(i,j) = wdoti1(i,j) * pscale
-            wdoti2(i,j) = wdoti2(i,j) * pscale
-            wdoti3(i,j) = wdoti3(i,j) * pscale
-            wdoti4(i,j) = wdoti4(i,j) * pscale
-            wdoti5(i,j) = wdoti5(i,j) * pscale
-            wdoti6(i,j) = wdoti6(i,j) * pscale
+            wdot_sp(i,j, 0)  = wdot_sp(i,j, 0)  * pscale
+            wdot_sp(i,j, 1) = wdot_sp(i,j, 1) * pscale
+            wdot_sp(i,j, 2) = wdot_sp(i,j, 2) * pscale
+            wdot_sp(i,j, 3) = wdot_sp(i,j, 3) * pscale
+            wdot_sp(i,j, 4) = wdot_sp(i,j, 4) * pscale
+            wdot_sp(i,j, 5) = wdot_sp(i,j, 5) * pscale
+            wdot_sp(i,j, 6) = wdot_sp(i,j, 6) * pscale
 
             wdot(i,j)   = wdot(i,j)  * pscale
 
             xjprl(i,j)  = xjprl(i,j)  * pscale
 
-            fype(i,j)  = fype(i,j)  * pscale
-            fypi1(i,j) = fypi1(i,j) * pscale
-            fypi2(i,j) = fypi2(i,j) * pscale
-            fypi3(i,j) = fypi3(i,j) * pscale
-            fypi4(i,j) = fypi4(i,j) * pscale
-            fypi5(i,j) = fypi5(i,j) * pscale
-            fypi6(i,j) = fypi6(i,j) * pscale
+            fyp_sp(i,j, 0)  = fyp_sp(i,j, 0)  * pscale
+            fyp_sp(i,j, 1) = fyp_sp(i,j, 1) * pscale
+            fyp_sp(i,j, 2) = fyp_sp(i,j, 2) * pscale
+            fyp_sp(i,j, 3) = fyp_sp(i,j, 3) * pscale
+            fyp_sp(i,j, 4) = fyp_sp(i,j, 4) * pscale
+            fyp_sp(i,j, 5) = fyp_sp(i,j, 5) * pscale
+            fyp_sp(i,j, 6) = fyp_sp(i,j, 6) * pscale
             fyp(i,j)   = fyp(i,j)   * pscale
 
 
-            fz0e(i,j)  = fz0e(i,j)  * pscale
-            fz0i1(i,j) = fz0i1(i,j) * pscale
-            fz0i2(i,j) = fz0i2(i,j) * pscale
-            fz0i3(i,j) = fz0i3(i,j) * pscale
-            fz0i4(i,j) = fz0i4(i,j) * pscale
-            fz0i5(i,j) = fz0i5(i,j) * pscale
-            fz0i6(i,j) = fz0i6(i,j) * pscale
+            fz0_sp(i,j, 0)  = fz0_sp(i,j, 0)  * pscale
+            fz0_sp(i,j, 1) = fz0_sp(i,j, 1) * pscale
+            fz0_sp(i,j, 2) = fz0_sp(i,j, 2) * pscale
+            fz0_sp(i,j, 3) = fz0_sp(i,j, 3) * pscale
+            fz0_sp(i,j, 4) = fz0_sp(i,j, 4) * pscale
+            fz0_sp(i,j, 5) = fz0_sp(i,j, 5) * pscale
+            fz0_sp(i,j, 6) = fz0_sp(i,j, 6) * pscale
             fz0(i,j)   = fz0(i,j)   * pscale
 
             capr_fzeta(i,j) = capr_fzeta(i,j) * pscale
@@ -6693,61 +6382,89 @@ c                 c_ehst = 1.0
       end do
 
       do n = 1, nnoderho
-         wdote_ql(n)  = wdote_ql(n)  * pscale
-         wdoti1_ql(n) = wdoti1_ql(n) * pscale
-         wdoti2_ql(n) = wdoti2_ql(n) * pscale
-         wdoti3_ql(n) = wdoti3_ql(n) * pscale
-         wdoti4_ql(n) = wdoti4_ql(n) * pscale
-         wdoti5_ql(n) = wdoti5_ql(n) * pscale
-         wdoti6_ql(n) = wdoti6_ql(n) * pscale
+         wdot_ql_sp(n, 0)  = wdot_ql_sp(n, 0)  * pscale
+         wdot_ql_sp(n, 1) = wdot_ql_sp(n, 1) * pscale
+         wdot_ql_sp(n, 2) = wdot_ql_sp(n, 2) * pscale
+         wdot_ql_sp(n, 3) = wdot_ql_sp(n, 3) * pscale
+         wdot_ql_sp(n, 4) = wdot_ql_sp(n, 4) * pscale
+         wdot_ql_sp(n, 5) = wdot_ql_sp(n, 5) * pscale
+         wdot_ql_sp(n, 6) = wdot_ql_sp(n, 6) * pscale
 
          do niu = 1, nuper
             do miu = 1, nupar
 
-               bqlavg_e(niu, miu, n) = bqlavg_e(niu, miu, n) * pscale
-               cqlavg_e(niu, miu, n) = cqlavg_e(niu, miu, n) * pscale
-               eqlavg_e(niu, miu, n) = eqlavg_e(niu, miu, n) * pscale
-               fqlavg_e(niu, miu, n) = fqlavg_e(niu, miu, n) * pscale
+               ql(0)%c(niu, miu, n, 1) = ql(0)%c(niu, miu, n,
+     &            1) * pscale
+               ql(0)%c(niu, miu, n, 2) = ql(0)%c(niu, miu, n,
+     &            2) * pscale
+               ql(0)%c(niu, miu, n, 3) = ql(0)%c(niu, miu, n,
+     &            3) * pscale
+               ql(0)%c(niu, miu, n, 4) = ql(0)%c(niu, miu, n,
+     &            4) * pscale
 
 
-               bqlavg_i1(niu, miu, n) = bqlavg_i1(niu, miu, n) * pscale
-               cqlavg_i1(niu, miu, n) = cqlavg_i1(niu, miu, n) * pscale
-               eqlavg_i1(niu, miu, n) = eqlavg_i1(niu, miu, n) * pscale
-               fqlavg_i1(niu, miu, n) = fqlavg_i1(niu, miu, n) * pscale
+               ql(1)%c(niu, miu, n, 1) = ql(1)%c(niu, miu, n,
+     &            1) * pscale
+               ql(1)%c(niu, miu, n, 2) = ql(1)%c(niu, miu, n,
+     &            2) * pscale
+               ql(1)%c(niu, miu, n, 3) = ql(1)%c(niu, miu, n,
+     &            3) * pscale
+               ql(1)%c(niu, miu, n, 4) = ql(1)%c(niu, miu, n,
+     &            4) * pscale
 
-               if(eta2 >= 100.*epsilon(eta1))then
-               bqlavg_i2(niu, miu, n) = bqlavg_i2(niu, miu, n) * pscale
-               cqlavg_i2(niu, miu, n) = cqlavg_i2(niu, miu, n) * pscale
-               eqlavg_i2(niu, miu, n) = eqlavg_i2(niu, miu, n) * pscale
-               fqlavg_i2(niu, miu, n) = fqlavg_i2(niu, miu, n) * pscale
+               if(eta_sp(2) >= 100.*epsilon(eta_sp(1)))then
+               ql(2)%c(niu, miu, n, 1) = ql(2)%c(niu, miu, n,
+     &            1) * pscale
+               ql(2)%c(niu, miu, n, 2) = ql(2)%c(niu, miu, n,
+     &            2) * pscale
+               ql(2)%c(niu, miu, n, 3) = ql(2)%c(niu, miu, n,
+     &            3) * pscale
+               ql(2)%c(niu, miu, n, 4) = ql(2)%c(niu, miu, n,
+     &            4) * pscale
                end if
 
-               if(eta3 >= 100.*epsilon(eta1))then
-               bqlavg_i3(niu, miu, n) = bqlavg_i3(niu, miu, n) * pscale
-               cqlavg_i3(niu, miu, n) = cqlavg_i3(niu, miu, n) * pscale
-               eqlavg_i3(niu, miu, n) = eqlavg_i3(niu, miu, n) * pscale
-               fqlavg_i3(niu, miu, n) = fqlavg_i3(niu, miu, n) * pscale
+               if(eta_sp(3) >= 100.*epsilon(eta_sp(1)))then
+               ql(3)%c(niu, miu, n, 1) = ql(3)%c(niu, miu, n,
+     &            1) * pscale
+               ql(3)%c(niu, miu, n, 2) = ql(3)%c(niu, miu, n,
+     &            2) * pscale
+               ql(3)%c(niu, miu, n, 3) = ql(3)%c(niu, miu, n,
+     &            3) * pscale
+               ql(3)%c(niu, miu, n, 4) = ql(3)%c(niu, miu, n,
+     &            4) * pscale
                end if
 
-               if(eta4 >= 100.*epsilon(eta1))then
-               bqlavg_i4(niu, miu, n) = bqlavg_i4(niu, miu, n) * pscale
-               cqlavg_i4(niu, miu, n) = cqlavg_i4(niu, miu, n) * pscale
-               eqlavg_i4(niu, miu, n) = eqlavg_i4(niu, miu, n) * pscale
-               fqlavg_i4(niu, miu, n) = fqlavg_i4(niu, miu, n) * pscale
+               if(eta_sp(4) >= 100.*epsilon(eta_sp(1)))then
+               ql(4)%c(niu, miu, n, 1) = ql(4)%c(niu, miu, n,
+     &            1) * pscale
+               ql(4)%c(niu, miu, n, 2) = ql(4)%c(niu, miu, n,
+     &            2) * pscale
+               ql(4)%c(niu, miu, n, 3) = ql(4)%c(niu, miu, n,
+     &            3) * pscale
+               ql(4)%c(niu, miu, n, 4) = ql(4)%c(niu, miu, n,
+     &            4) * pscale
                end if
 
-               if(eta5 >= 100.*epsilon(eta1))then
-               bqlavg_i5(niu, miu, n) = bqlavg_i5(niu, miu, n) * pscale
-               cqlavg_i5(niu, miu, n) = cqlavg_i5(niu, miu, n) * pscale
-               eqlavg_i5(niu, miu, n) = eqlavg_i5(niu, miu, n) * pscale
-               fqlavg_i5(niu, miu, n) = fqlavg_i5(niu, miu, n) * pscale
+               if(eta_sp(5) >= 100.*epsilon(eta_sp(1)))then
+               ql(5)%c(niu, miu, n, 1) = ql(5)%c(niu, miu, n,
+     &            1) * pscale
+               ql(5)%c(niu, miu, n, 2) = ql(5)%c(niu, miu, n,
+     &            2) * pscale
+               ql(5)%c(niu, miu, n, 3) = ql(5)%c(niu, miu, n,
+     &            3) * pscale
+               ql(5)%c(niu, miu, n, 4) = ql(5)%c(niu, miu, n,
+     &            4) * pscale
                end if
 
-               if(eta6 >= 100.*epsilon(eta1))then
-               bqlavg_i6(niu, miu, n) = bqlavg_i6(niu, miu, n) * pscale
-               cqlavg_i6(niu, miu, n) = cqlavg_i6(niu, miu, n) * pscale
-               eqlavg_i6(niu, miu, n) = eqlavg_i6(niu, miu, n) * pscale
-               fqlavg_i6(niu, miu, n) = fqlavg_i6(niu, miu, n) * pscale
+               if(eta_sp(6) >= 100.*epsilon(eta_sp(1)))then
+               ql(6)%c(niu, miu, n, 1) = ql(6)%c(niu, miu, n,
+     &            1) * pscale
+               ql(6)%c(niu, miu, n, 2) = ql(6)%c(niu, miu, n,
+     &            2) * pscale
+               ql(6)%c(niu, miu, n, 3) = ql(6)%c(niu, miu, n,
+     &            3) * pscale
+               ql(6)%c(niu, miu, n, 4) = ql(6)%c(niu, miu, n,
+     &            4) * pscale
                end if
 
 
@@ -6771,146 +6488,174 @@ c                 c_ehst = 1.0
 *     3. multiply by powers of vc_cgs to change to a dimensional velocity
 *     -------------------------------------------------------------------
 
-      vce_cgs = vce_mks * 100.
-      vc1_cgs = vc1_mks * 100.
-      vc2_cgs = vc2_mks * 100.
-      vc3_cgs = vc3_mks * 100.
-      vc4_cgs = vc4_mks * 100.
-      vc5_cgs = vc5_mks * 100.
-      vc6_cgs = vc6_mks * 100.
+      vc_cgs_sp(0) = vc_mks_sp(0) * 100.
+      vc_cgs_sp(1) = vc_mks_sp(1) * 100.
+      vc_cgs_sp(2) = vc_mks_sp(2) * 100.
+      vc_cgs_sp(3) = vc_mks_sp(3) * 100.
+      vc_cgs_sp(4) = vc_mks_sp(4) * 100.
+      vc_cgs_sp(5) = vc_mks_sp(5) * 100.
+      vc_cgs_sp(6) = vc_mks_sp(6) * 100.
 
       do n = 1, nnoderho
          do niu = 1, nuper
             do miu = 1, nupar
 
-               if(xnavg(n) >= 100.*epsilon(eta1))then
-               bqlavg_e(niu, miu, n) = bqlavg_e(niu, miu, n) / xnavg(n)
-     &            * vce_cgs**4 * 100.
-               cqlavg_e(niu, miu, n) = cqlavg_e(niu, miu, n) / xnavg(n)
-     &            * vce_cgs**3 * 100.
-               eqlavg_e(niu, miu, n) = eqlavg_e(niu, miu, n) / xnavg(n)
-     &            * vce_cgs**3 * 100.
-               fqlavg_e(niu, miu, n) = fqlavg_e(niu, miu, n) / xnavg(n)
-     &            * vce_cgs**2 * 100.
+               if(xnavg_sp(n, 0) >= 100.*epsilon(eta_sp(1)))then
+               ql(0)%c(niu, miu, n, 1) = ql(0)%c(niu, miu, n,
+     &            1) / xnavg_sp(n, 0)
+     &            * vc_cgs_sp(0)**4 * 100.
+               ql(0)%c(niu, miu, n, 2) = ql(0)%c(niu, miu, n,
+     &            2) / xnavg_sp(n, 0)
+     &            * vc_cgs_sp(0)**3 * 100.
+               ql(0)%c(niu, miu, n, 3) = ql(0)%c(niu, miu, n,
+     &            3) / xnavg_sp(n, 0)
+     &            * vc_cgs_sp(0)**3 * 100.
+               ql(0)%c(niu, miu, n, 4) = ql(0)%c(niu, miu, n,
+     &            4) / xnavg_sp(n, 0)
+     &            * vc_cgs_sp(0)**2 * 100.
 
                else
-                  bqlavg_e(niu, miu, n) = 0.
-                  cqlavg_e(niu, miu, n) = 0.
-                  eqlavg_e(niu, miu, n) = 0.
-                  fqlavg_e(niu, miu, n) = 0.
+                  ql(0)%c(niu, miu, n, 1) = 0.
+                  ql(0)%c(niu, miu, n, 2) = 0.
+                  ql(0)%c(niu, miu, n, 3) = 0.
+                  ql(0)%c(niu, miu, n, 4) = 0.
                end if
 
-               if(xn1avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i1(niu, miu, n)= bqlavg_i1(niu, miu, n)/ xn1avg(n)
-     &            * vc1_cgs**4 * 100.
-               cqlavg_i1(niu, miu, n)= cqlavg_i1(niu, miu, n)/ xn1avg(n)
-     &            * vc1_cgs**3 * 100.
-               eqlavg_i1(niu, miu, n)= eqlavg_i1(niu, miu, n)/ xn1avg(n)
-     &            * vc1_cgs**3 * 100.
-               fqlavg_i1(niu, miu, n)= fqlavg_i1(niu, miu, n)/ xn1avg(n)
-     &            * vc1_cgs**2 * 100.
+               if(xnavg_sp(n, 1) >= 100.*epsilon(eta_sp(1)))then
+               ql(1)%c(niu, miu, n, 1)= ql(1)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 1)
+     &            * vc_cgs_sp(1)**4 * 100.
+               ql(1)%c(niu, miu, n, 2)= ql(1)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 1)
+     &            * vc_cgs_sp(1)**3 * 100.
+               ql(1)%c(niu, miu, n, 3)= ql(1)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 1)
+     &            * vc_cgs_sp(1)**3 * 100.
+               ql(1)%c(niu, miu, n, 4)= ql(1)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 1)
+     &            * vc_cgs_sp(1)**2 * 100.
 
                else
-                  bqlavg_i1(niu, miu, n)= 0.
-                  cqlavg_i1(niu, miu, n)= 0.
-                  eqlavg_i1(niu, miu, n)= 0.
-                  fqlavg_i1(niu, miu, n)= 0.
+                  ql(1)%c(niu, miu, n, 1)= 0.
+                  ql(1)%c(niu, miu, n, 2)= 0.
+                  ql(1)%c(niu, miu, n, 3)= 0.
+                  ql(1)%c(niu, miu, n, 4)= 0.
                end if
 
-               if(eta2 >= 100.*epsilon(eta1))then
-               if(xn2avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i2(niu, miu, n)= bqlavg_i2(niu, miu, n)/ xn2avg(n)
-     &            * vc2_cgs**4 * 100.
-               cqlavg_i2(niu, miu, n)= cqlavg_i2(niu, miu, n)/ xn2avg(n)
-     &            * vc2_cgs**3 * 100.
-               eqlavg_i2(niu, miu, n)= eqlavg_i2(niu, miu, n)/ xn2avg(n)
-     &            * vc2_cgs**3 * 100.
-               fqlavg_i2(niu, miu, n)= fqlavg_i2(niu, miu, n)/ xn2avg(n)
-     &            * vc2_cgs**2 * 100.
+               if(eta_sp(2) >= 100.*epsilon(eta_sp(1)))then
+               if(xnavg_sp(n, 2) >= 100.*epsilon(eta_sp(1)))then
+               ql(2)%c(niu, miu, n, 1)= ql(2)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 2)
+     &            * vc_cgs_sp(2)**4 * 100.
+               ql(2)%c(niu, miu, n, 2)= ql(2)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 2)
+     &            * vc_cgs_sp(2)**3 * 100.
+               ql(2)%c(niu, miu, n, 3)= ql(2)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 2)
+     &            * vc_cgs_sp(2)**3 * 100.
+               ql(2)%c(niu, miu, n, 4)= ql(2)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 2)
+     &            * vc_cgs_sp(2)**2 * 100.
 
                else
-                  bqlavg_i2(niu, miu, n)= 0.
-                  cqlavg_i2(niu, miu, n)= 0.
-                  eqlavg_i2(niu, miu, n)= 0.
-                  fqlavg_i2(niu, miu, n)= 0.
+                  ql(2)%c(niu, miu, n, 1)= 0.
+                  ql(2)%c(niu, miu, n, 2)= 0.
+                  ql(2)%c(niu, miu, n, 3)= 0.
+                  ql(2)%c(niu, miu, n, 4)= 0.
                end if
                end if
 
 
-               if(eta3 >= 100.*epsilon(eta1))then
-               if(xn3avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i3(niu, miu, n)= bqlavg_i3(niu, miu, n)/ xn3avg(n)
-     &            * vc3_cgs**4 * 100.
-               cqlavg_i3(niu, miu, n)= cqlavg_i3(niu, miu, n)/ xn3avg(n)
-     &            * vc3_cgs**3 * 100.
-               eqlavg_i3(niu, miu, n)= eqlavg_i3(niu, miu, n)/ xn3avg(n)
-     &            * vc3_cgs**3 * 100.
-               fqlavg_i3(niu, miu, n)= fqlavg_i3(niu, miu, n)/ xn3avg(n)
-     &            * vc3_cgs**2 * 100.
+               if(eta_sp(3) >= 100.*epsilon(eta_sp(1)))then
+               if(xnavg_sp(n, 3) >= 100.*epsilon(eta_sp(1)))then
+               ql(3)%c(niu, miu, n, 1)= ql(3)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 3)
+     &            * vc_cgs_sp(3)**4 * 100.
+               ql(3)%c(niu, miu, n, 2)= ql(3)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 3)
+     &            * vc_cgs_sp(3)**3 * 100.
+               ql(3)%c(niu, miu, n, 3)= ql(3)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 3)
+     &            * vc_cgs_sp(3)**3 * 100.
+               ql(3)%c(niu, miu, n, 4)= ql(3)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 3)
+     &            * vc_cgs_sp(3)**2 * 100.
 
                else
-                  bqlavg_i3(niu, miu, n)= 0.
-                  cqlavg_i3(niu, miu, n)= 0.
-                  eqlavg_i3(niu, miu, n)= 0.
-                  fqlavg_i3(niu, miu, n)= 0.
+                  ql(3)%c(niu, miu, n, 1)= 0.
+                  ql(3)%c(niu, miu, n, 2)= 0.
+                  ql(3)%c(niu, miu, n, 3)= 0.
+                  ql(3)%c(niu, miu, n, 4)= 0.
                end if
                end if
 
 
-               if(eta4 >= 100.*epsilon(eta1))then
-               if(xn4avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i4(niu, miu, n)= bqlavg_i4(niu, miu, n)/ xn4avg(n)
-     &            * vc4_cgs**4 * 100.
-               cqlavg_i4(niu, miu, n)= cqlavg_i4(niu, miu, n)/ xn4avg(n)
-     &            * vc4_cgs**3 * 100.
-               eqlavg_i4(niu, miu, n)= eqlavg_i4(niu, miu, n)/ xn4avg(n)
-     &            * vc4_cgs**3 * 100.
-               fqlavg_i4(niu, miu, n)= fqlavg_i4(niu, miu, n)/ xn4avg(n)
-     &            * vc4_cgs**2 * 100.
+               if(eta_sp(4) >= 100.*epsilon(eta_sp(1)))then
+               if(xnavg_sp(n, 4) >= 100.*epsilon(eta_sp(1)))then
+               ql(4)%c(niu, miu, n, 1)= ql(4)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 4)
+     &            * vc_cgs_sp(4)**4 * 100.
+               ql(4)%c(niu, miu, n, 2)= ql(4)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 4)
+     &            * vc_cgs_sp(4)**3 * 100.
+               ql(4)%c(niu, miu, n, 3)= ql(4)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 4)
+     &            * vc_cgs_sp(4)**3 * 100.
+               ql(4)%c(niu, miu, n, 4)= ql(4)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 4)
+     &            * vc_cgs_sp(4)**2 * 100.
 
                else
-                  bqlavg_i4(niu, miu, n)= 0.
-                  cqlavg_i4(niu, miu, n)= 0.
-                  eqlavg_i4(niu, miu, n)= 0.
-                  fqlavg_i4(niu, miu, n)= 0.
+                  ql(4)%c(niu, miu, n, 1)= 0.
+                  ql(4)%c(niu, miu, n, 2)= 0.
+                  ql(4)%c(niu, miu, n, 3)= 0.
+                  ql(4)%c(niu, miu, n, 4)= 0.
                end if
                end if
 
-               if(eta5 >= 100.*epsilon(eta1))then
-               if(xn5avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i5(niu, miu, n)= bqlavg_i5(niu, miu, n)/ xn5avg(n)
-     &            * vc5_cgs**4 * 100.
-               cqlavg_i5(niu, miu, n)= cqlavg_i5(niu, miu, n)/ xn5avg(n)
-     &            * vc5_cgs**3 * 100.
-               eqlavg_i5(niu, miu, n)= eqlavg_i5(niu, miu, n)/ xn5avg(n)
-     &            * vc5_cgs**3 * 100.
-               fqlavg_i5(niu, miu, n)= fqlavg_i5(niu, miu, n)/ xn5avg(n)
-     &            * vc5_cgs**2 * 100.
-
-               else
-                  bqlavg_i5(niu, miu, n)= 0.
-                  cqlavg_i5(niu, miu, n)= 0.
-                  eqlavg_i5(niu, miu, n)= 0.
-                  fqlavg_i5(niu, miu, n)= 0.
-               end if
-               end if
-
-               if(eta6 >= 100.*epsilon(eta1))then
-               if(xn6avg(n) >= 100.*epsilon(eta1))then
-               bqlavg_i6(niu, miu, n)= bqlavg_i6(niu, miu, n)/ xn6avg(n)
-     &            * vc6_cgs**4 * 100.
-               cqlavg_i6(niu, miu, n)= cqlavg_i6(niu, miu, n)/ xn6avg(n)
-     &            * vc6_cgs**3 * 100.
-               eqlavg_i6(niu, miu, n)= eqlavg_i6(niu, miu, n)/ xn6avg(n)
-     &            * vc6_cgs**3 * 100.
-               fqlavg_i6(niu, miu, n)= fqlavg_i6(niu, miu, n)/ xn6avg(n)
-     &            * vc6_cgs**2 * 100.
+               if(eta_sp(5) >= 100.*epsilon(eta_sp(1)))then
+               if(xnavg_sp(n, 5) >= 100.*epsilon(eta_sp(1)))then
+               ql(5)%c(niu, miu, n, 1)= ql(5)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 5)
+     &            * vc_cgs_sp(5)**4 * 100.
+               ql(5)%c(niu, miu, n, 2)= ql(5)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 5)
+     &            * vc_cgs_sp(5)**3 * 100.
+               ql(5)%c(niu, miu, n, 3)= ql(5)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 5)
+     &            * vc_cgs_sp(5)**3 * 100.
+               ql(5)%c(niu, miu, n, 4)= ql(5)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 5)
+     &            * vc_cgs_sp(5)**2 * 100.
 
                else
-                  bqlavg_i6(niu, miu, n)= 0.
-                  cqlavg_i6(niu, miu, n)= 0.
-                  eqlavg_i6(niu, miu, n)= 0.
-                  fqlavg_i6(niu, miu, n)= 0.
+                  ql(5)%c(niu, miu, n, 1)= 0.
+                  ql(5)%c(niu, miu, n, 2)= 0.
+                  ql(5)%c(niu, miu, n, 3)= 0.
+                  ql(5)%c(niu, miu, n, 4)= 0.
+               end if
+               end if
+
+               if(eta_sp(6) >= 100.*epsilon(eta_sp(1)))then
+               if(xnavg_sp(n, 6) >= 100.*epsilon(eta_sp(1)))then
+               ql(6)%c(niu, miu, n, 1)= ql(6)%c(niu, miu, n,
+     &            1)/ xnavg_sp(n, 6)
+     &            * vc_cgs_sp(6)**4 * 100.
+               ql(6)%c(niu, miu, n, 2)= ql(6)%c(niu, miu, n,
+     &            2)/ xnavg_sp(n, 6)
+     &            * vc_cgs_sp(6)**3 * 100.
+               ql(6)%c(niu, miu, n, 3)= ql(6)%c(niu, miu, n,
+     &            3)/ xnavg_sp(n, 6)
+     &            * vc_cgs_sp(6)**3 * 100.
+               ql(6)%c(niu, miu, n, 4)= ql(6)%c(niu, miu, n,
+     &            4)/ xnavg_sp(n, 6)
+     &            * vc_cgs_sp(6)**2 * 100.
+
+               else
+                  ql(6)%c(niu, miu, n, 1)= 0.
+                  ql(6)%c(niu, miu, n, 2)= 0.
+                  ql(6)%c(niu, miu, n, 3)= 0.
+                  ql(6)%c(niu, miu, n, 4)= 0.
                end if
                end if
 
@@ -6926,10 +6671,11 @@ c                 c_ehst = 1.0
       if(enorm_factor >= -100.*epsilon(1.0) .and. eqtype/='mirror') then
 !     JCW disable, we want to output on aorsa grid now for better resolution, cql will properly interpolate
          !Have to interpolate if enorm_factor is used
-         if(eta1 >= 100.*epsilon(eta1) .and. ndisti1 .eq. 1)then
+         if(eta_sp(1) >= 100.*epsilon(eta_sp(1)) .and. ndist_sp(1) .eq.
+     &      1)then
 
-            vperp = uperp * vc1_mks
-            vpara = upara * vc1_mks
+            vperp = uperp * vc_mks_sp(1)
+            vpara = upara * vc_mks_sp(1)
 
             do n = 1, nnoderho
                do i_upara = 1, nupar
@@ -6939,40 +6685,41 @@ c                 c_ehst = 1.0
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        bqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, bqlavg_i1,
+     &                        nuper, nupar, nnoderho, ql(1)%c(:,:,:,1),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        cqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, cqlavg_i1,
+     &                        nuper, nupar, nnoderho, ql(1)%c(:,:,:,2),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        eqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, eqlavg_i1,
+     &                        nuper, nupar, nnoderho, ql(1)%c(:,:,:,3),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        fqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, fqlavg_i1,
+     &                        nuper, nupar, nnoderho, ql(1)%c(:,:,:,4),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
                   end do
                end do
             end do
 
-            bqlavg_i1 = bqlavg_work
-            cqlavg_i1 = cqlavg_work
-            eqlavg_i1 = eqlavg_work
-            fqlavg_i1 = fqlavg_work
+            ql(1)%c(:,:,:,1) = bqlavg_work
+            ql(1)%c(:,:,:,2) = cqlavg_work
+            ql(1)%c(:,:,:,3) = eqlavg_work
+            ql(1)%c(:,:,:,4) = fqlavg_work
 
          end if
 
 
 
-         if(eta2 >= 100.*epsilon(eta1) .and. ndisti2 .eq. 1) then
+         if(eta_sp(2) >= 100.*epsilon(eta_sp(1)) .and. ndist_sp(2) .eq.
+     &      1) then
 
-            vperp = uperp * vc2_mks
-            vpara = upara * vc2_mks
+            vperp = uperp * vc_mks_sp(2)
+            vpara = upara * vc_mks_sp(2)
 
             do n = 1, nnoderho
                do i_uperp = 1, nuper
@@ -6982,31 +6729,31 @@ c                 c_ehst = 1.0
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        bqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, bqlavg_i2,
+     &                        nuper, nupar, nnoderho, ql(2)%c(:,:,:,1),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        cqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, cqlavg_i2,
+     &                        nuper, nupar, nnoderho, ql(2)%c(:,:,:,2),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        eqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, eqlavg_i2,
+     &                        nuper, nupar, nnoderho, ql(2)%c(:,:,:,3),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
 
                      call intplt_to_cql3d(vperp_in, vpara_in,
      &                        fqlavg_work(i_uperp, i_upara, n),
-     &                        nuper, nupar, nnoderho, fqlavg_i2,
+     &                        nuper, nupar, nnoderho, ql(2)%c(:,:,:,4),
      &                        nuper, nupar, nnoderho, vperp, vpara, n)
                   end do
                end do
             end do
 
-            bqlavg_i2 = bqlavg_work
-            cqlavg_i2 = cqlavg_work
-            eqlavg_i2 = eqlavg_work
-            fqlavg_i2 = fqlavg_work
+            ql(2)%c(:,:,:,1) = bqlavg_work
+            ql(2)%c(:,:,:,2) = cqlavg_work
+            ql(2)%c(:,:,:,3) = eqlavg_work
+            ql(2)%c(:,:,:,4) = fqlavg_work
 
          end if
 
@@ -7022,13 +6769,13 @@ c                 c_ehst = 1.0
 *        -------------------------------------------------------------------------
 *        Write electron quasilinear diffusion coefficients to file out_cql3d.coefe
 *        -------------------------------------------------------------------------
-         if(ndiste .eq. 1)then
+         if(ndist_sp(0) .eq. 1)then
 
             write (40, 309) nuper
             write (40, 309) nupar
             write (40, 309) nnoderho
 
-            write (40, 3310) vce_cgs
+            write (40, 3310) vc_cgs_sp(0)
             write (40, 3310) UminPara, UmaxPara
 
             call put_reals(40, rhon(1:nnoderho), 10)
@@ -7036,16 +6783,16 @@ c                 c_ehst = 1.0
             call put_reals(40, upara(1:nupar), 10)
 
 
-            call put_reals(40, bqlavg_e(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(40, ql(0)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
 
-            call put_reals(40, cqlavg_e(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(40, ql(0)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
 
-            call put_reals(40, eqlavg_e(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(40, ql(0)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
 
-            call put_reals(40, fqlavg_e(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(40, ql(0)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
 
             write (40, 3310) xme
@@ -7058,13 +6805,13 @@ c                 c_ehst = 1.0
 *        ----------------------------------------------------------------
 *        Write quasilinear diffusion coefficients to file out_cql3d.coef1
 *        ----------------------------------------------------------------
-         if(ndisti1 .eq. 1)then
+         if(ndist_sp(1) .eq. 1)then
 
             write (41, 309) nuper
             write (41, 309) nupar
             write (41, 309) nnoderho
 
-            write (41, 3310) vc1_cgs  !jcw account for possible enorm_scaling _cql3d
+            write (41, 3310) vc_cgs_sp(1)  !jcw account for possible enorm_scaling _cql3d
             write (41, 3310) UminPara, UmaxPara
 
             call put_reals(41, rhon(1:nnoderho), 10)
@@ -7072,19 +6819,19 @@ c                 c_ehst = 1.0
             call put_reals(41, upara(1:nupar), 10)
 
 
-            call put_reals(41, bqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(41, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
 
-            call put_reals(41, cqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(41, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
 
-            call put_reals(41, eqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(41, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
 
-            call put_reals(41, fqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(41, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
 
-            write (41, 3310) xmi1
+            write (41, 3310) xm_sp(1)
 
             close (41)
             call dql_write_nc('out_cql3d.coef1') !,'out_cql3d.coef1.nc')
@@ -7095,32 +6842,33 @@ c                 c_ehst = 1.0
 *        ----------------------------------------------------------------
 *        Write quasilinear diffusion coefficients to file out_cql3d.coef2
 *        ----------------------------------------------------------------
-         if(eta2 >= 100.*epsilon(eta2) .and. ndisti2 .eq. 1)then
+         if(eta_sp(2) >= 100.*epsilon(eta_sp(2)) .and. ndist_sp(2) .eq.
+     &      1)then
 
             write (42, 309) nuper
             write (42, 309) nupar
             write (42, 309) nnoderho
 
-            write (42, 3310) vc2_cgs_cql3d
+            write (42, 3310) vc_cgs_cql3d_sp(2)
             write (42, 3310) UminPara, UmaxPara
 
             call put_reals(42, rhon(1:nnoderho), 10)
             call put_reals(42, uperp(1:nuper), 10)
             call put_reals(42, upara(1:nupar), 10)
 
-            call put_reals(42, bqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(42, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
 
-            call put_reals(42, cqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(42, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
 
-            call put_reals(42, eqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(42, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
 
-            call put_reals(42, fqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(42, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
 
-            write (42, 3310) xmi2
+            write (42, 3310) xm_sp(2)
 
             close (42)
             call dql_write_nc('out_cql3d.coef2') !,'out_cql3d.coef2.nc')
@@ -7130,32 +6878,33 @@ c                 c_ehst = 1.0
 *        ----------------------------------------------------------------
 *        Write quasilinear diffusion coefficients to file out_cql3d.coef3
 *        ----------------------------------------------------------------
-         if(eta3 >= 100.*epsilon(eta1) .and. ndisti3 .eq. 1)then
+         if(eta_sp(3) >= 100.*epsilon(eta_sp(1)) .and. ndist_sp(3) .eq.
+     &      1)then
 
             write (43, 309) nuper
             write (43, 309) nupar
             write (43, 309) nnoderho
 
-            write (43, 3310) vc3_cgs_cql3d
+            write (43, 3310) vc_cgs_cql3d_sp(3)
             write (43, 3310) UminPara, UmaxPara
 
             call put_reals(43, rhon(1:nnoderho), 10)
             call put_reals(43, uperp(1:nuper), 10)
             call put_reals(43, upara(1:nupar), 10)
 
-            call put_reals(43, bqlavg_i3(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(43, ql(3)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
 
-            call put_reals(43, cqlavg_i3(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(43, ql(3)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
 
-            call put_reals(43, eqlavg_i3(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(43, ql(3)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
 
-            call put_reals(43, fqlavg_i3(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(43, ql(3)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
 
-            write (43, 3310) xmi3
+            write (43, 3310) xm_sp(3)
 
             close (43)
             call dql_write_nc('out_cql3d.coef3') !,'out_cql3d.coef3.nc')
@@ -7166,32 +6915,33 @@ c                 c_ehst = 1.0
 *        ----------------------------------------------------------------
 *        Write quasilinear diffusion coefficients to file out_cql3d.coef4
 *        ----------------------------------------------------------------
-         if(eta4 >= 100.*epsilon(eta1) .and. ndisti4 .eq. 1)then
+         if(eta_sp(4) >= 100.*epsilon(eta_sp(1)) .and. ndist_sp(4) .eq.
+     &      1)then
 
             write (44, 309) nuper
             write (44, 309) nupar
             write (44, 309) nnoderho
 
-            write (44, 3310) vc4_cgs_cql3d
+            write (44, 3310) vc_cgs_cql3d_sp(4)
             write (44, 3310) UminPara, UmaxPara
 
             call put_reals(44, rhon(1:nnoderho), 10)
             call put_reals(44, uperp(1:nuper), 10)
             call put_reals(44, upara(1:nupar), 10)
 
-            call put_reals(44, bqlavg_i4(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(44, ql(4)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
 
-            call put_reals(44, cqlavg_i4(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(44, ql(4)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
 
-            call put_reals(44, eqlavg_i4(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(44, ql(4)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
 
-            call put_reals(44, fqlavg_i4(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(44, ql(4)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
 
-            write (44, 3310) xmi4
+            write (44, 3310) xm_sp(4)
 
             close (44)
             call dql_write_nc('out_cql3d.coef4') !,'out_cql3d.coef4.nc')
@@ -7212,52 +6962,76 @@ c                 c_ehst = 1.0
 
       do i = 1, nnodex
          do j = 1, nnodey
-            redotje(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpxe(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpye(i, j)
-     &                               + conjg(eb(i, j)) * xjpze(i, j) )
+            redotj_sp(i, j, 0) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 0)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 0)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               0) )
             redotj_ehst(i, j) =
      &                 0.5 * real(conjg(ealpha(i, j)) * xjpx_ehst(i, j)
      &                           + conjg(ebeta(i, j)) * xjpy_ehst(i, j)
      &                            + conjg(eb(i, j)) * xjpz_ehst(i, j) )
 
-            redotj1(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx1(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy1(i, j)
-     &                               + conjg(eb(i, j)) * xjpz1(i, j) )
+            redotj_sp(i, j, 1) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 1)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 1)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               1) )
 
-            redotj2(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx2(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy2(i, j)
-     &                               + conjg(eb(i, j)) * xjpz2(i, j) )
+            redotj_sp(i, j, 2) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 2)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 2)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               2) )
 
-            redotj3(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx3(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy3(i, j)
-     &                               + conjg(eb(i, j)) * xjpz3(i, j) )
+            redotj_sp(i, j, 3) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 3)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 3)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               3) )
 
-            redotj4(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx4(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy4(i, j)
-     &                               + conjg(eb(i, j)) * xjpz4(i, j) )
+            redotj_sp(i, j, 4) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 4)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 4)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               4) )
 
-            redotj5(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx5(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy5(i, j)
-     &                               + conjg(eb(i, j)) * xjpz5(i, j) )
+            redotj_sp(i, j, 5) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 5)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 5)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               5) )
 
-            redotj6(i, j) = 0.5 * real(conjg(ealpha(i, j)) * xjpx6(i, j)
-     &                               + conjg(ebeta(i, j)) * xjpy6(i, j)
-     &                               + conjg(eb(i, j)) * xjpz6(i, j) )
+            redotj_sp(i, j, 6) = 0.5 * real(conjg(ealpha(i,
+     &         j)) * xjp_sp(i, j, 1, 6)
+     &                               + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                               2, 6)
+     &                               + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                               6) )
 
-            redotjs(i, j) = 0.5 *
-     &                          real(conjg(ealpha(i, j)) * xj_slox(i, j)
-     &                              + conjg(ebeta(i, j)) * xj_sloy(i, j)
-     &                              + conjg(eb(i, j)) * xj_sloz(i, j) )
+            redotj_sp(i, j, 7) = 0.5 *
+     &                          real(conjg(ealpha(i, j)) * xjp_sp(i, j,
+     &                          1, 7)
+     &                              + conjg(ebeta(i, j)) * xjp_sp(i, j,
+     &                              2, 7)
+     &                              + conjg(eb(i, j)) * xjp_sp(i, j, 3,
+     &                              7) )
 
-            redotjt(i, j) = redotje(i, j) + redotj1(i, j)
-     &                    + redotj2(i, j) + redotj3(i, j)
-     &                    + redotj4(i, j) + redotj5(i, j)
-     &                    + redotj6(i, j) + redotjs(i, j)
+            redotjt(i, j) = redotj_sp(i, j, 0) + redotj_sp(i, j, 1)
+     &                    + redotj_sp(i, j, 2) + redotj_sp(i, j, 3)
+     &                    + redotj_sp(i, j, 4) + redotj_sp(i, j, 5)
+     &                    + redotj_sp(i, j, 6) + redotj_sp(i, j, 7)
 
-            redotji(i, j) = redotj1(i, j)
-     &                    + redotj2(i, j) + redotj3(i, j)
-     &                    + redotj4(i, j) + redotj5(i, j)
-     &                    + redotj6(i, j)
+            redotji(i, j) = redotj_sp(i, j, 1)
+     &                    + redotj_sp(i, j, 2) + redotj_sp(i, j, 3)
+     &                    + redotj_sp(i, j, 4) + redotj_sp(i, j, 5)
+     &                    + redotj_sp(i, j, 6)
 
 
 
@@ -7271,16 +7045,16 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 *     Integrate individual species Estar dot J on solution mesh:
 *     ----------------------------------------------------------
 
-      pedotje = total(redotje)
-      pedotj1 = total(redotj1)
-      pedotj2 = total(redotj2)
-      pedotj3 = total(redotj3)
-      pedotj4 = total(redotj4)
-      pedotj5 = total(redotj5)
-      pedotj6 = total(redotj6)
+      pedotj_sp(0) = total(redotj_sp(:,:,0))
+      pedotj_sp(1) = total(redotj_sp(:,:,1))
+      pedotj_sp(2) = total(redotj_sp(:,:,2))
+      pedotj_sp(3) = total(redotj_sp(:,:,3))
+      pedotj_sp(4) = total(redotj_sp(:,:,4))
+      pedotj_sp(5) = total(redotj_sp(:,:,5))
+      pedotj_sp(6) = total(redotj_sp(:,:,6))
 
 
-      pedotjs = total(redotjs)
+      pedotj_sp(7) = total(redotj_sp(:,:,7))
       pedotjt = total(redotjt)
 
       if (eqtype=='mirror') then !JCW mirror
@@ -7293,13 +7067,13 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 
       xjtot = total(xjprl)
 
-      pe = total(wdote)
-      pi1 = total(wdoti1)
-      pi2 = total(wdoti2)
-      pi3 = total(wdoti3)
-      pi4 = total(wdoti4)
-      pi5 = total(wdoti5)
-      pi6 = total(wdoti6)
+      p_sp(0) = total(wdot_sp(:,:,0))
+      p_sp(1) = total(wdot_sp(:,:,1))
+      p_sp(2) = total(wdot_sp(:,:,2))
+      p_sp(3) = total(wdot_sp(:,:,3))
+      p_sp(4) = total(wdot_sp(:,:,4))
+      p_sp(5) = total(wdot_sp(:,:,5))
+      p_sp(6) = total(wdot_sp(:,:,6))
 
 
 
@@ -7313,21 +7087,29 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 *     Do flux surface averages:
 *     -------------------------
 
-      call fluxavg(redotje, redotjeavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,0), redotjavg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj1, redotj1avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,1), redotjavg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj2, redotj2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,2), redotjavg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj3, redotj3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,3), redotjavg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj4, redotj4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,4), redotjavg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj5, redotj5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,5), redotjavg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotj6, redotj6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,6), redotjavg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(redotjs, redotjsavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(redotj_sp(:,:,7), redotjavg_sp(:,7), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
       call fluxavg(redotjt, redotjtavg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
@@ -7335,19 +7117,26 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
       call fluxavg(xjprl, xjprlavg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
 
-      call fluxavg(wdote, wdoteavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,0), wdotavg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti1, wdoti1avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,1), wdotavg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti2, wdoti2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,2), wdotavg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti3, wdoti3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,3), wdotavg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti4, wdoti4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,4), wdotavg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti5, wdoti5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,5), wdotavg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(wdoti6, wdoti6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(wdot_sp(:,:,6), wdotavg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
       call fluxavg(wdot, wdotavg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
@@ -7360,35 +7149,49 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 *     Integrate flux averaged quantities over rhon:
 *     --------------------------------------------
 
-      call rhograte(rhon, wdoteavg,  1, nnoderho, wdoteavg_int,
+      call rhograte(rhon, wdotavg_sp(:,0),  1, nnoderho,
+     &   wdotavg_int_sp(:,0),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti1avg, 1, nnoderho, wdoti1avg_int,
+      call rhograte(rhon, wdotavg_sp(:,1), 1, nnoderho,
+     &   wdotavg_int_sp(:,1),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti2avg, 1, nnoderho, wdoti2avg_int,
+      call rhograte(rhon, wdotavg_sp(:,2), 1, nnoderho,
+     &   wdotavg_int_sp(:,2),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti3avg, 1, nnoderho, wdoti3avg_int,
+      call rhograte(rhon, wdotavg_sp(:,3), 1, nnoderho,
+     &   wdotavg_int_sp(:,3),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti4avg, 1, nnoderho, wdoti4avg_int,
+      call rhograte(rhon, wdotavg_sp(:,4), 1, nnoderho,
+     &   wdotavg_int_sp(:,4),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti5avg, 1, nnoderho, wdoti5avg_int,
+      call rhograte(rhon, wdotavg_sp(:,5), 1, nnoderho,
+     &   wdotavg_int_sp(:,5),
      &   nrhomax, dvol)
-      call rhograte(rhon, wdoti6avg, 1, nnoderho, wdoti6avg_int,
+      call rhograte(rhon, wdotavg_sp(:,6), 1, nnoderho,
+     &   wdotavg_int_sp(:,6),
      &   nrhomax, dvol)
 
 
-      call rhograte(rhon, redotjeavg, 1, nnoderho, redotjeavg_int,
+      call rhograte(rhon, redotjavg_sp(:,0), 1, nnoderho,
+     &   redotjavg_int_sp(:,0),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj1avg, 1, nnoderho, redotj1avg_int,
+      call rhograte(rhon, redotjavg_sp(:,1), 1, nnoderho,
+     &   redotjavg_int_sp(:,1),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj2avg, 1, nnoderho, redotj2avg_int,
+      call rhograte(rhon, redotjavg_sp(:,2), 1, nnoderho,
+     &   redotjavg_int_sp(:,2),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj3avg, 1, nnoderho, redotj3avg_int,
+      call rhograte(rhon, redotjavg_sp(:,3), 1, nnoderho,
+     &   redotjavg_int_sp(:,3),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj4avg, 1, nnoderho, redotj4avg_int,
+      call rhograte(rhon, redotjavg_sp(:,4), 1, nnoderho,
+     &   redotjavg_int_sp(:,4),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj5avg, 1, nnoderho, redotj5avg_int,
+      call rhograte(rhon, redotjavg_sp(:,5), 1, nnoderho,
+     &   redotjavg_int_sp(:,5),
      &   nrhomax, dvol)
-      call rhograte(rhon, redotj6avg, 1, nnoderho, redotj6avg_int,
+      call rhograte(rhon, redotjavg_sp(:,6), 1, nnoderho,
+     &   redotjavg_int_sp(:,6),
      &   nrhomax, dvol)
 
 
@@ -7423,19 +7226,26 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 
       call fluxavg(fyp, fypavg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fype, fypeavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,0), fypavg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi1, fypi1avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,1), fypavg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi2, fypi2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,2), fypavg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi3, fypi3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,3), fypavg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi4, fypi4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,4), fypavg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi5, fypi5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,5), fypavg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fypi6, fypi6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fyp_sp(:,:,6), fypavg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
 
 
@@ -7443,19 +7253,26 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 
       call fluxavg(fz0, fz0avg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0e, fz0eavg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,0), fz0avg_sp(:,0), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i1, fz0i1avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,1), fz0avg_sp(:,1), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i2, fz0i2avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,2), fz0avg_sp(:,2), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i3, fz0i3avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,3), fz0avg_sp(:,3), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i4, fz0i4avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,4), fz0avg_sp(:,4), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i5, fz0i5avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,5), fz0avg_sp(:,5), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
-      call fluxavg(fz0i6, fz0i6avg, rho, nxmx, nymx, nrhomax,
+      call fluxavg(fz0_sp(:,:,6), fz0avg_sp(:,6), rho, nxmx, nymx,
+     &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
 
 
@@ -7778,7 +7595,7 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
 
          f_wdot_edge = 0.0
          f_wdot_core = 0.0
-         if (ptot_wdot >= 100.*epsilon(eta1)) then
+         if (ptot_wdot >= 100.*epsilon(eta_sp(1))) then
             f_wdot_edge = wdot_edge / ptot_wdot * 100.0
             f_wdot_core = wdot_core / ptot_wdot * 100.0
          end if
@@ -7827,27 +7644,29 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
 *     ---------------------------------------------
 *     Calculate species fractions from Estar dot J:
 *     ---------------------------------------------
-      pcedotje = pedotje / pedotjt * 100.
-      pcedotj1 = pedotj1 / pedotjt * 100.
-      pcedotj2 = pedotj2 / pedotjt * 100.
-      pcedotj3 = pedotj3 / pedotjt * 100.
-      pcedotj4 = pedotj4 / pedotjt * 100.
-      pcedotj5 = pedotj5 / pedotjt * 100.
-      pcedotj6 = pedotj6 / pedotjt * 100.
-      pcedotjs = pedotjs / pedotjt * 100.
+      pcedotj_sp(0) = pedotj_sp(0) / pedotjt * 100.
+      pcedotj_sp(1) = pedotj_sp(1) / pedotjt * 100.
+      pcedotj_sp(2) = pedotj_sp(2) / pedotjt * 100.
+      pcedotj_sp(3) = pedotj_sp(3) / pedotjt * 100.
+      pcedotj_sp(4) = pedotj_sp(4) / pedotjt * 100.
+      pcedotj_sp(5) = pedotj_sp(5) / pedotjt * 100.
+      pcedotj_sp(6) = pedotj_sp(6) / pedotjt * 100.
+      pcedotj_sp(7) = pedotj_sp(7) / pedotjt * 100.
 
-      pcedotjt = pcedotje + pcedotj1 + pcedotj2 + pcedotj3
-     &         + pcedotj4 + pcedotj5 + pcedotj6 + pcedotjs
+      pcedotjt = pcedotj_sp(0) + pcedotj_sp(1) + pcedotj_sp(2) +
+     &   pcedotj_sp(3)
+     &         + pcedotj_sp(4) + pcedotj_sp(5) + pcedotj_sp(6) +
+     &         pcedotj_sp(7)
 
 
-      pedotje = pedotje * twopi !* rt
-      pedotj1 = pedotj1 * twopi !* rt
-      pedotj2 = pedotj2 * twopi !* rt
-      pedotj3 = pedotj3 * twopi !* rt
-      pedotj4 = pedotj4 * twopi !* rt
-      pedotj5 = pedotj5 * twopi !* rt
-      pedotj6 = pedotj6 * twopi !* rt
-      pedotjs = pedotjs * twopi !* rt
+      pedotj_sp(0) = pedotj_sp(0) * twopi !* rt
+      pedotj_sp(1) = pedotj_sp(1) * twopi !* rt
+      pedotj_sp(2) = pedotj_sp(2) * twopi !* rt
+      pedotj_sp(3) = pedotj_sp(3) * twopi !* rt
+      pedotj_sp(4) = pedotj_sp(4) * twopi !* rt
+      pedotj_sp(5) = pedotj_sp(5) * twopi !* rt
+      pedotj_sp(6) = pedotj_sp(6) * twopi !* rt
+      pedotj_sp(7) = pedotj_sp(7) * twopi !* rt
       pedotjt = pedotjt * twopi !* rt
 
       i_ant = i_ant * twopi !* rt
@@ -7857,14 +7676,14 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
       if (myid==0) then
          write(15, 169)
          write(15, 71667)
-         write(15, 1109)  pedotje, pcedotje,
-     &                    pedotj1, pcedotj1,
-     &                    pedotj2, pcedotj2,
-     &                    pedotj3, pcedotj3,
-     &                    pedotj4, pcedotj4,
-     &                    pedotj5, pcedotj5,
-     &                    pedotj6, pcedotj6,
-     &                    pedotjs, pcedotjs,
+         write(15, 1109)  pedotj_sp(0), pcedotj_sp(0),
+     &                    pedotj_sp(1), pcedotj_sp(1),
+     &                    pedotj_sp(2), pcedotj_sp(2),
+     &                    pedotj_sp(3), pcedotj_sp(3),
+     &                    pedotj_sp(4), pcedotj_sp(4),
+     &                    pedotj_sp(5), pcedotj_sp(5),
+     &                    pedotj_sp(6), pcedotj_sp(6),
+     &                    pedotj_sp(7), pcedotj_sp(7),
      &                    pedotjt, pcedotjt
 
         z_load = pedotjt / (i_ant**2)
@@ -7897,14 +7716,14 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
 
          write(6, 169)
          write(6, 71667)
-         write(6, 1109)   pedotje, pcedotje,
-     &                    pedotj1, pcedotj1,
-     &                    pedotj2, pcedotj2,
-     &                    pedotj3, pcedotj3,
-     &                    pedotj4, pcedotj4,
-     &                    pedotj5, pcedotj5,
-     &                    pedotj6, pcedotj6,
-     &                    pedotjs, pcedotjs,
+         write(6, 1109)   pedotj_sp(0), pcedotj_sp(0),
+     &                    pedotj_sp(1), pcedotj_sp(1),
+     &                    pedotj_sp(2), pcedotj_sp(2),
+     &                    pedotj_sp(3), pcedotj_sp(3),
+     &                    pedotj_sp(4), pcedotj_sp(4),
+     &                    pedotj_sp(5), pcedotj_sp(5),
+     &                    pedotj_sp(6), pcedotj_sp(6),
+     &                    pedotj_sp(7), pcedotj_sp(7),
      &                    pedotjt, pcedotjt
 
          write(6, 169)
@@ -7912,50 +7731,50 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
 
 
 c--      Calculate species fractions from Wdot:
-         if (pt >= 100.*epsilon(eta1)) then
-            pcte =   pe / pt  * 100.
-            pcti1 =  pi1 / pt * 100.
-            pcti2 =  pi2 / pt * 100.
-            pcti3 =  pi3 / pt * 100.
-            pcti4 =  pi4 / pt * 100.
-            pcti5 =  pi5 / pt * 100.
-            pcti6 =  pi6 / pt * 100.
+         if (pt >= 100.*epsilon(eta_sp(1))) then
+            pct_sp(0) =   p_sp(0) / pt  * 100.
+            pct_sp(1) =  p_sp(1) / pt * 100.
+            pct_sp(2) =  p_sp(2) / pt * 100.
+            pct_sp(3) =  p_sp(3) / pt * 100.
+            pct_sp(4) =  p_sp(4) / pt * 100.
+            pct_sp(5) =  p_sp(5) / pt * 100.
+            pct_sp(6) =  p_sp(6) / pt * 100.
          end if
 
-         pctt = pcte + pcti1 + pcti2 + pcti3
-     &               + pcti4 + pcti5 + pcti6
+         pctt = pct_sp(0) + pct_sp(1) + pct_sp(2) + pct_sp(3)
+     &               + pct_sp(4) + pct_sp(5) + pct_sp(6)
 
 
 81667 format(' Species absorption from Wdot:')
 
-         pe  = pe  * twopi !* rt
-         pi1 = pi1 * twopi !* rt
-         pi2 = pi2 * twopi !* rt
-         pi3 = pi3 * twopi !* rt
-         pi4 = pi4 * twopi !* rt
-         pi5 = pi5 * twopi !* rt
-         pi6 = pi6 * twopi !* rt
+         p_sp(0)  = p_sp(0)  * twopi !* rt
+         p_sp(1) = p_sp(1) * twopi !* rt
+         p_sp(2) = p_sp(2) * twopi !* rt
+         p_sp(3) = p_sp(3) * twopi !* rt
+         p_sp(4) = p_sp(4) * twopi !* rt
+         p_sp(5) = p_sp(5) * twopi !* rt
+         p_sp(6) = p_sp(6) * twopi !* rt
          pt  = pt  * twopi !* rt
 
          write(15, 169)
          write(15, 81667)
-         write(15, 71109)  pe, pcte,
-     &                    pi1, pcti1,
-     &                    pi2, pcti2,
-     &                    pi3, pcti3,
-     &                    pi4, pcti4,
-     &                    pi5, pcti5,
-     &                    pi6, pcti6,
+         write(15, 71109)  p_sp(0), pct_sp(0),
+     &                    p_sp(1), pct_sp(1),
+     &                    p_sp(2), pct_sp(2),
+     &                    p_sp(3), pct_sp(3),
+     &                    p_sp(4), pct_sp(4),
+     &                    p_sp(5), pct_sp(5),
+     &                    p_sp(6), pct_sp(6),
      &                    pt,  pctt
          write(6, 169)
          write(6, 81667)
-         write(6, 71109)  pe,  pcte,
-     &                    pi1, pcti1,
-     &                    pi2, pcti2,
-     &                    pi3, pcti3,
-     &                    pi4, pcti4,
-     &                    pi5, pcti5,
-     &                    pi6, pcti6,
+         write(6, 71109)  p_sp(0),  pct_sp(0),
+     &                    p_sp(1), pct_sp(1),
+     &                    p_sp(2), pct_sp(2),
+     &                    p_sp(3), pct_sp(3),
+     &                    p_sp(4), pct_sp(4),
+     &                    p_sp(5), pct_sp(5),
+     &                    p_sp(6), pct_sp(6),
      &                    pt,  pctt
 
          z_load = pt / (i_ant**2)
@@ -7966,41 +7785,42 @@ c--      Calculate species fractions from Wdot:
 81668 format('Species absorption from quasilinear Wdot:')
 
 
-         if (pt_ql >= 100.*epsilon(eta1)) then
-            pcte_ql =   pe_ql / pt_ql  * 100.
-            pcti1_ql =  pi1_ql / pt_ql * 100.
-            pcti2_ql =  pi2_ql / pt_ql * 100.
-            pcti3_ql =  pi3_ql / pt_ql * 100.
-            pcti4_ql =  pi4_ql / pt_ql * 100.
-            pcti5_ql =  pi5_ql / pt_ql * 100.
-            pcti6_ql =  pi6_ql / pt_ql * 100.
+         if (pt_ql >= 100.*epsilon(eta_sp(1))) then
+            pct_ql_sp(0) =   p_ql_sp(0) / pt_ql  * 100.
+            pct_ql_sp(1) =  p_ql_sp(1) / pt_ql * 100.
+            pct_ql_sp(2) =  p_ql_sp(2) / pt_ql * 100.
+            pct_ql_sp(3) =  p_ql_sp(3) / pt_ql * 100.
+            pct_ql_sp(4) =  p_ql_sp(4) / pt_ql * 100.
+            pct_ql_sp(5) =  p_ql_sp(5) / pt_ql * 100.
+            pct_ql_sp(6) =  p_ql_sp(6) / pt_ql * 100.
          end if
 
-         pctt_ql = pcte_ql + pcti1_ql + pcti2_ql + pcti3_ql
-     &                     + pcti4_ql + pcti5_ql + pcti6_ql
+         pctt_ql = pct_ql_sp(0) + pct_ql_sp(1) + pct_ql_sp(2) +
+     &      pct_ql_sp(3)
+     &                     + pct_ql_sp(4) + pct_ql_sp(5) + pct_ql_sp(6)
 
          write(15, 169)
          z_load = pt_ql / (i_ant**2)
          write(15, 1149) z_load
          
          write(15, 81668)
-         write(15, 71109)  pe_ql, pcte_ql,
-     &                    pi1_ql, pcti1_ql,
-     &                    pi2_ql, pcti2_ql,
-     &                    pi3_ql, pcti3_ql,
-     &                    pi4_ql, pcti4_ql,
-     &                    pi5_ql, pcti5_ql,
-     &                    pi6_ql, pcti6_ql,
+         write(15, 71109)  p_ql_sp(0), pct_ql_sp(0),
+     &                    p_ql_sp(1), pct_ql_sp(1),
+     &                    p_ql_sp(2), pct_ql_sp(2),
+     &                    p_ql_sp(3), pct_ql_sp(3),
+     &                    p_ql_sp(4), pct_ql_sp(4),
+     &                    p_ql_sp(5), pct_ql_sp(5),
+     &                    p_ql_sp(6), pct_ql_sp(6),
      &                    pt_ql,  pctt_ql
          write(6, 169)
          write(6, 81668)
-         write(6, 71109)  pe_ql,  pcte_ql,
-     &                    pi1_ql, pcti1_ql,
-     &                    pi2_ql, pcti2_ql,
-     &                    pi3_ql, pcti3_ql,
-     &                    pi4_ql, pcti4_ql,
-     &                    pi5_ql, pcti5_ql,
-     &                    pi6_ql, pcti6_ql,
+         write(6, 71109)  p_ql_sp(0),  pct_ql_sp(0),
+     &                    p_ql_sp(1), pct_ql_sp(1),
+     &                    p_ql_sp(2), pct_ql_sp(2),
+     &                    p_ql_sp(3), pct_ql_sp(3),
+     &                    p_ql_sp(4), pct_ql_sp(4),
+     &                    p_ql_sp(5), pct_ql_sp(5),
+     &                    p_ql_sp(6), pct_ql_sp(6),
      &                    pt_ql,  pctt_ql
 
 
@@ -8052,9 +7872,9 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, rho(1:nnodex, 1:nnodey))
          call put_reals(38, theta(1:nnodex, 1:nnodey))
 
-         call put_reals(38, xnea(1:nnodex, 1:nnodey))
-         call put_reals(38, xkte(1:nnodex, 1:nnodey))
-         call put_reals(38, xkti(1:nnodex, 1:nnodey))
+         call put_reals(38, xn_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(38, xkt_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(38, xkt_sp(1:nnodex, 1:nnodey, 1))
 
          call put_reals(38, xkperp_cold(1:nnodex, 1:nnodey))
          call put_reals(38, xkperp_cold2(1:nnodex, 1:nnodey))
@@ -8077,9 +7897,9 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, ey(1:nnodex, 1:nnodey))
          call put_reals(38, ez(1:nnodex, 1:nnodey))
 
-         call put_reals(38, xjpxe(1:nnodex, 1:nnodey))
-         call put_reals(38, xjpye(1:nnodex, 1:nnodey))
-         call put_reals(38, xjpze(1:nnodex, 1:nnodey))
+         call put_reals(38, xjp_sp(1:nnodex, 1:nnodey, 1, 0))
+         call put_reals(38, xjp_sp(1:nnodex, 1:nnodey, 2, 0))
+         call put_reals(38, xjp_sp(1:nnodex, 1:nnodey, 3, 0))
 
          write(38, 309) nkx1, nkx2
          write(38, 309) nky1, nky2
@@ -8091,10 +7911,10 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, ebetakmod(nkx1:nkx2, nky1:nky2))
          call put_reals(38, ebkmod(nkx1:nkx2, nky1:nky2))
 
-         call put_reals(38, redotje(1:nnodex, 1:nnodey))
-         call put_reals(38, redotj1(1:nnodex, 1:nnodey))
-         call put_reals(38, redotj2(1:nnodex, 1:nnodey))
-         call put_reals(38, redotj3(1:nnodex, 1:nnodey))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 1))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 2))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 3))
          call put_reals(38, redotjt(1:nnodex, 1:nnodey))
 
          call put_reals(38, bmod(1:nnodex, 1:nnodey))
@@ -8116,9 +7936,9 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, ebetak(nkx1:nkx2, nky1:nky2))
          call put_reals(38, ebk(nkx1:nkx2, nky1:nky2))
 
-         call put_reals(38, wdote(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti1(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti2(1:nnodex, 1:nnodey))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 1))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 2))
          call put_reals(38, wdot(1:nnodex, 1:nnodey))
 
          call put_reals(38, divq(1:nnodex, 1:nnodey))
@@ -8140,33 +7960,33 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, dvol(1:nnoderho))
          call put_reals(38, volume(1:nnoderho))
 
-         call put_reals(38, xnavg(1:nnoderho))
-         call put_reals(38, wdoteavg(1:nnoderho))
-         call put_reals(38, wdoti1avg(1:nnoderho))
-         call put_reals(38, wdoti2avg(1:nnoderho))
+         call put_reals(38, xnavg_sp(1:nnoderho, 0))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 0))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 1))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 2))
          call put_reals(38, vyavg(1:nnoderho))
          call put_reals(38, dvydrho(1:nnoderho))
 
-         call put_reals(38, redotjeavg(1:nnoderho))
-         call put_reals(38, redotj1avg(1:nnoderho))
-         call put_reals(38, redotj2avg(1:nnoderho))
-         call put_reals(38, redotj3avg(1:nnoderho))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 0))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 1))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 2))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 3))
          call put_reals(38, redotjtavg(1:nnoderho))
 
-         call put_reals(38, redotjs(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti3(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti3avg(1:nnoderho))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 7))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 3))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 3))
 
-         call put_reals(38, fz0e(1:nnodex, 1:nnodey))
-         call put_reals(38, fz0i1(1:nnodex, 1:nnodey))
-         call put_reals(38, fz0i2(1:nnodex, 1:nnodey))
-         call put_reals(38, fz0i3(1:nnodex, 1:nnodey))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 1))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 2))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 3))
          call put_reals(38, fz0(1:nnodex, 1:nnodey))
 
-         call put_reals(38, fz0eavg(1:nnoderho))
-         call put_reals(38, fz0i1avg(1:nnoderho))
-         call put_reals(38, fz0i2avg(1:nnoderho))
-         call put_reals(38, fz0i3avg(1:nnoderho))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 0))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 1))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 2))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 3))
          call put_reals(38, fz0avg(1:nnoderho))
 
          call put_reals(38, xjprlavg(1:nnoderho))
@@ -8196,16 +8016,16 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, uzeta(1:nnodex, 1:nnodey))
          call put_reals(38, utheta(1:nnodex, 1:nnodey))
 
-         call put_reals(38, xn1avg(1:nnoderho))
-         call put_reals(38, xn2avg(1:nnoderho))
-         call put_reals(38, xn3avg(1:nnoderho))
-         call put_reals(38, xna_sloavg(1:nnoderho))
-         call put_reals(38, xkteavg(1:nnoderho))
-         call put_reals(38, xktiavg(1:nnoderho))
-         call put_reals(38, xkti2avg(1:nnoderho))
-         call put_reals(38, xkti3avg(1:nnoderho))
+         call put_reals(38, xnavg_sp(1:nnoderho, 1))
+         call put_reals(38, xnavg_sp(1:nnoderho, 2))
+         call put_reals(38, xnavg_sp(1:nnoderho, 3))
+         call put_reals(38, xnavg_sp(1:nnoderho, 7))
+         call put_reals(38, xktavg_sp(1:nnoderho, 0))
+         call put_reals(38, xktavg_sp(1:nnoderho, 1))
+         call put_reals(38, xktavg_sp(1:nnoderho, 2))
+         call put_reals(38, xktavg_sp(1:nnoderho, 3))
 
-         call put_reals(38, redotjsavg(1:nnoderho))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 7))
 
          call put_reals(38, bmod_mid(1:nnodex, 1:nnodey))
          call put_reals(38, bmod_midavg(1:nnoderho))
@@ -8213,61 +8033,61 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, capr_bpol_mid2(1:nnodex, 1:nnodey))
          call put_reals(38, capr_bpol_mid(1:nnoderho))
 
-         call put_reals(38, redotj4(1:nnodex, 1:nnodey))
-         call put_reals(38, redotj5(1:nnodex, 1:nnodey))
-         call put_reals(38, redotj6(1:nnodex, 1:nnodey))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 4))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 5))
+         call put_reals(38, redotj_sp(1:nnodex, 1:nnodey, 6))
 
-         call put_reals(38, redotj4avg(1:nnoderho))
-         call put_reals(38, redotj5avg(1:nnoderho))
-         call put_reals(38, redotj6avg(1:nnoderho))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 4))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 5))
+         call put_reals(38, redotjavg_sp(1:nnoderho, 6))
 
-         call put_reals(38, wdoti4(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti5(1:nnodex, 1:nnodey))
-         call put_reals(38, wdoti6(1:nnodex, 1:nnodey))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 4))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 5))
+         call put_reals(38, wdot_sp(1:nnodex, 1:nnodey, 6))
 
-         call put_reals(38, wdoti4avg(1:nnoderho))
-         call put_reals(38, wdoti5avg(1:nnoderho))
-         call put_reals(38, wdoti6avg(1:nnoderho))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 4))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 5))
+         call put_reals(38, wdotavg_sp(1:nnoderho, 6))
 
-         call put_reals(38, fz0i4(1:nnodex, 1:nnodey))
-         call put_reals(38, fz0i5(1:nnodex, 1:nnodey))
-         call put_reals(38, fz0i6(1:nnodex, 1:nnodey))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 4))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 5))
+         call put_reals(38, fz0_sp(1:nnodex, 1:nnodey, 6))
 
-         call put_reals(38, fz0i4avg(1:nnoderho))
-         call put_reals(38, fz0i5avg(1:nnoderho))
-         call put_reals(38, fz0i6avg(1:nnoderho))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 4))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 5))
+         call put_reals(38, fz0avg_sp(1:nnoderho, 6))
 
-         call put_reals(38, xn4avg(1:nnoderho))
-         call put_reals(38, xn5avg(1:nnoderho))
-         call put_reals(38, xn6avg(1:nnoderho))
+         call put_reals(38, xnavg_sp(1:nnoderho, 4))
+         call put_reals(38, xnavg_sp(1:nnoderho, 5))
+         call put_reals(38, xnavg_sp(1:nnoderho, 6))
 
-         call put_reals(38, xkti4avg(1:nnoderho))
-         call put_reals(38, xkti5avg(1:nnoderho))
-         call put_reals(38, xkti6avg(1:nnoderho))
+         call put_reals(38, xktavg_sp(1:nnoderho, 4))
+         call put_reals(38, xktavg_sp(1:nnoderho, 5))
+         call put_reals(38, xktavg_sp(1:nnoderho, 6))
 
-         call put_reals(38, wdoteavg_int(1:nnoderho))
-         call put_reals(38, wdoti1avg_int(1:nnoderho))
-         call put_reals(38, wdoti2avg_int(1:nnoderho))
-         call put_reals(38, wdoti3avg_int(1:nnoderho))
-         call put_reals(38, wdoti4avg_int(1:nnoderho))
-         call put_reals(38, wdoti5avg_int(1:nnoderho))
-         call put_reals(38, wdoti6avg_int(1:nnoderho))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 0))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 1))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 2))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 3))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 4))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 5))
+         call put_reals(38, wdotavg_int_sp(1:nnoderho, 6))
 
-         call put_reals(38, wdote_ql_int(1:nnoderho))
-         call put_reals(38, wdoti1_ql_int(1:nnoderho))
-         call put_reals(38, wdoti2_ql_int(1:nnoderho))
-         call put_reals(38, wdoti3_ql_int(1:nnoderho))
-         call put_reals(38, wdoti4_ql_int(1:nnoderho))
-         call put_reals(38, wdoti5_ql_int(1:nnoderho))
-         call put_reals(38, wdoti6_ql_int(1:nnoderho))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 0))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 1))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 2))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 3))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 4))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 5))
+         call put_reals(38, wdot_ql_int_sp(1:nnoderho, 6))
 
-         call put_reals(38, redotjeavg_int(1:nnoderho))
-         call put_reals(38, redotj1avg_int(1:nnoderho))
-         call put_reals(38, redotj2avg_int(1:nnoderho))
-         call put_reals(38, redotj3avg_int(1:nnoderho))
-         call put_reals(38, redotj4avg_int(1:nnoderho))
-         call put_reals(38, redotj5avg_int(1:nnoderho))
-         call put_reals(38, redotj6avg_int(1:nnoderho))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 0))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 1))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 2))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 3))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 4))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 5))
+         call put_reals(38, redotjavg_int_sp(1:nnoderho, 6))
 
 
          write(59,309) nnodex, nnodey
@@ -8281,10 +8101,10 @@ c--      Calculate species fractions from Wdot:
          call put_reals(51, rho(1:nnodex, 1:nnodey))
 
          write(69,309) nnodex, nnodey
-         call put_reals(69, wdote(1:nnodex, 1:nnodey))
-         call put_reals(69, wdoti1(1:nnodex, 1:nnodey))
-         call put_reals(69, wdoti2(1:nnodex, 1:nnodey))
-         call put_reals(69, wdoti3(1:nnodex, 1:nnodey))
+         call put_reals(69, wdot_sp(1:nnodex, 1:nnodey, 0))
+         call put_reals(69, wdot_sp(1:nnodex, 1:nnodey, 1))
+         call put_reals(69, wdot_sp(1:nnodex, 1:nnodey, 2))
+         call put_reals(69, wdot_sp(1:nnodex, 1:nnodey, 3))
 
 
 !        -------------------------------
@@ -8296,15 +8116,15 @@ c--      Calculate species fractions from Wdot:
          rewind(39)
 
          write(39, 1314) nnodex, nnodey
-         call put_reals(39, redotje(1:nnodex, 1:nnodey))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 0))
          call put_reals(39, redotji(1:nnodex, 1:nnodey))
 
-         call put_reals(39, redotj1(1:nnodex, 1:nnodey))
-         call put_reals(39, redotj2(1:nnodex, 1:nnodey))
-         call put_reals(39, redotj3(1:nnodex, 1:nnodey))
-         call put_reals(39, redotj4(1:nnodex, 1:nnodey))
-         call put_reals(39, redotj5(1:nnodex, 1:nnodey))
-         call put_reals(39, redotj6(1:nnodex, 1:nnodey))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 1))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 2))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 3))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 4))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 5))
+         call put_reals(39, redotj_sp(1:nnodex, 1:nnodey, 6))
 
          close (39)
 
@@ -8323,9 +8143,9 @@ c--      Calculate species fractions from Wdot:
       call put_reals(46, eb(1:nnodex, 1:nnodey))
 
 
-      call put_reals(46, xjpxe(1:nnodex, 1:nnodey))
-      call put_reals(46, xjpye(1:nnodex, 1:nnodey))
-      call put_reals(46, xjpze(1:nnodex, 1:nnodey))
+      call put_reals(46, xjp_sp(1:nnodex, 1:nnodey, 1, 0))
+      call put_reals(46, xjp_sp(1:nnodex, 1:nnodey, 2, 0))
+      call put_reals(46, xjp_sp(1:nnodex, 1:nnodey, 3, 0))
 
 
       call put_reals(46, xjpxe_lab(1:nnodex, 1:nnodey))
@@ -8352,27 +8172,27 @@ c--      Calculate species fractions from Wdot:
       call run_rf2x(nmodesx, nmodesy, rwleft, rwright,
      &   ytop, ybottom, myid, nxdim, nydim,
      &   rt, b0, rho,
-     &   redotje, redotji,
-     &   redotj1, redotj2,
-     &   redotj3, redotj4,
-     &   redotj5, redotj6,
-     &   xjprl, wdote,
-     &   wdoti1, wdoti2,
-     &   wdoti3, wdoti4,
-     &   wdoti5, wdoti6, rhomax)
+     &   redotj_sp(:,:,0), redotji,
+     &   redotj_sp(:,:,1), redotj_sp(:,:,2),
+     &   redotj_sp(:,:,3), redotj_sp(:,:,4),
+     &   redotj_sp(:,:,5), redotj_sp(:,:,6),
+     &   xjprl, wdot_sp(:,:,0),
+     &   wdot_sp(:,:,1), wdot_sp(:,:,2),
+     &   wdot_sp(:,:,3), wdot_sp(:,:,4),
+     &   wdot_sp(:,:,5), wdot_sp(:,:,6), rhomax)
 
       call profend('run_rf2x', .true.)
 
       call profstart('output')
       if (myid.eq.0) then
 
-         call put_reals(38, wdote_ql(1:nnoderho))
-         call put_reals(38, wdoti1_ql(1:nnoderho))
-         call put_reals(38, wdoti2_ql(1:nnoderho))
-         call put_reals(38, wdoti3_ql(1:nnoderho))
-         call put_reals(38, wdoti4_ql(1:nnoderho))
-         call put_reals(38, wdoti5_ql(1:nnoderho))
-         call put_reals(38, wdoti6_ql(1:nnoderho))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 0))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 1))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 2))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 3))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 4))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 5))
+         call put_reals(38, wdot_ql_sp(1:nnoderho, 6))
 
          call put_reals(38, dldbavg(1:nnoderho))
 
@@ -8388,7 +8208,7 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, dldb_tot12(1:nnodex, 1:nnodey))
 
 
-         write (38, 309) ndisti1, ndisti2, ndisti3
+         write (38, 309) ndist_sp(1), ndist_sp(2), ndist_sp(3)
 
          call put_reals(38, eplus_flux_plot(1:nnodex, 1:nnodey))
 
@@ -8461,14 +8281,14 @@ c--      Calculate species fractions from Wdot:
 
             write(34,310) psilim, rt, b0
             call put_reals(34, rho(1:nnodex, 1:nnodey))
-            call put_reals(34, xnea(1:nnodex, 1:nnodey))
+            call put_reals(34, xn_sp(1:nnodex, 1:nnodey, 0))
 
             write (34, 309) nuper
             write (34, 309) nupar
             write (34, 309) nnoderho
 
-            if(ndisti1 .eq. 1)write (34, 3310) vc1_cgs
-            if(ndisti2 .eq. 1)write (34, 3310) vc2_cgs
+            if(ndist_sp(1) .eq. 1)write (34, 3310) vc_cgs_sp(1)
+            if(ndist_sp(2) .eq. 1)write (34, 3310) vc_cgs_sp(2)
 
             write (34, 3310) UminPara, UmaxPara
 
@@ -8527,56 +8347,56 @@ c--      Calculate species fractions from Wdot:
          write(34, 309) nnoderho
          call put_reals(34, rhon(1:nnoderho))
 
-         call put_reals(34, redotjeavg(1:nnoderho))
-         call put_reals(34, redotj1avg(1:nnoderho))
-         call put_reals(34, redotj2avg(1:nnoderho))
-         call put_reals(34, redotj3avg(1:nnoderho))
-         call put_reals(34, redotj4avg(1:nnoderho))
-         call put_reals(34, redotj5avg(1:nnoderho))
-         call put_reals(34, redotj6avg(1:nnoderho))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 0))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 1))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 2))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 3))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 4))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 5))
+         call put_reals(34, redotjavg_sp(1:nnoderho, 6))
 
-         call put_reals(34, wdoteavg(1:nnoderho))
-         call put_reals(34, wdoti1avg(1:nnoderho))
-         call put_reals(34, wdoti2avg(1:nnoderho))
-         call put_reals(34, wdoti3avg(1:nnoderho))
-         call put_reals(34, wdoti4avg(1:nnoderho))
-         call put_reals(34, wdoti5avg(1:nnoderho))
-         call put_reals(34, wdoti6avg(1:nnoderho))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 0))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 1))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 2))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 3))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 4))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 5))
+         call put_reals(34, wdotavg_sp(1:nnoderho, 6))
 
-         call put_reals(34, wdote_ql(1:nnoderho))
-         call put_reals(34, wdoti1_ql(1:nnoderho))
-         call put_reals(34, wdoti2_ql(1:nnoderho))
-         call put_reals(34, wdoti3_ql(1:nnoderho))
-         call put_reals(34, wdoti4_ql(1:nnoderho))
-         call put_reals(34, wdoti5_ql(1:nnoderho))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 0))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 1))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 2))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 3))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 4))
+         call put_reals(34, wdot_ql_sp(1:nnoderho, 5))
 
          call put_reals(34, xjprlavg(1:nnoderho))
 
 
 
-         if(ndisti1 .eq. 1)then
-            call put_reals(34, bqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+         if(ndist_sp(1) .eq. 1)then
+            call put_reals(34, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
-            call put_reals(34, cqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
-            call put_reals(34, eqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
-            call put_reals(34, fqlavg_i1(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(1)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
-            write (34, 3310) xmi1
+            write (34, 3310) xm_sp(1)
          end if
 
 
-         if(ndisti2 .eq. 1)then
-            call put_reals(34, bqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+         if(ndist_sp(2) .eq. 1)then
+            call put_reals(34, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 1),
      &         10)
-            call put_reals(34, cqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 2),
      &         10)
-            call put_reals(34, eqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 3),
      &         10)
-            call put_reals(34, fqlavg_i2(1:nuper, 1:nupar, 1:nnoderho),
+            call put_reals(34, ql(2)%c(1:nuper, 1:nupar, 1:nnoderho, 4),
      &         10)
-            write (34, 3310) xmi2
+            write (34, 3310) xm_sp(2)
          end if
 
          write(6,*) "finished writing fpm; starting plots"
@@ -8590,122 +8410,12 @@ c--      Calculate species fractions from Wdot:
 !     deallocate arrays
 !     -----------------
 
-         deallocate( UPERP )
-         deallocate( UPARA )
-         deallocate( VPERP )
-         deallocate( VPARA )
-         deallocate( UPERP_work )
-         deallocate( UPARA_work )
-
-         deallocate( f )
-
-         deallocate( dfdupere )
-         deallocate( dfdupare )
-         deallocate( fperpe )
-
-
-         deallocate( dfduper1 )
-         deallocate( dfdupar1 )
-         deallocate( fperp1 )
-
-         deallocate( dfduper2 )
-         deallocate( dfdupar2 )
-         deallocate( fperp2 )
-
-         deallocate( dfduper3 )
-         deallocate( dfdupar3 )
-         deallocate( fperp3 )
-
-         deallocate( dfduper4 )
-         deallocate( dfdupar4 )
-         deallocate( fperp4 )
-
-         deallocate( dfduper5 )
-         deallocate( dfdupar5 )
-         deallocate( fperp5 )
-
-         deallocate( dfduper6 )
-         deallocate( dfdupar6 )
-         deallocate( fperp6 )
-
-         deallocate( bqlavg_e )
-         deallocate( cqlavg_e )
-         deallocate( eqlavg_e )
-         deallocate( fqlavg_e )
-
-         deallocate( bqlavg_work )
-         deallocate( cqlavg_work )
-         deallocate( eqlavg_work )
-         deallocate( fqlavg_work )
-
-         deallocate( bqlavg_i1 )
-         deallocate( cqlavg_i1 )
-         deallocate( eqlavg_i1 )
-         deallocate( fqlavg_i1 )
-
-         if(eta2 >= 100.*epsilon(eta1)) then
-            deallocate( bqlavg_i2 )
-            deallocate( cqlavg_i2 )
-            deallocate( eqlavg_i2 )
-            deallocate( fqlavg_i2 )
-         end if
-
-         if(eta3 >= 100.*epsilon(eta1)) then
-            deallocate( bqlavg_i3 )
-            deallocate( cqlavg_i3 )
-            deallocate( eqlavg_i3 )
-            deallocate( fqlavg_i3 )
-         end if
-
-         if(eta4 >= 100.*epsilon(eta1)) then
-            deallocate( bqlavg_i4 )
-            deallocate( cqlavg_i4 )
-            deallocate( eqlavg_i4 )
-            deallocate( fqlavg_i4 )
-         end if
-
-         if(eta5 >= 100.*epsilon(eta1)) then
-            deallocate( bqlavg_i5 )
-            deallocate( cqlavg_i5 )
-            deallocate( eqlavg_i5 )
-            deallocate( fqlavg_i5 )
-         end if
-
-         if(eta6 >= 100.*epsilon(eta1)) then
-            deallocate( bqlavg_i6 )
-            deallocate( cqlavg_i6 )
-            deallocate( eqlavg_i6 )
-            deallocate( fqlavg_i6 )
-         end if
-
-         if (allocated(fe_cql_cart)) deallocate( fe_cql_cart )
-         if (allocated(f1_cql_cart)) deallocate( f1_cql_cart )
-         if (allocated(f2_cql_cart)) deallocate( f2_cql_cart )
-         if (allocated(f3_cql_cart)) deallocate( f3_cql_cart )
-         if (allocated(f4_cql_cart)) deallocate( f4_cql_cart )
-         if (allocated(f5_cql_cart)) deallocate( f5_cql_cart )
-         if (allocated(f6_cql_cart)) deallocate( f6_cql_cart )
-
-         deallocate( dfe_cql_uprp )
-         deallocate( dfe_cql_uprl )
-
-         deallocate( df1_cql_uprp )
-         deallocate( df1_cql_uprl )
-
-         deallocate( df2_cql_uprp )
-         deallocate( df2_cql_uprl )
-
-         deallocate( df3_cql_uprp )
-         deallocate( df3_cql_uprl )
-
-         deallocate( df4_cql_uprp )
-         deallocate( df4_cql_uprl )
-
-         deallocate( df5_cql_uprp )
-         deallocate( df5_cql_uprl )
-
-         deallocate( df6_cql_uprp )
-         deallocate( df6_cql_uprl )
+      deallocate(UPERP, UPARA, VPERP, VPARA, UPERP_work, UPARA_work, f,
+     &   dfduper, dfdupar, fperp, df_cql_uprp_sp, df_cql_uprl_sp,
+     &   bqlavg_work, cqlavg_work, eqlavg_work, fqlavg_work)
+      do is = 0, 6
+         if (allocated(ql(is)%c)) deallocate(ql(is)%c)
+      end do
 
       call profend('cleanup')
 
@@ -9060,19 +8770,16 @@ c      write(6,*) "finished plots; starting deallocation"
       deallocate ( uxxk, uxyk,
      &  uxzk, uyxk, uyyk, uyzk, uzxk, uzyk, uzzk )
 
-      deallocate (dxuxx, dxuxy, dxuxz,
-     &   dxuyx, dxuyy, dxuyz, dxuzx, dxuzy, dxuzz,
-     &   dyuxx, dyuxy, dyuxz, dyuyx, dyuyy, dyuyz,
-     &   dyuzx, dyuzy, dyuzz, dyyuxx, dyyuxy, dyyuxz,
-     &   dyyuyx, dyyuyy, dyyuyz, dyyuzx, dyyuzy, dyyuzz,
-     &   dxyuxx, dxyuxy, dxyuxz, dxyuyx, dxyuyy, dxyuyz,
-     &   dxyuzx, dxyuzy, dxyuzz, dxxuxx, dxxuxy, dxxuxz,
-     &   dxxuyx, dxxuyy, dxxuyz, dxxuzx, dxxuzy, dxxuzz,
-     &   spx, spy, spz, uxx, uxy, uxz, uyx, uyy, uyz, uzx, uzy, uzz,
-     &   bmod2, rhom1, bxn, byn, bzn, pressi, muhat, nu_star,
-     &   ipsi, xna_slo, gradprlb, omgp2_slo, omgci_slo, zeff,
-     &   rho_pol2d, psi_pol2d, drhodr, drhodz,
-     &   dthedr, dthedz, reomg1a, reomg2a, reomg3a, xjx, xjy, xjz)
+      deallocate(dxuxx, dxuxy, dxuxz, dxuyx, dxuyy, dxuyz, dxuzx, dxuzy,
+     &   dxuzz, dyuxx, dyuxy, dyuxz, dyuyx, dyuyy, dyuyz, dyuzx, dyuzy,
+     &   dyuzz, dyyuxx, dyyuxy, dyyuxz, dyyuyx, dyyuyy, dyyuyz, dyyuzx,
+     &   dyyuzy, dyyuzz, dxyuxx, dxyuxy, dxyuxz, dxyuyx, dxyuyy, dxyuyz,
+     &   dxyuzx, dxyuzy, dxyuzz, dxxuxx, dxxuxy, dxxuxz, dxxuyx, dxxuyy,
+     &   dxxuyz, dxxuzx, dxxuzy, dxxuzz, spx, spy, spz, uxx, uxy, uxz,
+     &   uyx, uyy, uyz, uzx, uzy, uzz, bmod2, rhom1, bxn, byn, bzn,
+     &   pressi, muhat, nu_star, ipsi, gradprlb, zeff, rho_pol2d,
+     &   psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a, reomg2a,
+     &   reomg3a, xjx, xjy, xjz)
 
       deallocate (kappa_hatx, kappa_haty, kappa_hatz, rc,
      &   bhatx, bhaty, bhatz)
@@ -9085,48 +8792,25 @@ c      write(6,*) "finished plots; starting deallocation"
      &   xb, xc, xd )
 
 
-      deallocate ( wdote, wdoti1,
-     &     wdoti2, wdoti3, wdot,
-     &     wdoti4, wdoti5, wdoti6, fype, fypi1,
-     &     fypi2, fypi3, fyp, fypi4, fypi5, fypi6, fpol0e, fpol0i1,
-     &     fpol0i2, fpol0i3, fpol0i4, fpol0i5, fpol0i6, fx0e, fx0i1,
-     &     fx0i2, fx0i3,
-     &     fx0i4, fx0i5, fx0i6, fy0e , fy0i1, fy0i2, fy0i3,
-     &     fy0i4, fy0i5, fy0i6, fz0e , fz0i1,
-     &     fz0i2, fz0i3,
-     &     fz0i4, fz0i5, fz0i6, bdotf, capr_fzeta, capr2,
-     &     uzeta, utheta, gpsi, omgexb, jhat, kpsi, epsi, fprl0e,
-     &     fprl0i1,
-     &     fprl0i2, fprl0i3, fprl0i4, fprl0i5, fprl0i6, fx0, fy0, fz0,
-     &     fpsi0, fpsi1,
-     &     ftheta0, ftheta1, fpol1e , fpol1i1,
-     &     fpol1i2, fpol1i3, fpol1i4, fpol1i5, fpol1i6, dfpol1e,
-     &     dfpol1i1,
-     &     dfpol1i2, dfpol1i3, dfpol1i4, dfpol1i5, dfpol1i6, redotj,
-     &     pcre, pcim, fx_ant, fy_ant, fz_ant, fx_pla, fy_pla, fz_pla,
-     &     xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
-     &     redotj6, redotje, redotjt, redotji, redotjs, redotj_ehst,
-     &     divq)
+      deallocate(wdot, fyp, bdotf, capr_fzeta, capr2, uzeta, utheta,
+     &   gpsi, omgexb, jhat, kpsi, epsi, fx0, fy0, fz0, fpsi0, fpsi1,
+     &   ftheta0, ftheta1, redotj, pcre, pcim, fx_ant, fy_ant, fz_ant,
+     &   fx_pla, fy_pla, fz_pla, xjprl, redotjt, redotji, redotj_ehst,
+     &   divq)
+      deallocate(redotj_sp, wdot_sp, fyp_sp, fx0_sp, fy0_sp, fz0_sp,
+     &   fpol0_sp, fprl0_sp, fpol1_sp, dfpol1_sp)
 
-      deallocate ( psi, rho, theta,
-     &     rhohatx, rhohaty, theta0, psi_dim, bx, by, bz,
-     &     btau, bzeta, dxdth, dzdth, xntau, xkte, xkti,
-     &     xkti2, xkti3, xkti4, xkti5, xkti6, xn1a, xnea, xn2a,
-     &     xn3a, bmod, omgce, xn4a, xn5a, xn6a,
-     &     omgci1, omgci2, omgci3, omgci4, omgci5, omgci6,
-     &     omgpe2, bpol, capr_bpol, omgp12, omgp22, omgp32,
-     &     omgp42, omgp52, omgp62, xiota, qsafety, bmod_mid,
-     &     capr_bpol_mid2, rho_tor2d, psi_tor2d, omglh, reomglha )
+      deallocate(psi, rho, theta, rhohatx, rhohaty, theta0, psi_dim, bx,
+     &   by, bz, btau, bzeta, dxdth, dzdth, xntau, bmod, bpol,
+     &   capr_bpol, xiota, qsafety, bmod_mid, capr_bpol_mid2, rho_tor2d,
+     &   psi_tor2d, omglh, reomglha)
+      deallocate(xkt_sp, xn_sp, omgc_sp, omgp2_sp)
 
 
-      deallocate ( xjpxe, xjpye, xjpze,
-     &   xjpx1, xjpy1, xjpz1,xjpx2, xjpy2, xjpz2, xjpx3,
-     &   xjpy3, xjpz3, xjpx4, xjpy4, xjpz4, xjpx5, xjpy5,
-     &   xjpz5, xjpx6, xjpy6, xjpz6 )
+      deallocate(xjp_sp)
 
-      deallocate ( xjpx_ehst, xjpy_ehst,
-     &   xjpz_ehst, xj_slox, xj_sloy, xj_sloz,
-     &   xjpx, xjpy, xjpz, xjpx_lab, xjpy_lab, xjpz_lab, pc )
+      deallocate(xjpx_ehst, xjpy_ehst, xjpz_ehst, xjpx, xjpy, xjpz,
+     &   xjpx_lab, xjpy_lab, xjpz_lab, pc)
 
       deallocate (xjpxe_lab, xjpye_lab, xjpze_lab)
 
@@ -9387,31 +9071,47 @@ c      write(6,*) "finished plots; starting deallocation"
 *     Distributions from CQL3D have their own kernel. It is not used
 *     together with old routines, which pass k_par on (see old_sigma)
       fastd = .not. (oldi .or. use_fourier_z2)
-     &   .and. eta_slo < 100.*epsilon(eta1)
+     &   .and. eta_sp(7) < 100.*epsilon(eta_sp(1))
       if (fastd) fastd = dist_can_do(nupar, nkperp, upara)
 
-      call wave_species(0, lmaxe, xme, qe, points(xkte),
-     &   points(omgce), points(omgpe2), points(nue), points(nued),
+      call wave_species(0, lmaxe, xme, qe, points(xkt_sp(:,:,0)),
+     &   points(omgc_sp(:,:,0)), points(omgp2_sp(:,:,0)), points(nue),
+     &   points(nued),
      &   table, oldi .or. isigma .eq. 1 .and. (use_fourier_z2 .or.
-     &   ndiste .ne. 0 .and. .not. fastd), ndiste .ne. 0)
-      if (fastd .and. ndiste .ne. 0 .and. isigma .eq. 1)
-     &   call distribution(0, xme, vce_mks, xnea, dfe_cql_uprp,
-     &      dfe_cql_uprl)
-      call ions(1, eta1 + 1.0, xmi1, qi1, xkti, omgci1, omgp12, ndisti1,
-     &   fastd, xn1a, vc1_mks, df1_cql_uprp, df1_cql_uprl)
-      call ions(2, eta2, xmi2, qi2, xkti2, omgci2, omgp22, ndisti2,
-     &   fastd, xn2a, vc2_mks, df2_cql_uprp, df2_cql_uprl)
-      call ions(3, eta3, xmi3, qi3, xkti3, omgci3, omgp32, ndisti3,
-     &   fastd, xn3a, vc3_mks, df3_cql_uprp, df3_cql_uprl)
-      call ions(4, eta4, xmi4, qi4, xkti4, omgci4, omgp42, ndisti4,
-     &   fastd, xn4a, vc4_mks, df4_cql_uprp, df4_cql_uprl)
-      call ions(5, eta5, xmi5, qi5, xkti5, omgci5, omgp52, ndisti5,
-     &   fastd, xn5a, vc5_mks, df5_cql_uprp, df5_cql_uprl)
-      call ions(6, eta6, xmi6, qi6, xkti6, omgci6, omgp62, ndisti6,
-     &   fastd, xn6a, vc6_mks, df6_cql_uprp, df6_cql_uprl)
-      if (eta_slo >= 100.*epsilon(eta1))
-     &   call wave_species(7, lmax, xmi_slo, qi_slo, points(xkti),
-     &      points(omgci_slo), points(omgp2_slo), points(xnuomia),
+     &   ndist_sp(0) .ne. 0 .and. .not. fastd), ndist_sp(0) .ne. 0)
+      if (fastd .and. ndist_sp(0) .ne. 0 .and. isigma .eq. 1)
+     &   call distribution(0, xme, vc_mks_sp(0), xn_sp(:,:,0),
+     &   df_cql_uprp_sp(:,:,:,0),
+     &      df_cql_uprl_sp(:,:,:,0))
+      call ions(1, eta_sp(1) + 1.0, xm_sp(1), q_sp(1), xkt_sp(:,:,1),
+     &   omgc_sp(:,:,1), omgp2_sp(:,:,1), ndist_sp(1),
+     &   fastd, xn_sp(:,:,1), vc_mks_sp(1), df_cql_uprp_sp(:,:,:,1),
+     &   df_cql_uprl_sp(:,:,:,1))
+      call ions(2, eta_sp(2), xm_sp(2), q_sp(2), xkt_sp(:,:,2),
+     &   omgc_sp(:,:,2), omgp2_sp(:,:,2), ndist_sp(2),
+     &   fastd, xn_sp(:,:,2), vc_mks_sp(2), df_cql_uprp_sp(:,:,:,2),
+     &   df_cql_uprl_sp(:,:,:,2))
+      call ions(3, eta_sp(3), xm_sp(3), q_sp(3), xkt_sp(:,:,3),
+     &   omgc_sp(:,:,3), omgp2_sp(:,:,3), ndist_sp(3),
+     &   fastd, xn_sp(:,:,3), vc_mks_sp(3), df_cql_uprp_sp(:,:,:,3),
+     &   df_cql_uprl_sp(:,:,:,3))
+      call ions(4, eta_sp(4), xm_sp(4), q_sp(4), xkt_sp(:,:,4),
+     &   omgc_sp(:,:,4), omgp2_sp(:,:,4), ndist_sp(4),
+     &   fastd, xn_sp(:,:,4), vc_mks_sp(4), df_cql_uprp_sp(:,:,:,4),
+     &   df_cql_uprl_sp(:,:,:,4))
+      call ions(5, eta_sp(5), xm_sp(5), q_sp(5), xkt_sp(:,:,5),
+     &   omgc_sp(:,:,5), omgp2_sp(:,:,5), ndist_sp(5),
+     &   fastd, xn_sp(:,:,5), vc_mks_sp(5), df_cql_uprp_sp(:,:,:,5),
+     &   df_cql_uprl_sp(:,:,:,5))
+      call ions(6, eta_sp(6), xm_sp(6), q_sp(6), xkt_sp(:,:,6),
+     &   omgc_sp(:,:,6), omgp2_sp(:,:,6), ndist_sp(6),
+     &   fastd, xn_sp(:,:,6), vc_mks_sp(6), df_cql_uprp_sp(:,:,:,6),
+     &   df_cql_uprl_sp(:,:,:,6))
+      if (eta_sp(7) >= 100.*epsilon(eta_sp(1)))
+     &   call wave_species(7, lmax, xm_sp(7), q_sp(7), points(xkt_sp(:,
+     &   :,1)),
+     &      points(omgc_sp(:,:,7)), points(omgp2_sp(:,:,7)),
+     &      points(xnuomia),
      &      points(xnuomia), .false., .true., .false.)
       end subroutine setup_waves
 
@@ -9423,7 +9123,7 @@ c      write(6,*) "finished plots; starting deallocation"
       real, intent(in) :: eta, xm, qi, vc
       real, intent(in), dimension(nxmx, nymx) :: xkt, omgc, omgp2, xn
       real, intent(in), dimension(:, :, :) :: fper, fpar
-      if (eta < 100.*epsilon(eta1)) return
+      if (eta < 100.*epsilon(eta_sp(1))) return
       call wave_species(is, lmax, xm, qi, points(xkt), points(omgc),
      &   points(omgp2), points(xnuomia), points(xnuomia), .false.,
      &   isigma .eq. 1 .and. (nzfun .gt. 1 .or. odd_order .ne. 0
@@ -9580,21 +9280,29 @@ c      write(6,*) "finished plots; starting deallocation"
       do i = 1, nnodex
          do j = 1, nnodey
             ip = (i-1) * nnodey + j
-            call get(xjpxe(i,j), xjpye(i,j), xjpze(i,j), cur(:, ip, 0))
-            call get(xjpx1(i,j), xjpy1(i,j), xjpz1(i,j), cur(:, ip, 1))
-            call get(xjpx2(i,j), xjpy2(i,j), xjpz2(i,j), cur(:, ip, 2))
-            call get(xjpx3(i,j), xjpy3(i,j), xjpz3(i,j), cur(:, ip, 3))
-            call get(xjpx4(i,j), xjpy4(i,j), xjpz4(i,j), cur(:, ip, 4))
-            call get(xjpx5(i,j), xjpy5(i,j), xjpz5(i,j), cur(:, ip, 5))
-            call get(xjpx6(i,j), xjpy6(i,j), xjpz6(i,j), cur(:, ip, 6))
-            call get(xj_slox(i,j), xj_sloy(i,j), xj_sloz(i,j),
+            call get(xjp_sp(i,j, 1, 0), xjp_sp(i,j, 2, 0), xjp_sp(i,j,
+     &         3, 0), cur(:, ip, 0))
+            call get(xjp_sp(i,j, 1, 1), xjp_sp(i,j, 2, 1), xjp_sp(i,j,
+     &         3, 1), cur(:, ip, 1))
+            call get(xjp_sp(i,j, 1, 2), xjp_sp(i,j, 2, 2), xjp_sp(i,j,
+     &         3, 2), cur(:, ip, 2))
+            call get(xjp_sp(i,j, 1, 3), xjp_sp(i,j, 2, 3), xjp_sp(i,j,
+     &         3, 3), cur(:, ip, 3))
+            call get(xjp_sp(i,j, 1, 4), xjp_sp(i,j, 2, 4), xjp_sp(i,j,
+     &         3, 4), cur(:, ip, 4))
+            call get(xjp_sp(i,j, 1, 5), xjp_sp(i,j, 2, 5), xjp_sp(i,j,
+     &         3, 5), cur(:, ip, 5))
+            call get(xjp_sp(i,j, 1, 6), xjp_sp(i,j, 2, 6), xjp_sp(i,j,
+     &         3, 6), cur(:, ip, 6))
+            call get(xjp_sp(i,j, 1, 7), xjp_sp(i,j, 2, 7), xjp_sp(i,j,
+     &         3, 7),
      &               cur(:, ip, 7))
             c = 0.0
             if (psi(i,j) .le. psilim .or. nboundary .eq. 0)
      &         c = ehst_efficiency(i, j)
-            xjpx_ehst(i,j) = xjpxe(i,j) * c
-            xjpy_ehst(i,j) = xjpye(i,j) * c
-            xjpz_ehst(i,j) = xjpze(i,j) * c
+            xjpx_ehst(i,j) = xjp_sp(i,j, 1, 0) * c
+            xjpy_ehst(i,j) = xjp_sp(i,j, 2, 0) * c
+            xjpz_ehst(i,j) = xjp_sp(i,j, 3, 0) * c
             ntilda_e(i,j) = ntil(ip)
          end do
       end do
@@ -9633,12 +9341,12 @@ c      write(6,*) "finished plots; starting deallocation"
       c_ehst = 0.0
       akprl = max(abs(uzz(i, j) * xkphi(i)), 1.0e-05)
       vphase = omgrf / akprl
-      if (vphase .ge. clight .or. xkte(i,j) .eq. 0.0
+      if (vphase .ge. clight .or. xkt_sp(i,j, 0) .eq. 0.0
      &    .or. eqtype .eq. 'mirror') return
 
-      xlnlam = 24. - alog(sqrt(xnea(i, j)
-     &   /1.e+06) / (xkte(i, j)/ abs(qe)))
-      vth = sqrt(xkte(i, j) / xme)
+      xlnlam = 24. - alog(sqrt(xn_sp(i, j, 0)
+     &   /1.e+06) / (xkt_sp(i, j, 0)/ abs(qe)))
+      vth = sqrt(xkt_sp(i, j, 0) / xme)
       wphase = vphase / vth
       if (wphase .ge. 10.0 .or. wphase .le. 0.1) return
 
@@ -9663,8 +9371,8 @@ c      write(6,*) "finished plots; starting deallocation"
       end if
       xjtild = c1 * xm1 * eta0 * r1
 
-      c_ehst = -19.19E+15 / xlnlam * (xkte(i, j) / abs(qe))
-     &   / xnea(i, j) * xjtild * signkz
+      c_ehst = -19.19E+15 / xlnlam * (xkt_sp(i, j, 0) / abs(qe))
+     &   / xn_sp(i, j, 0) * xjtild * signkz
       end function ehst_efficiency
 
 
@@ -9796,7 +9504,7 @@ c      write(6,*) "finished plots; starting deallocation"
       xnuome = xnuomea(i,j)
       xnuomi = xnuomia(i,j)
 *     the current of electrons is always that of a Maxwellian
-      nde = ndiste
+      nde = ndist_sp(0)
       if (for_current) nde = 0
 
 *     z2_electron = 2: s(3,3) of the electrons from an expansion along the
@@ -9828,41 +9536,54 @@ c      write(6,*) "finished plots; starting deallocation"
      &         use_new_z2 .or. use_fourier_z2 .and. .not. along_b,
      &         sige3_new, s)
             if (odd_order .ne. 0) call odd_order_terms(i, j, n, m,
-     &         xme, xkte, omgce, omgpe2, lmaxe, xnuome, xkalp, xkbet, s)
+     &         xme, xkt_sp(:,:,0), omgc_sp(:,:,0), omgp2_sp(:,:,0),
+     &         lmaxe, xnuome, xkalp, xkbet, s)
          case (1)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi1, qi1, xn1a,
-     &         xkti, omgci1, omgp12, ndisti1, vc1_mks,
-     &         df1_cql_uprp, df1_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(1), q_sp(1),
+     &         xn_sp(:,:,1),
+     &         xkt_sp(:,:,1), omgc_sp(:,:,1), omgp2_sp(:,:,1),
+     &         ndist_sp(1), vc_mks_sp(1),
+     &         df_cql_uprp_sp(:,:,:,1), df_cql_uprl_sp(:,:,:,1),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (2)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi2, qi2, xn2a,
-     &         xkti2, omgci2, omgp22, ndisti2, vc2_mks,
-     &         df2_cql_uprp, df2_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(2), q_sp(2),
+     &         xn_sp(:,:,2),
+     &         xkt_sp(:,:,2), omgc_sp(:,:,2), omgp2_sp(:,:,2),
+     &         ndist_sp(2), vc_mks_sp(2),
+     &         df_cql_uprp_sp(:,:,:,2), df_cql_uprl_sp(:,:,:,2),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (3)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi3, qi3, xn3a,
-     &         xkti3, omgci3, omgp32, ndisti3, vc3_mks,
-     &         df3_cql_uprp, df3_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(3), q_sp(3),
+     &         xn_sp(:,:,3),
+     &         xkt_sp(:,:,3), omgc_sp(:,:,3), omgp2_sp(:,:,3),
+     &         ndist_sp(3), vc_mks_sp(3),
+     &         df_cql_uprp_sp(:,:,:,3), df_cql_uprl_sp(:,:,:,3),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (4)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi4, qi4, xn4a,
-     &         xkti4, omgci4, omgp42, ndisti4, vc4_mks,
-     &         df4_cql_uprp, df4_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(4), q_sp(4),
+     &         xn_sp(:,:,4),
+     &         xkt_sp(:,:,4), omgc_sp(:,:,4), omgp2_sp(:,:,4),
+     &         ndist_sp(4), vc_mks_sp(4),
+     &         df_cql_uprp_sp(:,:,:,4), df_cql_uprl_sp(:,:,:,4),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (5)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi5, qi5, xn5a,
-     &         xkti5, omgci5, omgp52, ndisti5, vc5_mks,
-     &         df5_cql_uprp, df5_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(5), q_sp(5),
+     &         xn_sp(:,:,5),
+     &         xkt_sp(:,:,5), omgc_sp(:,:,5), omgp2_sp(:,:,5),
+     &         ndist_sp(5), vc_mks_sp(5),
+     &         df_cql_uprp_sp(:,:,:,5), df_cql_uprl_sp(:,:,:,5),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (6)
-            call ion_sigma(i, j, n, m, k .eq. 1, xmi6, qi6, xn6a,
-     &         xkti6, omgci6, omgp62, ndisti6, vc6_mks,
-     &         df6_cql_uprp, df6_cql_uprl,
+            call ion_sigma(i, j, n, m, k .eq. 1, xm_sp(6), q_sp(6),
+     &         xn_sp(:,:,6),
+     &         xkt_sp(:,:,6), omgc_sp(:,:,6), omgp2_sp(:,:,6),
+     &         ndist_sp(6), vc_mks_sp(6),
+     &         df_cql_uprp_sp(:,:,:,6), df_cql_uprl_sp(:,:,:,6),
      &         xkprl, xkperp, xkalp, xkbet, s)
          case (7)
-            call sigmah_slow(xmi_slo, qi_slo, eslow, omgci_slo(i,j),
-     &         omgp2_slo(i,j), lmax, xkxsav(n), xkysav(m),
-     &         nphi / capr(i), rotation(i, j), xkte(i,j), zeffcd,
+            call sigmah_slow(xm_sp(7), q_sp(7), eslow, omgc_sp(i,j, 7),
+     &         omgp2_sp(i,j, 7), lmax, xkxsav(n), xkysav(m),
+     &         nphi / capr(i), rotation(i, j), xkt_sp(i,j, 0), zeffcd,
      &         omgrf, s)
          end select
 
@@ -9899,7 +9620,7 @@ c      write(6,*) "finished plots; starting deallocation"
       integer, intent(in) :: i, j, n, m
       real :: g(3), alphae
       g = b_grad_b(i, j)
-      alphae = sqrt(2. * xkte(i,j) / xme)
+      alphae = sqrt(2. * xkt_sp(i,j, 0) / xme)
       dKdL = (alphae / omgrf)**2 * (xkxsav(n) * g(1)
      &     + xkysav(m) * g(2) + xkphi(i) * g(3))
       end function dKdL
@@ -9914,11 +9635,13 @@ c      write(6,*) "finished plots; starting deallocation"
       complex, intent(in) :: sige3_new
       complex, intent(out) :: s(3,3)
       call sigmad_cql3d(first, rho(i,j), rho_a, gradprlb(i,j),
-     &   bmod(i,j), bmod_mid(i,j), xme, qe, xnea(i,j), xnuome,
-     &   xkte(i,j), omgce(i,j), omgpe2(i,j), lmx, nzfun, nphi, capr(i),
+     &   bmod(i,j), bmod_mid(i,j), xme, qe, xn_sp(i,j, 0), xnuome,
+     &   xkt_sp(i,j, 0), omgc_sp(i,j, 0), omgp2_sp(i,j, 0), lmx, nzfun,
+     &   nphi, capr(i),
      &   s, delta0, nd, nupar, nuper, n_psi, n_psi_dim,
-     &   UminPara, UmaxPara, UPERP, UPARA, vce_mks,
-     &   dfe_cql_uprp, dfe_cql_uprl, nbessj, nkperp, eps0, omgrf, xk0,
+     &   UminPara, UmaxPara, UPERP, UPARA, vc_mks_sp(0),
+     &   df_cql_uprp_sp(:,:,:,0), df_cql_uprl_sp(:,:,:,0), nbessj,
+     &   nkperp, eps0, omgrf, xk0,
      &   kperp_max, upshift, damping, xk_cutoff,
      &   xkprl, xkperp, xkalp, xkbet,
      &   ntable, mtable, nmax, mmax, z0_table1, z1_table1, z2_table1,
@@ -10038,8 +9761,9 @@ c      write(6,*) "finished plots; starting deallocation"
      &               xkysav(m), xkphi(i), upshift, xk_cutoff, kperp_max,
      &               xkalp, xkbet, xkprl, xkperp)
                   call delta_(delta, rho(i,j), gradprlb(i,j), bmod(i,j),
-     &               xme, qe, xnuomea(i,j), xkte(i,j), omgce(i,j),
-     &               omgpe2(i,j), lmaxe, nzfun, eps0, omgrf, xkprl,
+     &               xme, qe, xnuomea(i,j), xkt_sp(i,j, 0), omgc_sp(i,j,
+     &               0),
+     &               omgp2_sp(i,j, 0), lmaxe, nzfun, eps0, omgrf, xkprl,
      &               xkperp, z0_table1, z1_table1, z2_table1,
      &               zetai_table, dKdL_table, dKdL(i, j, n, m),
      &               nmax, mmax, use_new_z2, ntable, mtable)
