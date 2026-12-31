@@ -47,10 +47,13 @@
  nprow = 1,
  npcol = 1,
  
- nphi_number = 1,
- nphi_array = -15, 
- 
- prfin = 0.0e+06,
+ ! Two modes, to cover the sum over modes. out38, out138 and rho are those of the
+ ! last one. prfin only scales the sum (out_swim): with several modes the fields
+ ! of each mode are not scaled.
+ nphi_number = 2,
+ nphi_array = -12, -15,
+
+ prfin = 1.0e+06,
  freqcy = 135.0E+06,
  antlen = 0.375,
  dpsiant0 = 0.03,

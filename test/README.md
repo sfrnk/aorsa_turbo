@@ -14,11 +14,14 @@ DIIID-helicon/test.sh          # one case directly
 | case           | ranks | modes | time       |
 | -------------- | ----- | ----- | ---------- |
 | DIIID-helicon  | 1     | 16x16 | 1 second   |
-| DIIID-whistler | 1     | 16x16 | 1 second   |
+| DIIID-whistler | 1     | 16x16 | 6 seconds  |
 | 529-JET        | 4     | 64x64 | 8 seconds  |
 | 529-JET-ql     | 4     | 32x32 | 1 second   |
 | 529-JET-cql3d  | 4     | 32x32 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
+
+DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power of
+each species summed over the modes (most of the 6 seconds are plots and text files of the sum).
 
 The last three turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
 to show when results change.
@@ -27,7 +30,8 @@ to show when results change.
 - `529-JET-cql3d`: the same, with deuterium read from `cql3d_maxwellian.nc`. Also compares the coefficients B, C, E
   and F in `out_cql3d.coef1`.
 - `WHAM-mirror`: mirror geometry (`eqtype = 'mirror'`), deuterium with flat profiles, a 26 MHz loop antenna at the
-  second harmonic, and the domain cut at |Z| of about 0.85 m. Uses the Z function directly (`z2_electron = 0`) instead
+  second harmonic, and the domain cut at |Z| of about 0.85 m. The deuterium is split over all six ion species in unequal
+  parts, so a mistake with a species index shows: `wdot` of a species must be proportional to its density. Uses the Z function directly (`z2_electron = 0`) instead
   of the electron table. Compares `out38` and `out138`.
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
@@ -58,10 +62,14 @@ strictly than the gold files allow. Keep a build from before the change and comp
 directory:
 
 ```
-XAORSA=/path/to/old/xaorsa2d RUNDIR=run_old test/DIIID-whistler/test.sh
-test/DIIID-whistler/test.sh
-cmp test/DIIID-whistler/run_old/out38 test/DIIID-whistler/run/out38
+test/bench.py DIIID-whistler WHAM-mirror 529-JET-ql --ref /path/to/old/xaorsa2d --same
+test/bench.py WHAM-mirror --set nzfun=2 --set nmodesx=8 --set nmodesy=8 --ref /path/to/old/xaorsa2d --same
 ```
+
+This compares all output files, plots and the full-precision dump byte for byte, and only mentions differences in printed
+text. The second line shows how to reach options that no case uses. Build both with
+`make OPTIMIZATION="-O1 -ffp-contract=off"`: with the normal flags the compiler may round a loop differently from the same
+statements written out.
 
 `out38` has only 5 digits. For changes that alter rounding, compare full-precision dumps instead:
 
@@ -104,7 +112,6 @@ change in the commit message.
 
 ## Not covered
 
-Large parts of the code are not exercised by these cases, including real CQL3D distributions and sums over several
-toroidal modes. The list to work through is in CLAUDE.md, "Test coverage gaps".
+Large parts of the code are not exercised by these cases, including real CQL3D distributions. The list to work through is in CLAUDE.md, "Test coverage gaps".
 
 `pyctest-runner.py` runs the same cases through pyctest.

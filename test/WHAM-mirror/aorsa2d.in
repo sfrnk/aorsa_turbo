@@ -64,12 +64,25 @@
  amu1 = 2.0,
  z1 = 1.0,
  eta = 0.0,
- xn2 = 0.0,
- xn3 = 0.0,
+
+ ! The deuterium is split over all six ion species, in unequal parts. Fields and
+ ! total power must not depend on this, and wdot of each species must be
+ ! proportional to its density: 0.28 (species 1), 0.24, 0.18, 0.14, 0.10, 0.06.
+ amu2 = 2.0, z2 = 1.0, xn2 = 2.4e+18, xn2lim = 2.4e+18, alphan2 = 0.0,
+ ti02 = 5000.0, ti2lim = 5000.0, alphati2 = 0.0,
+ amu3 = 2.0, z3 = 1.0, xn3 = 1.8e+18, xn3lim = 1.8e+18, alphan3 = 0.0,
+ ti03 = 5000.0, ti3lim = 5000.0, alphati3 = 0.0,
+ amu4 = 2.0, z4 = 1.0, xn4 = 1.4e+18, xn4lim = 1.4e+18, alphan4 = 0.0,
+ ti04 = 5000.0, ti4lim = 5000.0, alphati4 = 0.0,
+ amu5 = 2.0, z5 = 1.0, xn5 = 1.0e+18, xn5lim = 1.0e+18, alphan5 = 0.0,
+ ti05 = 5000.0, ti5lim = 5000.0, alphati5 = 0.0,
+ amu6 = 2.0, z6 = 1.0, xn6 = 0.6e+18, xn6lim = 0.6e+18, alphan6 = 0.0,
+ ti06 = 5000.0, ti6lim = 5000.0, alphati6 = 0.0,
 
  lmax = 6,
  z2_electron = 0,
- delta0 = 4.0e-05,
+ ! delta0 is added once per species (electrons and 6 ions here): the total is 8e-5
+ delta0 = 1.142857142857143e-05,
  xkperp_cutoff = 0.9,
  damping = 500.0,
  upshift = 1,

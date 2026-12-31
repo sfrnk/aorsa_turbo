@@ -33,7 +33,7 @@ compared to the `gold-*` files. test/README.md has the details.
 ```
 (cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror
 test/runtests.sh                    # the same, one after the other
-test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler)
+test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler: 2 toroidal modes)
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
@@ -45,11 +45,13 @@ test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no e
   launcher. On failure, see `test/<case>/run/logfile`.
 - `out38` is compared quantity by quantity using `test/out38.layout`, so a failure names the arrays that changed. The
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
-- 529-JET-ql, 529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
+- WHAM-mirror splits its deuterium over ions 1-6: `wdot` of each must be proportional to its density. 529-JET-ql,
+  529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
   changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.6-0.7 (D), 1.0-1.1 (He3); WHAM
   0.43 (e), 1.00 (D). Do not tune the code to close these gaps.
-- For a change that should not alter results, also run the old binary (`XAORSA`, `RUNDIR`) and `cmp` the two `out38`
-  files: on one machine they should be identical, which is stricter than the gold comparison.
+- For a change that should not alter results, compare all output files with those of the old binary: `test/bench.py CASE
+  --ref OLD --same`, with both built with `OPTIMIZATION="-O1 -ffp-contract=off"` (see test/README.md). `--set` reaches
+  options that no case uses.
 - Regenerate gold files (copy from `run/`) only for an intended change in results, and say why in the commit message.
   Plot-only changes must leave `out38` and `out138` unchanged.
 - CI: Ubuntu runs `ctest`, macOS `test/runtests.sh`. Off for the `turbo` branch (`branches-ignore` in the workflows).
@@ -59,15 +61,14 @@ test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no e
 Passing tests say nothing about the code below. 57 of the 256 quantities in `out38` are zero in every gold file. Add a
 case before overhauling any of these, and remove the entry here once it is covered.
 
-- [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): every case has `nphi_number = 1`. Can be a
-      variant of DIIID-whistler. Runs with 2 modes get to the end, but nobody has checked the sum.
-- [ ] Mirror geometry beyond WHAM-mirror, which has one ion species, flat profiles, Maxwellian distributions, a
+- [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): DIIID-whistler has 2 modes and compares the
+      power from E*.J (`out_swim`), which was checked against two runs with one mode. The sums of `wdot`, the fields and
+      the quasilinear coefficients are not compared.
+- [ ] Mirror geometry beyond WHAM-mirror, which has only deuterium, flat profiles, Maxwellian distributions, a
       domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
-      synthetic file: anisotropic f, species 2 (`ndisti2 = 1`, see Known bugs), a real CQL3D file, `mets2aorsa*.f90`.
+      synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa*.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
-- [ ] Quasilinear coefficients and power of ion species 3-6: zero in every case (hydrogen, species 3 in the JET cases,
-      is not resonant; there are no species 4-6).
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`, `eqdsk_special`,
       slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
@@ -83,8 +84,6 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - Driven current is always zero. `aorsa2dMain.F` computes `c_ehst` only if `xkte >= 100.*epsilon`, but `xkte` is in
   joules, so the test needs Te above about 139 keV. Since 92f37e0.
 - `wdot*_ql_int` is integrated before `pscale` is applied and never scaled, so it is not in watts as labelled.
-- `ndisti2 = 1`: `cql3d_setup2` writes `cql3d_f2.out` (since 7be5bd8), but `aorsa2dMain.F` reads `cql3d.out`, so
-  species 2 gets species 1's distribution or an empty file.
 - `eqdsk_setup.f` adds `0.5 * dl_bratio(nphi)` at the end of the field-line sum, where `nphi` looks like a typo for
   `n_phi`. Probably a small error in `dldbavg` for tokamaks.
 - `aorsa2dMain.F` uses `nmin6` in the scrape-off formula for `xn5a`, where `nmin5` looks intended.
@@ -102,7 +101,9 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
   rounded constants (`q`, `eps0`, `xm`) used elsewhere.
-- `nphi_number > 1`: `aorsa2dSum.f` writes arrays to `out36` that are not set (values like 1e281).
+- `nphi_number > 1`: with `prfin = 0` each mode keeps its amplitude, but the sum is multiplied by 0.
+- The lower hybrid frequency and the slow and fast wave k_perp (`xkperp2_slow`, `xkperp2_fast`) use the density of ion
+  species 1 only.
 - `fourier.f` uses `vthi`, which is never set. Only for `root = 'slow'` or `'fast'` and the `Ono_disp` file.
 - `ql_operator.f90` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value.
   In a mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
@@ -112,6 +113,9 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 
 ### Open questions
 
+- `delta0` (artificial absorption) is added once for every species in the plasma, so its effect grows with the number of
+  species. In WHAM-mirror, splitting the deuterium in six at the same `delta0` changed the fields by 10 to 20 %; with
+  `delta0 = 0` they agree to 1e-12.
 - The Z table of the electrons is interpolated linearly. At k_par = 0, z2 should be 0 but comes out as up to 1e-6
   (529-JET), and sigma_zz is z2 / k_par. Its error is 1 % at k_par = 1e-3 / m, 100 % at 1e-5 / m, and a factor of 50 for
   the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when
