@@ -60,11 +60,12 @@ module lu_mod
 
   complex(r8), parameter :: one = 1
 
-  ! width of the block columns: a 12th of what is left of the matrix, within these limits.
-  ! Large blocks are faster, small ones at the end let the panels keep ahead.
-  integer, parameter :: nbmax = 256, nbmin = 48, ndiv = 12
+  ! width of the block columns: a fraction (1/ndiv) of what is left of the matrix, within these
+  ! limits. Large blocks are faster, small ones at the end let the panels keep ahead. Best values
+  ! on 10 cores: ndiv = 20 for n = 1000 to 3600, 12 for n = 7200.
+  integer, parameter :: nbmax = 256, nbmin = 32, nsmall = 5000
   integer, parameter :: npair = 14                           ! if more are left, update two at a time
-  integer, parameter :: n3m = 96                             ! zgemm3m only pays off above this width
+  integer, parameter :: n3m = 64                             ! zgemm3m only pays off above this width
   integer, parameter :: nbsolve = 128                        ! triangular solves
 
   procedure(set_threads_t), pointer :: set_threads => null()
@@ -120,7 +121,7 @@ contains
     integer, allocatable :: p(:)                             ! block column j: columns p(j-1)+1 ... p(j)
     integer, allocatable :: done(:)                          ! panels applied to each block column
     logical, allocatable :: busy(:)
-    integer :: nc, nfact, job, j, k, w, k0, kb, c0, nw, m, ierr, i
+    integer :: nc, nfact, job, j, k, w, k0, kb, c0, nw, m, ierr, i, ndiv
     integer(c_int) :: nblas
     logical :: own
 
@@ -132,6 +133,7 @@ contains
 
     allocate(p(0:n/nbmin+2))
     p(0) = 0; nc = 0
+    ndiv = merge(20, 12, n < nsmall)
     do while (p(nc) < n)
        m = n - p(nc)
        kb = max(nbmin, min(nbmax, 16*((m/ndiv + 15)/16)))
