@@ -4882,6 +4882,10 @@ c            gradprlb(i,j) = abs(uzx(i,j) * dbdx + uzy(i,j) * dbdy)
             sinth = y(j) / sqrt(x(i)**2 + y(j)**2)
             gradprlb(i,j) = bmod(i,j) / capr(i) * abs(btau(i,j) * sinth)
 
+*           That is for a tokamak (B ~ 1/R). Use the exact form in a mirror:
+            if (eqtype .eq. 'mirror') gradprlb(i,j) =
+     &         abs(uzx(i,j) * dbdx + uzy(i,j) * dbdy)
+
 *           -------------------------------
 *           Constant gradient scale length:
 *           -------------------------------
