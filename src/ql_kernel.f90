@@ -73,7 +73,7 @@ module ql_kernel
   end type work_t
 
   real(r8), parameter :: cells_per_unit = 8
-  integer, parameter :: ndeg = 8, maxnode = 1200, maxpt = 8
+  integer, parameter :: ndeg = 8, maxpt = 8
   integer, parameter :: nb = 64                              ! modes per block
 
 contains
@@ -234,7 +234,7 @@ contains
     complex(r8), intent(in) :: cx(md%nkx), cy(md%nky)
     type(work_t), intent(inout) :: w
     real(r8), parameter :: eoverm = 9.58084e+07_r8, mpc2 = 938271998.38_r8, c = 2.99792458e8_r8
-    real(r8) :: kr, ke, r2, kmax, scale, x(maxnode), cr, ci, eps, s
+    real(r8) :: kr, ke, r2, kmax, scale, x(size(w%jt, 2)), cr, ci, eps, s
     integer :: k, n, m, i, j
 
     pt%wcw = pt%bmag*sp%zspec*eoverm/sp%aspec/sp%omega
@@ -280,7 +280,7 @@ contains
     ! nodes used to start at the largest |z|. That matters because the interpolation
     ! is linear, not quadratic, in the first cell.
     call nodes_needed(sp%nzeta, kmax*abs(pt%zfac), pt%nnode, pt%npt)
-    if (pt%nnode > min(maxnode, size(w%jt, 2))) error stop 'ql_kernel: k_perp*rho is too large for nzeta_wdot = 1'
+    if (pt%nnode > size(w%jt, 2)) error stop 'ql_kernel: too many nodes'
     scale = (pt%nnode - 1)/kmax
     do i = 1, pt%nnode
        x(i) = kmax*abs(pt%zfac)*real(i - 1, r8)/(pt%nnode - 1)

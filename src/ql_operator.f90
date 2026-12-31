@@ -124,6 +124,8 @@ contains
     end do
     call bessel_table(sp, xmax)
     call nodes_needed(nzeta_wdot, xmax/maxval(sp%up), nnode, npt)
+    call nodes_needed(nzeta_wdot, min(0.4999_r8, xmax/maxval(sp%up)), n, npt)
+    nnode = max(nnode, n)                                    ! small arguments have a finer spacing
 
     call make_list
     allocate(added(nnoderho))
