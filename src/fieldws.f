@@ -3374,8 +3374,11 @@ c         write(6, 1312)n, rhon(n), rhon_half(n)
      &   wdoti1avg, wdoti2avg, wdoti3avg, wdoti4avg, wdoti5avg,
      &   wdoti6avg, wdoteavg, nnoderho2_half, nrhomax)
 
-      write(72, 309) nnoderho
-      do n = 1, nnoderho
+*     --------------------------------------------------------
+*     write bertelli (72) file: values between the rhon points
+*     --------------------------------------------------------
+      write(72, 309) nnoderho2_half
+      do n = 1, nnoderho2_half
          write(72,1312)n, rhon_half(n), wdoteavg(n), wdoti1avg(n),
      &              wdoti2avg(n), wdoti3avg(n), wdoti4avg(n),
      &              wdoti5avg(n), wdoti6avg(n)
