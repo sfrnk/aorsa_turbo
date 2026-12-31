@@ -58,16 +58,17 @@ test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no e
 
 ### Test coverage gaps (to be filled)
 
-Passing tests say nothing about the code below. 57 of the 256 quantities in `out38` are zero in every gold file. Add a
-case before overhauling any of these, and remove the entry here once it is covered.
+Passing tests say nothing about the code below. 9 of the 256 quantities in `out38` are zero in every gold file (driven
+current, `vyavg`, `dvydrho` and the slowing-down ions). Add a case before overhauling any of these, and remove the entry
+here once it is covered.
 
-- [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): DIIID-whistler has 2 modes and compares the
+- [ ] Sum over toroidal modes (`aorsa2dSum.f90`, `plot.f`, `nphi_sum_only`): DIIID-whistler has 2 modes and compares the
       power from E*.J (`out_swim`), which was checked against two runs with one mode. The sums of `wdot`, the fields and
       the quasilinear coefficients are not compared.
 - [ ] Mirror geometry beyond WHAM-mirror, which has only deuterium, flat profiles, Maxwellian distributions, a
       domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
-      synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa*.f90`.
+      synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
@@ -109,6 +110,17 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   In a mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
   trapped away from the midplane have no midplane pitch angle.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
+- With one toroidal mode, the plasma current `xjpx`, `xjpy`, `xjpz` in `fpm` and `bharvey_3d` and the Poynting vector
+  `spx`, `spy`, `spz` (plots, `Poynting_2D.vtk`) are not scaled to `prfin`, unlike the fields next to them.
+- `aorsa2dSum.f90`: the Poynting vector in `E_sum_3D.vtk` is calculated before the fields are scaled to `prfin`;
+  `total_3d` leaves out the last toroidal interval (0.5 % of the torus); `kshift` is one grid point (1.8 degrees) too
+  large in half of the plane, so the toroidal pictures have a jump. All three are marked in the source.
+- The velocity in the head of `out_cql3d.coef3` and `coef4` is never set. It is that of CQL3D for species 2 to 4, but
+  that of `ql_myra_write` for electrons and species 1.
+- `igeom = 2` (Solovev) cannot run: it uses `capr`, `y` and `rlim` before they are set.
+- `old_sigma` sets the namelist inputs `xnuome` and `xnuomi` to the values at its last point, so a second toroidal mode
+  starts from other values than the first.
+- `i_antenna` 2 to 4 use `random_number`, so results differ from run to run.
 
 ### Open questions
 
@@ -141,13 +153,14 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
 
 ## Architecture
 
-`src/aorsa2dMain.F` (about 12k lines) is one main program that does nearly everything in sequence:
+`src/aorsa2dMain.F` (about 6000 lines) is one main program that does nearly everything in sequence. Its internal
+routines are at the end, after `contains`:
 
 1. Read the namelist, set up the BLACS grid, loop over toroidal modes (`nsum_loop` over `nphi_array`).
-2. Equilibrium: `eqdsk_setup` (`eqdsk_setup.f`), then profiles,
-   flux averages and derivatives of the rotation matrix `uxx..uzz` (lab frame to local B frame).
+2. Equilibrium: `eqdsk_setup` (`eqdsk_setup.f`), then profiles, flux averages, and the rotation matrix `urot` from the
+   lab frame to the local B frame with its derivatives `durot` (`rotation_mod.f90`).
 3. Optional non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`): `CQL3D_SETUP/` converts CQL3D netCDF to the
-   text file `cql3d.out`, which all ranks read back.
+   text file `cql3d.out` (species 2: `cql3d_f2.out`), which all ranks read back (`read_distribution`).
 4. Electron Z-function table (`electron_ztable.f90`, or read from `Ztable`). It must give the same sums as
    `znew_integral1` in `zfunction.f`, which is only kept for `test/ztable_check.f90`.
 5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
@@ -160,7 +173,8 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
 7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90`
    with the kernels in `ql_kernel.f90`, modes sorted by Bessel interpolation node), CQL3D coefficient files
    (`dql_write.f`).
-8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.
+8. Plots on rank 0 (`eqdsk_plot.f90`, `scale.f`, `fieldws.f90`), then `aorsa2dSum.f90` sums over the toroidal modes and
+   `plot.f` plots the sum if `nphi_number > 1`.
 
 Options that the kernels do not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, slowing-down ions, and CQL3D
 distributions with one of these, with `nkperp = 0` or an even `nupar`) go through `old_sigma` in `aorsa2dMain.F`, which
@@ -169,8 +183,20 @@ changes with an older build: `test/bench.py CASE --set name=value --dump --exe O
 
 `plot_only` jumps to step 8 using existing output files; `nphi_sum_only` does only the mode sum.
 
-Species are separate variables, not arrays: electrons `e`, ions `1`-`6`, slowing-down `_slo`. A per-species change
-usually has to be repeated for each one.
+**Species** are the last index of arrays with the suffix `_sp`: 0 electrons, 1 to 6 ions, 7 slowing-down ions, for
+example `xn_sp(i, j, is)`. Only the namelist inputs have one name per species (`xn2`, `ti03`); they are copied to the
+arrays once, after the namelist is read. Not all species are treated alike. Such exceptions have a comment in the
+source, for example: the temperature of the slowing-down ions is that of ion 1, `nboundary = 1` resets the edge density
+of e, 3 and 7 only, and the order in `out38` and `out36` is not 0 to 6.
+
+Shared code, to be used instead of another copy:
+
+- `species_io.f90`: the table of absorbed power, and files with quasilinear coefficients (main program and mode sum).
+- `text_io.f90`: numbers in text files, and VTK files (`vtk_head`, `vtk_scalar`).
+- `plot_lib.f90`: every kind of page in the plot files. The comment at the top lists them.
+- `sigma.f`: `z_functions`, `broadening`, `rotate`, `maxwellian_sigma` and `cql3d_sigma` for the old options.
+- In `aorsa2dMain.F`: `total` (volume integral), `favg` (flux average), `echo` (a value to standard output and `out15`),
+  `ql_species` (quasilinear operator for one species).
 
 ## Speed
 
@@ -197,14 +223,14 @@ nobody has tried. Several ranks solve with ScaLAPACK; the faster `lu_mod.f90` is
 
 ## Things that break easily
 
-- **Plot data goes through text files.** `aorsa2dMain.F` writes `out38` and `fieldws.f` reads it back;
-  `eqdsk_setup.f` writes `out138` and `eqdsk_plot.f90` reads it; the mode sum uses `fpm`, `fpm2`, `bharvey_3d` and
-  `out36`. Reads are positional, so change the write and the read together, in the same order. For `out38`, update
-  `test/out38.layout` as well. Use `put_reals` and `get_reals` (`src/text_io.f90`), which give the same characters and
-  values as `write` and `read` 20 times faster. `get_open` holds one file at a time.
-- **Default `real` differs by file.** Most files are compiled with 8-byte default reals. `plot.f`, `fieldws.f`,
-  `scale.f`, `eqdsk_plot.f90` and `dql_write.f` use the `COMPILE_r4` rule (4-byte, for PGPLOT). Convert arguments
-  when calling them (`REAL(x, real32)`), and do not use `real` variables from `aorsa2din_mod` in them.
+- **Plot data goes through text files.** `aorsa2dMain.F` writes `out38` and `fieldws.f90` reads it back; `eqdsk_setup.f`
+  writes `out138` and `eqdsk_plot.f90` reads it; the mode sum reads `fpm` and `fpm2`, and `plot.f` its `out36`. Reads
+  are positional, so change the write and the read together, in the same order. For `out38`, update `test/out38.layout`
+  as well. Use `put_reals` and `get_reals` (`src/text_io.f90`), which give the same characters and values as `write` and
+  `read` 20 times faster. `get_open` holds one file at a time.
+- **Default `real` differs by file.** Most files are compiled with 8-byte default reals. `plot.f`, `fieldws.f90`,
+  `plot_lib.f90`, `scale.f`, `eqdsk_plot.f90` and `dql_write.f` use the `COMPILE_r4` rule (4-byte, for PGPLOT). Convert
+  arguments when calling them (`REAL(x, real32)`), and do not use `real` variables from `aorsa2din_mod` in them.
 - **Locals are SAVEd in files built with the default `COMPILE90` rule** (`-fno-automatic`), so an uninitialized local
   keeps its value from the last call. The 4-byte files above, `orbit.f`, `rf2x_setup2.f`, `profile_setup.f` and
   `CQL3D_SETUP/` have their own rules without it.
@@ -223,13 +249,15 @@ nobody has tried. Several ranks solve with ScaLAPACK; the faster `lu_mod.f90` is
 - **Module dependencies are listed by hand** in the makefile. A new file needs an `OBJ_FILES` entry; a new `use`
   needs a dependency line, or `make -j` fails.
 - **Grid limits are compile-time**: `nmodesmax`/`mmodesmax` in `size_mod.f90`. Do a clean rebuild after changing them.
+  The arrays in `aorsa2dMain.F` have this size whatever the grid, so a rank needs about 0.2 GB even for a small one.
 - **New namelist inputs** need a default and comment in `aorsa2din_mod.f90`, an entry in its `namelist` statement,
   and an entry in `doc/aorsa2d_namelist_descriptions.md`.
 - `eqtype = 'mirror'` has special branches throughout (R=0 on the grid, no toroidal field). Search for `eqtype` when
   changing geometry, flux averages or plots. The grid must not extend beyond the throats, because the field-line trace
   goes on to its edge.
-- In plots, use the `pgswin_g`, `pgwnad_g`, `pgenv_g` wrappers in `fieldws.f`, not the raw PGPLOT calls; giza
-  rejects zero-width windows.
+- In plots, use `plot_lib.f90`, which has wrappers for `pgswin`, `pgwnad` and `pgenv`; giza rejects zero-width windows.
+  4-byte reals end at 3.4e38: B in cgs units can be larger.
+- In a comparison of plots (`bench.py --same`), a page can differ only because the lines are drawn in another order.
 - `zfun_hilbert_mod.f90`, an unused alternative Z function (Hilbert transform with FFTs), was removed in 6bf4f6b with
   `types_mod.f90`, which it needs. Its FFT library, `fftpack5.1d.f90`, was removed later. To get them back:
   `git checkout 6bf4f6b~1 -- src/zfun_hilbert_mod.f90 src/types_mod.f90 src/fftpack5.1d.f90`, add all three to

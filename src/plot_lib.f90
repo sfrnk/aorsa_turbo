@@ -19,9 +19,7 @@ module plot_lib
   implicit none
   private
   public :: open_plot, plot_line, plot_pair, plot_re_im, plot_species, plot_curves, plot_two_axes, &
-       plot_q, plot_contour, open_page, right_axis, draw, legend, y_range
-
-  public :: pgswin_g
+       plot_q, plot_contour, open_page, right_axis, draw, legend, y_range, pgswin_g
 
   integer, parameter, public :: nblack = 1, nred = 2, ngreen = 3, nblue = 4, ncyan = 5, &
        nmagenta = 6, nyellow = 7, norange = 8
@@ -143,25 +141,21 @@ contains
   !   xr          limits of the x axis, instead of the first and last x
   !   logarithmic y is log10 of the data
   !   empty_page  make a page also if all y are 0
-  subroutine plot_curves(title, xlab, ylab, x, y, color, yr, names, ylab_color, ylab2, xr, logarithmic, empty_page)
+  subroutine plot_curves(title, xlab, ylab, x, y, color, yr, names, ylab_color, ylab2, logarithmic, empty_page)
     character(len=*), intent(in) :: title, xlab, ylab
     real, intent(in) :: x(:), y(:, :), yr(2)
     integer, intent(in) :: color(:)
     character(len=*), intent(in), optional :: names(:), ylab2
     integer, intent(in), optional :: ylab_color
-    real, intent(in), optional :: xr(2)
     logical, intent(in), optional :: logarithmic, empty_page
     character(len=6) :: yopt
-    real :: xlim(2)
     integer :: k
     if (.not. present(empty_page)) then
        if (all_zero(title, minval(y), maxval(y))) return
     end if
-    xlim = [x(1), x(size(y, 1))]
-    if (present(xr)) xlim = xr
     yopt = 'BCNST'
     if (present(logarithmic)) yopt = 'LBCNST'
-    call open_page(title, xlab, ylab, xlim, yr, yopt, ylab_color)
+    call open_page(title, xlab, ylab, [x(1), x(size(y, 1))], yr, yopt, ylab_color)
     if (present(ylab2)) call pgmtxt('r', 2.0, 0.5, 0.5, ylab2)
     do k = 1, size(y, 2)
        call draw(x, y(:, k), color(k), 1)
