@@ -86,7 +86,7 @@ contains
     integer, intent(in) :: lmax
     real(r8), intent(in) :: xmax
     real(rx), parameter :: pi = 3.14159265358979323846264338327950288_rx
-    real(rx) :: x, xc, cheb(0:ndeg, 0:ndeg)
+    real(rx) :: x, xc, cheb(0:ndeg, 0:ndeg), ct(0:ndeg, 0:ndeg)
     real(rx), allocatable :: f(:, :), c(:, :), a(:)
     integer :: i, j, n
     call zfun_vec_init
@@ -100,18 +100,23 @@ contains
        cheb(1:, n) = 2*cheb(:ndeg-1, n-1)
        cheb(:, n) = cheb(:, n) - cheb(:, n-2)
     end do
+    do j = 0, ndeg                                           ! T_n at the nodes
+       do n = 0, ndeg
+          ct(j, n) = cos(pi*n*(j + 0.5_rx)/(ndeg + 1))
+       end do
+    end do
     f = 0
     do i = 0, b%ncell - 1
        xc = (i + 0.5_rx)/cells_per_unit
        do j = 0, ndeg
-          x = xc + cos(pi*(j + 0.5_rx)/(ndeg + 1))/(2*cells_per_unit)
+          x = xc + ct(j, 1)/(2*cells_per_unit)
           call bessel_i(x*x/2, lmax + 1, f(1:lmax+2, j))
        end do
        c = 0
        do n = 0, ndeg
           a = 0
           do j = 0, ndeg
-             a = a + f(:, j)*cos(pi*n*(j + 0.5_rx)/(ndeg + 1))
+             a = a + f(:, j)*ct(j, n)
           end do
           a = a*merge(1, 2, n == 0)/(ndeg + 1)
           do j = 0, n

@@ -8,7 +8,7 @@
 
 module zfun_vec
 
-  use, intrinsic :: iso_fortran_env, only: r8 => real64, r16 => real128
+  use, intrinsic :: iso_fortran_env, only: r8 => real64
   use zfun_mod, only: zfun_w
 
   implicit none
@@ -16,6 +16,7 @@ module zfun_vec
   public :: zfun_vec_init, z_approx_vec, zw_vec, broadening, nblock
 
   integer, parameter :: nz = 21, ndeg = 9, ncell = 80, nblock = 128
+  integer, parameter :: rx = selected_real_kind(18)          ! for the table (80 bits on x86)
   real(r8), parameter :: cells_per_unit = 8
   real(r8), parameter :: tpid = 6.28318530718_r8/0.5_r8, sqrtpi2 = 3.5449077018_r8, sqrtpi = 1.7724538509_r8
   real(r8), parameter :: cc(0:8) = [1._r8, 0.5_r8, 0.75_r8, 1.875_r8, 6.5625_r8, 29.53125_r8, &
@@ -33,10 +34,10 @@ contains
   subroutine zfun_vec_init
     real(r8), parameter :: conoi = 0.5_r8*5.6418958355e-1_r8
     real(r8), parameter :: wend(3) = [3.75e-1_r8, 1.1666666667_r8, 9.5833333333e-1_r8]
-    real(r16), parameter :: pi = 3.14159265358979323846264338327950288_r16
+    real(rx), parameter :: pi = 3.14159265358979323846264338327950288_rx
     real(r8) :: w(nz)
     complex(r8) :: t
-    real(r16) :: x, xc, f(2, 0:ndeg), c(2, 0:ndeg), cheb(0:ndeg, 0:ndeg)
+    real(rx) :: x, xc, f(2, 0:ndeg), c(2, 0:ndeg), cheb(0:ndeg, 0:ndeg), ct(0:ndeg, 0:ndeg)
     integer :: i, j, k, n
     if (ready) return
     w = 1; w(1:3) = wend; w(nz:nz-2:-1) = wend
@@ -52,10 +53,15 @@ contains
        cheb(1:, n) = 2*cheb(:ndeg-1, n-1)
        cheb(:, n) = cheb(:, n) - cheb(:, n-2)
     end do
+    do j = 0, ndeg                                           ! T_n at the nodes
+       do n = 0, ndeg
+          ct(j, n) = cos(pi*n*(j + 0.5_rx)/(ndeg + 1))
+       end do
+    end do
     do i = 0, ncell - 1
-       xc = -5 + (i + 0.5_r16)/cells_per_unit
+       xc = -5 + (i + 0.5_rx)/cells_per_unit
        do j = 0, ndeg
-          x = xc + cos(pi*(j + 0.5_r16)/(ndeg + 1))/(2*cells_per_unit)
+          x = xc + ct(j, 1)/(2*cells_per_unit)
           f(:, j) = zfun_real(x)
        end do
        c = 0
@@ -63,7 +69,7 @@ contains
           do k = 1, 2
              x = 0
              do j = 0, ndeg
-                x = x + f(k, j)*cos(pi*n*(j + 0.5_r16)/(ndeg + 1))
+                x = x + f(k, j)*ct(j, n)
              end do
              x = x*merge(1, 2, n == 0)/(ndeg + 1)
              c(k, :) = c(k, :) + x*cheb(:, n)
@@ -77,8 +83,8 @@ contains
     ready = .true.
   contains
     function zfun_real(g) result(fu)                         ! zfun for Im z = 0, |z| < 5
-      real(r16), intent(in) :: g
-      real(r16) :: fu(2), a, o
+      real(rx), intent(in) :: g
+      real(rx) :: fu(2), a, o
       integer :: i
       fu = 0
       do i = 1, nz
