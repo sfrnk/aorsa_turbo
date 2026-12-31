@@ -182,7 +182,6 @@
       real, dimension(:),     allocatable :: VPERP, VPARA
       real, dimension(:),     allocatable :: UPERP_work, UPARA_work
 
-      real, dimension(:,:),   allocatable :: f
 
       real, allocatable :: ql_work(:,:,:)
 
@@ -269,10 +268,10 @@
          real, allocatable :: c(:,:,:,:)
       end type ql_t
       type(ql_t) :: ql(0:6)
-*     CQL3D distribution and its derivatives (u_perp, u_par, rho, species),
-*     velocity for u = 1
-      real, dimension(:,:,:,:), allocatable :: f_cql_cart_sp,
-     &   df_cql_uprp_sp, df_cql_uprl_sp
+*     derivatives of the CQL3D distribution (u_perp, u_par, rho, species),
+*     only set for species that have one; velocity for u = 1
+      real, dimension(:,:,:,:), allocatable :: df_cql_uprp_sp,
+     &   df_cql_uprl_sp
       real, dimension(0:6) :: vc_mks_sp, vc_cgs_sp, vc_mks_cql3d_sp,
      &   vc_cgs_cql3d_sp
       real, allocatable :: dfduper(:,:), dfdupar(:,:), fperp(:)
@@ -1402,23 +1401,23 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
 *     --------------------------------
 
       allocate(UPERP(nuper), UPARA(nupar), VPERP(nuper), VPARA(nupar),
-     &   UPERP_work(nuper), UPARA_work(nupar), f(nuper, nupar),
+     &   UPERP_work(nuper), UPARA_work(nupar),
      &   dfduper(nuper, nupar), dfdupar(nuper, nupar), fperp(nuper))
       UPERP = 0.0
       UPARA = 0.0
       UPERP_work = 0.0
       UPARA_work = 0.0
-      f = 0.0
       dfduper = 0.0
       dfdupar = 0.0
 
       if (any(ndist_sp .ne. 0)) then
-         allocate(f_cql_cart_sp(nuper, nupar, n_psi_dim, 0:6),
-     &      df_cql_uprp_sp(nuper, nupar, n_psi_dim, 0:6),
+         allocate(df_cql_uprp_sp(nuper, nupar, n_psi_dim, 0:6),
      &      df_cql_uprl_sp(nuper, nupar, n_psi_dim, 0:6))
-         f_cql_cart_sp = 0.0
-         df_cql_uprp_sp = 0.0
-         df_cql_uprl_sp = 0.0
+         do is = 0, 6
+            if (ndist_sp(is) .eq. 0) cycle
+            df_cql_uprp_sp(:,:,:,is) = 0.0
+            df_cql_uprl_sp(:,:,:,is) = 0.0
+         end do
 
          call profstart('CQL3D distributions')
          call blacs_barrier(icontxt, 'All')
@@ -1459,8 +1458,6 @@ c        not used, but passed as arguments
 
       xmax = rwright - rwleft  !JCW check inputs
       ymax = ytop - ybottom
-
-      if (allocated(f_cql_cart_sp)) deallocate(f_cql_cart_sp)
 
 *--------------------------------------------
 *--   Define x mesh: x(i), xprime(i), capr(i)
@@ -4647,7 +4644,7 @@ c--      Calculate species fractions from Wdot:
 !     deallocate arrays
 !     -----------------
 
-      deallocate(UPERP, UPARA, VPERP, VPARA, UPERP_work, UPARA_work, f,
+      deallocate(UPERP, UPARA, VPERP, VPARA, UPERP_work, UPARA_work,
      &   dfduper, dfdupar, fperp, df_cql_uprp_sp, df_cql_uprl_sp)
       do is = 0, 6
          if (allocated(ql(is)%c)) deallocate(ql(is)%c)
@@ -5185,6 +5182,7 @@ c      write(6,*) "finished plots; starting deallocation"
 *     ==================================================================
       subroutine read_distribution(is)
       integer, intent(in) :: is
+      real, allocatable :: fdist(:,:,:)
       character(*), parameter :: cqlfile(2) = [character(12) ::
      &   'cql3d.out', 'cql3d_f2.out']
 
@@ -5203,7 +5201,10 @@ c      write(6,*) "finished plots; starting deallocation"
       call get_reals(rho_a(1:n_psi), 10)
       call get_reals(uperp(1:nuper), 10)
       call get_reals(upara(1:nupar), 10)
-      call get_reals(f_cql_cart_sp(1:nuper, 1:nupar, 1:n_psi, is), 10)
+*     the distribution itself is not used
+      allocate(fdist(nuper, nupar, n_psi))
+      call get_reals(fdist, 10)
+      deallocate(fdist)
       call get_reals(df_cql_uprp_sp(1:nuper, 1:nupar, 1:n_psi, is), 10)
       call get_reals(df_cql_uprl_sp(1:nuper, 1:nupar, 1:n_psi, is), 10)
       call get_close
