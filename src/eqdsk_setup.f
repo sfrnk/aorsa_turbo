@@ -1571,6 +1571,10 @@ c               h0 = twopi / 720.
                  if (delta_b .ge. 1.0e-05 .and. i_stop .eq. 0)i_stop = 1
                  if (delta_b .lt. -1.0e-05 .and. i_stop .eq. 1)go to 201
               end if
+c             Stop at the edge of the grid (mirror cut off before the throat);
+c             past it the splines extrapolate.
+              if (xprimex .lt. 0.0 .or. xprimex .gt. xmax .or.
+     &            yprimex .lt. 0.0 .or. yprimex .gt. ymax) go to 201
                 
            end do       ! end of n_phi loop along orbit !
 *          -----------------------

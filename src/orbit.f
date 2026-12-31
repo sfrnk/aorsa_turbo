@@ -826,6 +826,9 @@ C     CONVERGED ACCORDING TO THE CRITERIA CHOSEN.
       COMMON /ERRCOM/ EPS, S(100), Y(100), NMAX
       REAL   EPS, S, Y
       INTEGER NMAX, NTIMES (100)
+      INTEGER NCONV, N
+C     the convergence counts must be kept between calls
+      SAVE NTIMES, NCONV
 
 
       IF (M==1) THEN

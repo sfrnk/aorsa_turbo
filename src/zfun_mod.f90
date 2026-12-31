@@ -109,6 +109,40 @@ contains
   end subroutine zfun
 
 !
+! Z(z) and w = 1 + z*Z(z). For large |z| the two terms of w cancel to
+! -1/(2 z**2), and by |z| ~ 1e8 no digits are left, so sum the series
+! without its leading term instead. k_parallel is exactly zero for the
+! (0,0) mode when B has no toroidal component (mirror), which makes |z|
+! very large.
+!
+  pure recursive subroutine zfun_w(z, fu, w1)
+    complex, intent(in)  :: z
+    complex, intent(out) :: fu, w1
+
+    real :: g, yy
+    complex :: ox2
+    integer :: k
+
+    call zfun(z, fu)
+    g  = real(z)
+    yy = aimag(z)
+
+    if (g * g + yy * yy .ge. 2.5E+1) then
+       ox2 = (cmplx(g, -yy) / (g * g + yy * yy))**2
+       w1 = cc(8)
+       do k = 7, 1, -1
+          w1 = cc(k) + ox2 * w1
+       end do
+       w1 = - ox2 * w1
+!      same exponential terms as in zfun
+       if (yy .eq. 0.0) w1 = w1 + z * cmplx(0.0, 1.7724538509E+0 * exp(-g * g))
+       if (yy .lt. 0.0) w1 = w1 + z * cmplx(0.0, sqrtpi2) * exp(-z * z)
+    else
+       w1 = 1.0 + z * fu
+    end if
+  end subroutine zfun_w
+
+!
 ! Finite k_parallel Z-function combinations.
 !
   pure recursive subroutine z_approx(sgn_kprl, zeta, gamma, z0, z1, z2)
@@ -118,7 +152,7 @@ contains
 
     real, parameter :: y0 = 1.5
     real :: fgam, y, descrim
-    complex :: zetat, zfunct
+    complex :: zetat, zfunct, w1
 
     y = y0
 
@@ -129,11 +163,11 @@ contains
        end if
 
        zetat = fgam * zeta
-       call zfun(zetat, zfunct)
+       call zfun_w(zetat, zfunct, w1)
 
        z0 = fgam * zfunct
-       z1 = fgam * (1.0 + fgam * zeta * zfunct)
-       z2 = fgam**2 * zeta * (1.0 + fgam * zeta * zfunct)
+       z1 = fgam * w1
+       z2 = fgam**2 * zeta * w1
     end if
 
     if (sgn_kprl .lt. 0.0) then
@@ -146,11 +180,11 @@ contains
        end if
 
        zetat = - fgam * zeta
-       call zfun(zetat, zfunct)
+       call zfun_w(zetat, zfunct, w1)
 
        z0 = - fgam * zfunct
-       z1 = y / abs(y) * fgam * (1.0 - fgam * zeta * zfunct)
-       z2 = fgam**2 * zeta * (1.0 - fgam * zeta * zfunct)
+       z1 = y / abs(y) * fgam * w1
+       z2 = fgam**2 * zeta * w1
     end if
   end subroutine z_approx
 

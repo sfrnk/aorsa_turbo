@@ -48,8 +48,6 @@
 
 
       parameter (nlevmax = 101)
-      parameter (ntable = 1000)
-      parameter (mtable = 1000)
 
       parameter (nxmx = nmodesmax)
       parameter (nymx = mmodesmax)
@@ -342,9 +340,6 @@
      &        eyk(nkdim1 : nkdim2, mkdim1 : mkdim2),
      &        ezk(nkdim1 : nkdim2, mkdim1 : mkdim2)  )
 
-      allocate (zetai_table(ntable), dkdl_table(mtable) )
-      allocate( z0_table1(ntable, mtable), z1_table1(ntable, mtable),
-     &          z2_table1(ntable, mtable) )
       
       allocate ( xn(nxmx, nymx),
      &   xkti(nxmx, nymx), xkte(nxmx, nymx),
@@ -452,6 +447,12 @@ c--set default values of input data:
       fmid6 = 0.0
 
       read(38, 309) nmax, mmax
+c     size of the Z table is set in aorsa2dMain.F and varies with the run
+      ntable = nmax
+      mtable = mmax
+      allocate (zetai_table(ntable), dkdl_table(mtable) )
+      allocate( z0_table1(ntable, mtable), z1_table1(ntable, mtable),
+     &          z2_table1(ntable, mtable) )
       read(38, 310) (zetai_table(n), n = 1, nmax)
       read(38, 310) (dKdL_table(m), m = 1, mmax)
       read(38, 310) ((z0_table1(n, m), n = 1, nmax),  m = 1, mmax)

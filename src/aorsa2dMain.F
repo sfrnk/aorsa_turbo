@@ -1062,6 +1062,37 @@ c     &         itable,jtable,ntable,mtable
      &   xjpx_lab(nxmx, nymx), xjpy_lab(nxmx, nymx),
      &   xjpz_lab(nxmx, nymx), pc(nxmx, nymx) )
 
+c     zero what is only set for species that are present or calculated
+      xjpx1 = 0.0 ; xjpy1 = 0.0 ; xjpz1 = 0.0
+      xjpx2 = 0.0 ; xjpy2 = 0.0 ; xjpz2 = 0.0
+      xjpx3 = 0.0 ; xjpy3 = 0.0 ; xjpz3 = 0.0
+      xjpx4 = 0.0 ; xjpy4 = 0.0 ; xjpz4 = 0.0
+      xjpx5 = 0.0 ; xjpy5 = 0.0 ; xjpz5 = 0.0
+      xjpx6 = 0.0 ; xjpy6 = 0.0 ; xjpz6 = 0.0
+      xj_slox = 0.0 ; xj_sloy = 0.0 ; xj_sloz = 0.0
+      xjpx_ehst = 0.0 ; xjpy_ehst = 0.0 ; xjpz_ehst = 0.0
+      redotj1 = 0.0 ; redotj2 = 0.0 ; redotj3 = 0.0
+      redotj4 = 0.0 ; redotj5 = 0.0 ; redotj6 = 0.0
+      redotjs = 0.0
+      wdote  = 0.0 ; wdoti1 = 0.0 ; wdoti2 = 0.0 ; wdoti3 = 0.0
+      wdoti4 = 0.0 ; wdoti5 = 0.0 ; wdoti6 = 0.0 ; wdot = 0.0
+c     forces: only set when nzeta_wdote or nzeta_wdoti > 0
+      fx0e  = 0.0 ; fx0i1 = 0.0 ; fx0i2 = 0.0 ; fx0i3 = 0.0
+      fx0i4 = 0.0 ; fx0i5 = 0.0 ; fx0i6 = 0.0
+      fy0e  = 0.0 ; fy0i1 = 0.0 ; fy0i2 = 0.0 ; fy0i3 = 0.0
+      fy0i4 = 0.0 ; fy0i5 = 0.0 ; fy0i6 = 0.0
+      fz0e  = 0.0 ; fz0i1 = 0.0 ; fz0i2 = 0.0 ; fz0i3 = 0.0
+      fz0i4 = 0.0 ; fz0i5 = 0.0 ; fz0i6 = 0.0
+c     Poynting flux: only set at interior points
+      spx = 0.0 ; spy = 0.0 ; spz = 0.0
+      ntilda_e = 0.0 ; ntilda_e_real = 0.0
+c     fpsi1 is only set with a second ion species, fyp never
+      fype  = 0.0 ; fypi1 = 0.0 ; fypi2 = 0.0 ; fypi3 = 0.0
+      fypi4 = 0.0 ; fypi5 = 0.0 ; fypi6 = 0.0 ; fyp = 0.0
+      fpsi1 = 0.0
+c     only set at interior points with rho below rhomax
+      omgexb = 0.0 ; uzeta = 0.0 ; utheta = 0.0
+
       allocate (xjpxe_lab(nxmx, nymx), xjpye_lab(nxmx, nymx),
      &   xjpze_lab(nxmx, nymx) )
 
@@ -2867,7 +2898,7 @@ c--   x(i) : -xmax / 2.0   to   xmax / 2.0
 c--   Note: the code gives slightly smoother results with dx/2.0 added
          x(i) = xprime(i) + xwleft
          capr(i) = rt + x(i)
-         if (eqtype=='mirror' .or. capr(i).lt.1.e-3) then
+         if (capr(i).lt.1.e-3) then !avoid div by 0 on the axis of a mirror
             xkphi(i) = nphi / 1.e-3  !JCW flag this, might be a better way to handle
          else
             xkphi(i) = nphi / capr(i)
@@ -3395,6 +3426,11 @@ c                  antlc = pi / (xk0 * antlen)
 *    ----------------
 *    plasma profiles:
 *    ----------------
+c     collision rates are zero except where iprofile = 5 sets them below:
+c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
+      xnuomea = 0.0
+      xnuomia = 0.0
+
       do i = 1, nnodex
          do j = 1, nnodey
 
