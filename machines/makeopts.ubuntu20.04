@@ -15,7 +15,7 @@ INCLUDE_DIRS += -I /usr/include
 # -lblas is OpenBLAS if libopenblas-dev is installed (see update-alternatives).
 # Do not link blas/libblas.a: it is the slow reference BLAS, and ScaLAPACK would
 # use it even with OpenBLAS installed.
-LIBS +=	-L /usr/lib/x86_64-linux-gnu -lscalapack-openmpi -lblas
+LIBS +=	-L /usr/lib/x86_64-linux-gnu -lscalapack-openmpi -llapack -lblas
 #black included in scalapack-openmpi
 #	/usr/lib/x86_64-linux-gnu/libblacs-openmpi.a \
 #	/usr/lib/x86_64-linux-gnu/libblacsF77init-openmpi.a \

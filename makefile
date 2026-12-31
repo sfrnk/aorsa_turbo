@@ -40,6 +40,9 @@ OBJ_FILES = \
  $(OBJ_DIR)/zfun_vec.o \
  $(OBJ_DIR)/ql_kernel.o \
  $(OBJ_DIR)/ql_operator.o \
+ $(OBJ_DIR)/fft_mod.o \
+ $(OBJ_DIR)/sigma_kernel.o \
+ $(OBJ_DIR)/wave_solver.o \
  $(OBJ_DIR)/ql_myra.o \
  $(OBJ_DIR)/mets2aorsa.o \
  $(OBJ_DIR)/cauchy_ppart.o \
@@ -189,6 +192,8 @@ $(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
 $(OBJ_DIR)/zfun_vec.o:         $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/ql_kernel.o:        $(OBJ_DIR)/zfun_vec.o
 $(OBJ_DIR)/ql_operator.o:      $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/prof_mod.o
+$(OBJ_DIR)/sigma_kernel.o:     $(OBJ_DIR)/zfun_vec.o
+$(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/prof_mod.o
 
 # users of aorsa2din_mod and size_mod
 $(OBJ_DIR)/aorsa2dSum.o \
@@ -214,7 +219,7 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
                                $(SRC_DIR)/dump_results.inc $(SRC_DIR)/dump_ql.inc \
                                $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \
-                               $(OBJ_DIR)/ql_operator.o
+                               $(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o
 
 # CQL3D setup
 $(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
@@ -247,10 +252,10 @@ $(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 
 
 # threaded code and vectorized kernels
-$(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/ql_kernel.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+$(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/fft_mod.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_FAST) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
-$(OBJ_DIR)/ql_operator.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+$(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_OMP) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
 $(OBJ_DIR)/rf2x_setup2.o:    $(SRC_DIR)/rf2x_setup2.f 

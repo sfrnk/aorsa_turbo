@@ -2,6 +2,10 @@
 COMMON_OPTION  = -r8  -fdefault-real-8 
 WARNING_FLAGS = -Wall -Wuninitialized
 MOD_DIR_FLAG = -J $(MOD_DIR) -I $(MOD_DIR)
+
+# threads, and vector math in the kernels (not tested)
+OPENMP_FLAG = -fopenmp
+FAST_MATH_FLAG = -ffast-math
 F90FLAGS += 
 
 ORBIT_F_WARNING_FLAGS += -ffpe-trap=invalid 

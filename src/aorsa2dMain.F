@@ -23,6 +23,8 @@
 
       use ql_operator
 
+      use wave_solver, npoints_wave => npoints
+
       use profile_mod
 
       use prof_mod
@@ -44,11 +46,10 @@
      &       xmu0 = 1.26e-06, clight = 1.0 / sqrt(eps0 * xmu0)
 
 
-      complex :: l2norm_res, l2norm_rhs
       integer :: ieer ! fft error flag
       integer :: n_theta_max, n_theta, n_psi_max, nt, k, nbessj
       integer :: n_upper, n_lower, m_upper, m_lower, n1
-      integer :: jdisp, mdisp, idum, jdum, norbit
+      integer :: jdisp, mdisp, norbit
       integer :: pgopen, pgbeg, ier, np
       integer :: npoints, nlen_exitp, nlen_exitm, nlen_exit, n_len
 
@@ -108,10 +109,8 @@
       real :: rt_init, b0_init
 
       complex z0n, z1n, z2n
-      integer :: incX, global_row, global_col
-      integer :: ndfmax, lwork, lrwork,
-     &    ninteg, nd, izoom1, izoom2, jzoom1, jzoom2, ndf, irnc
-      integer :: nrow, ncol, norder
+      integer :: ndfmax, ninteg, nd, izoom1, izoom2, jzoom1, jzoom2, ndf
+      integer :: nrow
 
       integer :: mkdim1, mkdim2
 
@@ -311,20 +310,17 @@
       character(1):: trans
 
       integer :: info
-      complex :: b, cexpkxky
-      complex alpha
+      complex :: b
 
-      real :: norm2, norm2_max, alphae, alpha1
+      real :: norm2_max, alphae, alpha1
 
-      complex fdk, fek, ffk, fgk, fak, fpk, frk, fqk, fsk, detd
 
-      real :: xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2),
-     &     xkperp, xketa, xkperp2, cs, xkperp2_eicw, diff,
-     &     ptot, ptot_core, ptot_edge, pcito2, pcrto2, powtot, pscale,
-     &     cosalp, sinalp, gaussian, psimax, fedge, fcore,
-     &     xnprl, rhoant, gaussantx, shapey,
-     &     dthetant, gaussantth, gaussiant, gaussthetap,
-     &     constantth, abstheta0, xnustar, thetamax, dtheta
+      real :: xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2), xkperp,
+     &   xketa, xkperp2, cs, xkperp2_eicw, diff, ptot, ptot_core,
+     &   ptot_edge, pcito2, pcrto2, powtot, pscale, cosalp, sinalp,
+     &   gaussian, fedge, fcore, xnprl, rhoant, gaussantx, shapey,
+     &   dthetant, gaussantth, gaussiant, gaussthetap, constantth,
+     &   abstheta0, xnustar, thetamax, dtheta
 
       real :: wdot_edge, wdot_core, f_wdot_edge, f_wdot_core
 
@@ -402,18 +398,15 @@
       real :: telimj, tilimj, ti2limj, ti3limj,
      &           ti4limj, ti5limj, ti6limj
 
-      real :: rhoplasm, reomg1, reomg2, reomg3,
-     &    reomg4, reomg5, reomg6,
-     &    r0, xiota0, rholim,
-     &    deltay, abs_deltay, delta_theta,
-     &    xwleft, xwright, psi_lim, psi1
+      real :: reomg1, reomg2, reomg3, reomg4, reomg5, reomg6, r0,
+     &   xiota0, rholim, deltay, abs_deltay, delta_theta, xwleft,
+     &   xwright, psi_lim, psi1
       real :: xkphi(nxmx), xktau, xkrho, xkphi0, xkphia, xnphi, rlim
       real :: xkthrho, wphase, vsound, domgk, xkthdx, omgestar, rhoi10,
-     &   v0i, vthi10, vthe, vthi, vphase, rhoi1overl, rnz, eta2,
-     &   xk0, shearedge, eta1, xn1, xmi1, xmh, xme, qi1, xmi2,
-     &   xmi3, t0i, t0i2, t0i3, t0e, teedge,
-     &   omgci10, omgrf, xmax, qi2, qi3, xlnlam,
-     &   costh, sinth, radius, rnx,  rny, rnphi
+     &   v0i, vthi10, vthe, vthi, vphase, rhoi1overl, rnz, eta2, xk0,
+     &   shearedge, eta1, xn1, xmi1, xmh, xme, qi1, xmi2, xmi3, t0i,
+     &   t0i2, t0i3, t0e, teedge, omgci10, omgrf, xmax, qi2, qi3,
+     &   xlnlam, costh, sinth, radius
       real :: ymaxp, yminp, xminp, xmaxp
       complex ::  omgrfc
       real :: rhoi20, vthi20, omgci20
@@ -705,9 +698,6 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
 
       complex :: ekl, xintc
 
-      complex :: sigexx, sigexy, sigexz,
-     &        sigeyx, sigeyy, sigeyz,
-     &        sigezx, sigezy, sigezz
 
       complex :: sige0, sige1, sige2,
      &        sige3, sige4, sige5
@@ -719,43 +709,14 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
      &        sigeyx_new, sigeyy_new, sigeyz_new,
      &        sigezx_new, sigezy_new, sigezz_new
 
-      complex :: sig1xx, sig1xy, sig1xz,
-     &        sig1yx, sig1yy, sig1yz,
-     &        sig1zx, sig1zy, sig1zz
 
-      complex :: sig2xx, sig2xy, sig2xz,
-     &        sig2yx, sig2yy, sig2yz,
-     &        sig2zx, sig2zy, sig2zz
 
-      complex :: sig3xx, sig3xy, sig3xz,
-     &        sig3yx, sig3yy, sig3yz,
-     &        sig3zx, sig3zy, sig3zz
 
-      complex :: sig4xx, sig4xy, sig4xz,
-     &        sig4yx, sig4yy, sig4yz,
-     &        sig4zx, sig4zy, sig4zz
 
-      complex :: sig5xx, sig5xy, sig5xz,
-     &        sig5yx, sig5yy, sig5yz,
-     &        sig5zx, sig5zy, sig5zz
 
-      complex :: sig6xx, sig6xy, sig6xz,
-     &        sig6yx, sig6yy, sig6yz,
-     &        sig6zx, sig6zy, sig6zz
 
-      complex :: sigsloxx, sigsloxy, sigsloxz,
-     &        sigsloyx, sigsloyy, sigsloyz,
-     &        sigslozx, sigslozy, sigslozz
 
-      complex
-     &     sigxx, sigxy, sigxz,
-     &     sigyx, sigyy, sigyz,
-     &     sigzx, sigzy, sigzz
 
-      complex
-     &     xkxx, xkxy, xkxz,
-     &     xkyx, xkyy, xkyz,
-     &     xkzx, xkzy, xkzz
       complex :: scap, capk_perp, capk_x, left, right
 
       complex :: xk1xx, xk1xy, xk1xz,
@@ -767,10 +728,6 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
      &        xk2zx, xk2zy, xk2zz
 
 
-      complex
-     &     dxx, dxy, dxz,
-     &     dyx, dyy, dyz,
-     &     dzx, dzy, dzz
 
       complex
      &     bxx, bxy, bxz,
@@ -783,7 +740,7 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
 
       real :: lb(nlmx), lbprime(nlmx), capr_lb(nlmx), capz_lb(nlmx),
      &                                              phin_lb(nlmx)
-      complex :: El(nlmx),Elsum(nlmx),workl(nlmx), Eln(nkldim1:nkldim2)
+      complex :: El(nlmx), workl(nlmx), Eln(nkldim1:nkldim2)
       complex :: Eln_chk(nkldim1 : nkldim2)
       complex :: Esum
 
@@ -805,39 +762,31 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
 * ------------------------------
       INTEGER ::            DLEN_
       PARAMETER          ( DLEN_ = 9 )
-      INTEGER ::            CTXT_, M_, N_, MB_, NB_
-      PARAMETER          ( CTXT_ = 2, M_ = 3, N_ = 4, MB_ = 5, NB_ = 6 )
-      INTEGER ::            RSRC_, CSRC_, LLD_
-      PARAMETER          ( RSRC_ = 7, CSRC_ = 8, LLD_ = 9 )
 
-      integer ::            p_amat_dim,p_brhs_dim,p_ipiv_dim
-      integer ::            p_amat_size
 
 
       logical use_cur_mod
       parameter(use_cur_mod=.true.)
 
-      complex, allocatable :: p_amat(:), p_amat_copy(:)
-      integer, allocatable :: p_ipiv(:)
-      complex, allocatable :: p_brhs(:), p_brhs_copy(:)
+*     wave equation: source, field at the points, field of the modes
+      complex, allocatable, dimension(:, :) :: esrc, epoint, emode
+      complex, allocatable :: sigold(:, :, :)
+      integer, allocatable :: ips(:), all_modes(:)
+      integer :: nbatch, ipt
+
 
       real :: err_max,err,b_nrm2,err_nrm2
-      complex, dimension(ndfmax) :: brhs2,brhsk,brhs_tmp
-      integer :: icnc
-      logical :: ismine, ismine1
 
       integer, external :: numroc
 
-      integer :: lld,nrow_local,ncol_local
 
       character(4):: suffix
 
-      integer :: mb,nb,myid,nproc,wantnproc,myrow,mycol
+      integer :: myid, nproc, wantnproc, myrow, mycol
       integer :: icontxt, wantnprocs
-      integer :: lrindx,lcindx,rsrc,csrc,ipos,ii,jj
-      integer :: desc_amat(dlen_), desc_brhs(dlen_)
+      integer :: ii, jj
+      integer :: desc_amat(dlen_)
 
-      integer :: rsrc1, csrc1, irnc1, icnc1
 
 !efd-begin
       integer :: ia,ja, iastart,iaend, jastart,jaend
@@ -875,13 +824,8 @@ c     &         itable,jtable,ntable,mtable
 !        complex :: workn(lwork)
 !        real :: rwork(lrwork)
 !else
-        complex, dimension(:), allocatable :: workn
-        real, dimension(:), allocatable :: rwork
 !fi
 
-        real :: srwork(2)
-        complex :: sworkn(2)
-        real :: pzlange, anorm, rcond
 
         logical, parameter :: use_fft = .true.
 
@@ -1143,6 +1087,7 @@ c     only set at interior points with rho below rhomax
       call mpi_init( info )
 
       call profend('mpi_init')
+      call default_threads
       call profstart('initialization')
       open(unit=63, file='aorsa2d.in',
      &          status='old', form='formatted')
@@ -5412,6 +5357,10 @@ c            end if
       end if
 
 
+      call profstart('kernel setup')
+      call setup_waves
+      call profend('kernel setup')
+
       if (read_solution .eqv. .true.) then
          call profstart('read solution')
 !        ---------------------------------------------
@@ -5426,1666 +5375,102 @@ c            end if
 
          call profend('read solution', .true.)
 
-         go to 6000
-      end if
+      else if (isolve .ne. 0) then
 
-
-
-
-
+*     ------------------------------------------------------------------
+*     Matrix: one group of three equations per grid point where E is not
+*     zero (wave_solver.f90). Species with options that the kernels do not
+*     know are added from old_sigma, for one batch of points at a time.
+*     ------------------------------------------------------------------
       call profstart('matrix fill')
-
-*     ------------------------------------------
-*     define scalapack array descriptor for amat
-*     ------------------------------------------
-      mb = 3*64  !33 is a magic number, so is 3 for the number of E components
-      nb = mb    !try 64=8*8 assuming 8 is minimum modesx
-
-      nrow = 3 * nnodex * nnodey
-      ncol = nrow
-      norder = nrow
-
-      nrow_local = max(1,numroc( nrow,mb,myrow,0,nprow ))
-      ncol_local = max(1,numroc( ncol,nb,mycol,0,npcol ))
-      lld = max(1,nrow_local)
-
-      p_amat_dim = nrow_local * ncol_local + 1
-      p_amat_size = p_amat_dim * (16. / 1000000.)
-
-      if (isolve .ne. 0) then
-
-
-        if (myid.eq.0) then
-           write (6, 6839) p_amat_dim, p_amat_size
-           write (15,6839) p_amat_dim, p_amat_size
-        end if
- 6839   format('p_amat_dim = ', i10, ' words,   ',
-     &       'p_amat_size = ', i5, ' MBytes')
-
-*     ----------------------------------------
-*     allocate storage for scalapack matrices
-*     ----------------------------------------
-
-      allocate(p_amat(p_amat_dim))
-      p_amat(:) = cmplx(0.0,0.0)
-
-      if(write_for_azzam)then
-        allocate(p_amat_copy(p_amat_dim))
-        p_amat_copy(:) = cmplx(0.0,0.0)
-      end if
-
-      p_brhs_dim = nrow
-      p_ipiv_dim = nrow
-      allocate( p_brhs(p_brhs_dim), p_ipiv(p_ipiv_dim) )
-      if(write_for_azzam)then
-        allocate( p_brhs_copy(p_brhs_dim) )
-      end if
-      p_brhs(:) = cmplx(0.0,0.0)
-      p_ipiv(:) = 0
-
-      call descinit( desc_amat, nrow,ncol, mb,nb, 0,0, icontxt,
-     &         lld, info )
-      
-      if (myid==0) then
-        write(6,*) '** descinit for amat returns info = ', info
-        write(6,*) 'lld = ', lld
-        write(15,*) '** descinit for amat returns info = ', info
-        write(15,*) 'lld = ', lld
-        write(6,*) 'nrow,mb: ',nrow,mb
-        !        stop '** error ** '
-      end if
-
-      
-      call pzgecon('1', nrow, p_amat, 1, 1, desc_amat, anorm, rcond,
-     &          sworkn, -1, srwork, -1, info)
-
-      lwork = int(sworkn(1))
-      lrwork = int(srwork(1)) !jcw temp
-
-      allocate (workn(lwork))
-      allocate (rwork(lrwork))
-
-      do irnc=1,nrow_local*ncol_local
-        p_amat(irnc) = cmplx(0., 0.)
-      enddo
-
-      if (lld .gt. p_brhs_dim) then
-        write(6,*) 'increase p_brhs_dim to ', lld+1
-        write(15,*) 'increase p_brhs_dim to ', lld+1
-        stop '** error ** '
-      endif
-
-
-      call descinit( desc_brhs, nrow, 1, mb,nb, 0,0, icontxt,
-     &         lld, info )
-      if (info.ne.0) then
-        write(6,*) '** descinit for brhs returns info ', info
-        write(15,*) '** descinit for brhs returns info ', info
-        stop '** error ** '
-      endif
-
-
-      psiorb = psilim * 10.0
-
-*     -----------------------------------------------------------------------
-*     Load x, y and z equations for spatial point (i,j) and mode number (n,m)
-*     -----------------------------------------------------------------------
-      do i = 1, nnodex
-         do j = 1, nnodey
-
-            xnuome = xnuomea(i,j)
-            xnuomi = xnuomia(i,j)
-
-
-            irnc1 = (j-1) * 3 + (i-1) * nnodey * 3 + 1
-
-
-
-            if (use_fourier_z2 .eqv. .true.) then
-
-*           ----------------------------------------------------------
-*           if nboundary = 1, just do orbits in interior plasma region
-*           ----------------------------------------------------------
-            if(psi(i,j) .le. psilim .and. nboundary .eq. 1
-     &                                    .or. nboundary .eq. 0) then
-            if(psi(i,j) .lt. psiorb) then
-
-*              -----------------------------
-*              Define mesh along field line:
-*              -----------------------------
-c--            lb(nl):  0 to lbmax
-c--            lbprime(nl): -lbmax / 2 to lbmax / 2
-
-                lbmax = twopi * rt * qsafety(i, j)
-
-
-               dlb = lbmax / nnodelb
-
-               do nl = 1, nnodelb
-                  lbprime(nl) = (nl - 1) * dlb
-                  lb(nl) = lbprime(nl) - lbmax / 2.0
-               end do
-
-               do nkl = nkl1, nkl2
-                  xklsav(nkl) = twopi * nkl / lbmax
-                  if (nkl .eq. 0) xklsav(nkl) = 1.0e-05
-               end do
-
-
-c              if (myid==0) then
-
-               sgn_vprl = +1.0
-               call field_line_trace(sgn_vprl, i, j,
-     &            nmodesx, nmodesy,
-     &            rwleft, rwright, ytop, ybottom, xprime, yprime,
-     &            rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
-     &            bxn, byn, bzn, bmod, capr, y, psi_pol2d, rho_pol2d,
-     &            qsafety, dx, dy,
-     &            bmod_mid,  capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
-     &            i_psi_eq, dldb_tot12, dldbavg,
-     &            n_prof_flux, rhomax, norb_dim, lbmax,
-     &            len_xp, phin_xp, capr_xp, capz_xp, nlen_exitp)
-
-               sgn_vprl = -1.0
-               call field_line_trace(sgn_vprl, i, j,
-     &            nmodesx, nmodesy,
-     &            rwleft, rwright, ytop, ybottom, xprime, yprime,
-     &            rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
-     &            bxn, byn, bzn, bmod, capr, y, psi_pol2d, rho_pol2d,
-     &            qsafety, dx, dy,
-     &            bmod_mid,  capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
-     &            i_psi_eq, dldb_tot12, dldbavg,
-     &            n_prof_flux, rhomax, norb_dim, lbmax,
-     &            len_xm, phin_xm, capr_xm, capz_xm, nlen_exitm)
-
-
-               do norbit = 1, nlen_exitm
-                  len_x(norbit)  = len_xm(nlen_exitm - norbit + 1)
-                  capr_x(norbit)  = capr_xm(nlen_exitm - norbit + 1)
-                  capz_x(norbit)  = capz_xm(nlen_exitm - norbit + 1)
-                  phin_x(norbit)  = phin_xm(nlen_exitm - norbit + 1)
-               end do
-
-               do norbit = nlen_exitm + 1, nlen_exitm + nlen_exitp
-                  len_x(norbit) = len_xp(norbit - nlen_exitm)
-                  capr_x(norbit) = capr_xp(norbit - nlen_exitm)
-                  capz_x(norbit) = capz_xp(norbit - nlen_exitm)
-                  phin_x(norbit) = phin_xp(norbit - nlen_exitm)
-               end do
-
-               nlen_exit = nlen_exitm + nlen_exitp
-
-
-*              -----------------------------
-*              Calculate spline coeficients
-*              -----------------------------
-               call spline (len_x, capr_x,
-     &                       b_capr, c_capr, d_capr, nlen_exit)
-               call spline (len_x, capz_x,
-     &                       b_capz, c_capz, d_capz, nlen_exit)
-               call spline (len_x, phin_x,
-     &                       b_phin, c_phin, d_phin, nlen_exit)
-
-               do nl = 1, nnodelb
-                  capr_lb(nl) = ispline(lb(nl), len_x, capr_x,
-     &                           b_capr, c_capr, d_capr, nlen_exit)
-                  capz_lb(nl) = ispline(lb(nl), len_x, capz_x,
-     &                           b_capz, c_capz, d_capz, nlen_exit)
-                  phin_lb(nl) = ispline(lb(nl), len_x, phin_x,
-     &                           b_phin, c_phin, d_phin, nlen_exit)
-               end do
-
-
-               ! dead block for debugging : JCW 2023 (who didnt code this block)
-               go to 7070
-
-              if(myid==0) then
-
-                  open(unit=116,file='trace',status='unknown',
-     &                                                 form='formatted')
-                  write(116, 309) nnodex, nnodey
-                  write(116, 310) rhoplasm
-                  write(116, 310) (x(idum), idum = 1, nnodex)
-                  write(116, 310) (y(jdum), jdum = 1, nnodey)
-                  write(116, 310) (capr(idum), idum = 1, nnodex)
-
-                  write(116, 310) ((rho(idum, jdum), idum = 1,nnodex),
-     &                 jdum = 1,nnodey)
-
-                  write(116, 309) nnodelb
-                  write(116, 310) (capr_lb(nl), nl = 1, nnodelb)
-                  write(116, 310) (capz_lb(nl), nl = 1, nnodelb)
-
-                  close (116)
-                  call trace_plot
-               end if
-
-               call blacs_barrier(icontxt, 'All')
-               stop 3
- 7070          continue
-
-            end if    !  end if psi(i,j) .lt. psiorb
-
-            end if    ! end if only do orbits in interior if nboundary = 1:
-            end if    ! end if use_fourier_z2 .eq. .true.
-
-
-            do n = nkx1, nkx2
-               do m = nky1, nky2
-
-                  !Matrix row index
-                  icnc1 = (n - nkx1) * 3 * nmodesy + (m - nky1) * 3 + 1
-
-                  call infog2l(irnc1, icnc1, desc_amat, nprow, npcol,
-     &                myrow, mycol, lrindx, lcindx, rsrc1, csrc1)
-
-                  !localization index
-                  ismine1 = (rsrc1 .eq. myrow) .and. (csrc1 .eq. mycol)
-
-                  if (ismine1) then !each processor does its part of the matrix
-
-
-                  cexpkxky = xx(n, i) * yy(m, j)
-
-                  !plasma rf conductivity
-                  sigxx = 0.0
-                  sigxy = 0.0
-                  sigxz = 0.0
-                  sigyx = 0.0
-                  sigyy = 0.0
-                  sigyz = 0.0
-                  sigzx = 0.0
-                  sigzy = 0.0
-                  sigzz = 0.0
-
-*                 ----------------------------------------------------
-*                 if nboundary = 0,1; only do sigma in interior plasma
-*                 ----------------------------------------------------
-                  if(psi(i,j) .le. psilim .and. nboundary .eq. 1
-     &                                     .or. nboundary .eq. 0) then
-
-                     if (isigma .eq. 1) then
-
-                        xkalp = uxx(i,j) * xkxsav(n)
-     &                        + uxy(i,j) * xkysav(m)
-     &                        + uxz(i,j) * xkphi(i)
-                        xkbet = uyx(i,j) * xkxsav(n)
-     &                        + uyy(i,j) * xkysav(m)
-     &                        + uyz(i,j) * xkphi(i)
-                        xkprl = uzx(i,j) * xkxsav(n)
-     &                        + uzy(i,j) * xkysav(m)
-     &                        + uzz(i,j) * xkphi(i)
-
-                        xkperp = sqrt(xkalp**2 + xkbet**2)
-
-                        if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
-                        if (xkperp .eq. 0.0) xkperp = 1.0e-08
-
-                        dbxdx = dxuzx(i,j)
-                        dbxdy = dyuzx(i,j)
-
-                        dbydx = dxuzy(i,j)
-                        dbydy = dyuzy(i,j)
-
-                        dbphidx = dxuzz(i,j)
-                        dbphidy = dyuzz(i,j)
-
-                        d2bxdx2 = dxxuzx(i,j)
-                        d2bydx2 = dxxuzy(i,j)
-                        d2bzdx2 = dxxuzz(i,j)
-
-                        d2bxdxy = dxyuzx(i,j)
-                        d2bxdy2 = dyyuzx(i,j)
-                        d2bzdxy = dxyuzz(i,j)
-
-
-
-                        d2bphiRdx2 = -2. / capr(i) * drdx(i) * dbphidx
-     &                  + d2bzdx2 + bzn(i,j) / capr(i)**2 * drdx(i)**2
-     &                  - bzn(i,j) / capr(i) * d2rdx2(i)
-
-                        d2bphiRdxy = - 1. / capr(i) * drdx(i) * dbphidy
-     &                           + d2bzdx2
-
-                        dbphiRdx = dbphidx - bzn(i,j) / capr(i) *drdx(i)
-
-
-                        bhatgradbx =  bxn(i,j) * dbxdx
-     &                              + byn(i,j) * dbxdy
-                        bhatgradby =  bxn(i,j) * dbydx
-     &                              + byn(i,j) * dbydy
-                        bhatgradbz =  bxn(i,j) * (dbphidx
-     &                              - bzn(i,j) / capr(i) * drdx(i))
-     &                              + byn(i,j) * dbphidy
-
-                        bhatgrad2bx =  bxn(i,j) * dbxdx**2
-     &                               + bxn(i,j)**2 * d2bxdx2
-     &                               + dbxdy * (bxn(i,j) * dbydx
-     &                                     + byn(i,j) * dbxdx
-     &                                     + byn(i,j) * dbydy)
-     &                               + 2. * bxn(i,j) * byn(i,j) *d2bxdxy
-     &                               + byn(i,j)**2 * d2bxdy2
-
-                        bhatgrad2by =  byn(i,j) * dbydy**2
-     &                               + bxn(i,j)**2 * d2bydx2
-     &                               + dbydx * (bxn(i,j) * dbxdx
-     &                                     + bxn(i,j) * dbydy
-     &                                     + byn(i,j) * dbxdy)
-     &                               + 2. * bxn(i,j) * byn(i,j) *d2bydxy
-     &                               + byn(i,j)**2 * d2bydy2
-
-                        bhatgrad2bz =  bxn(i,j)**2 * d2bzdx2
-     &                               + byn(i,j)**2 * d2bzdy2
-     &                               + 2. * bxn(i,j) * byn(i,j) *d2bzdxy
-     &                               + dbphiRdx * (bxn(i,j) * dbxdx
-     &                                        + byn(i,j) * dbxdy)
-     &                               + dbphidy * (bxn(i,j) * dbydx
-     &                                        + byn(i,j) * dbydy)
-
-                        dkprldl = xkxsav(n) * bhatgradbx
-     &                          + xkysav(m) * bhatgradby
-     &                          + xkphi(i)  * bhatgradbz
-
-                        d2kprldl2 = xkxsav(n) * bhatgrad2bx
-     &                            + xkysav(m) * bhatgrad2by
-     &                            + xkphi(i)  * bhatgrad2bz
-
-                        alphae = sqrt(2. * xkte(i,j) / xme)
-                        dKdL_giv   = (alphae / omgrf)**2 * dkprldl
-                        d2KdL2_giv = (alphae / omgrf)**2 * d2kprldl2
-
-                        alpha1 = sqrt(2. * xkti(i,j) / xmi1)
-                        dKdL_giv_1   = (alpha1 / omgrf)**2 * dkprldl
-*                       ------------------------------------
-*                       Optional: leave out upshift in xkprl
-*                       --------------------------------- --
-                        if (upshift .eq. 0) xkprl = uzz(i, j) * xkphi(i)
-
-
-                        if (upshift .eq. -1) then
-                           if (xkperp .gt. xk_cutoff)
-     &                                       xkprl = uzz(i,j) * xkphi(i)
-                        end if
-
-                        if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
-                        if (xkperp .eq. 0.0) xkperp = 1.0e-08
-
-                        sgn_kprl = sign(1.0, xkprl)
-                        akprl = abs(xkprl)
-                        sgn_dKdL = sign(1.0, dKdL_giv)
-                        abs_dKdL = abs(dKdL_giv)
-!                       -------------------------------------------------
-!                       Optional: Don't allow xkprl to be 0 (upshift = -2)
-!                       -------------------------------------------------
-                        if (upshift .eq. -2)then
-                           if (akprl .lt. akprl_min) then
-                              xkprl = akprl_min * sgn_kprl
-                           end if
-                        end if
-
-                        if(xkperp .gt. kperp_max)then
-                           write (6, *)"xkperp gt kperp_max in sigmad"
-                           write (15, *)"xkperp gt kperp_max in sigmad"
-                        end if
-
-
-                         if (use_fourier_z2 .and.
-     &                                    psi(i,j) .lt. psiorb) then
-*                        ----------------------------------------------
-*                        Evaluate AORSA basis function along field line
-*                        ----------------------------------------------
-                           do nl = 1, nnodelb
-                              psil = xkxsav(n) * capr_lb(nl)
-     &                              + xkysav(m) * capz_lb(nl)
-     &                              + nphi      * phin_lb(nl)
-                              El(nl) = exp(zi * psil)
-                           end do
-*                     -------------------------------------------------
-*                    fft on lb mesh giving nnodelb modes (nkl1 to nkl2)
-*                     -------------------------------------------------
-                           call fftn2(El, workl, nnodelb, nlmx,
-     &                                            nkldim1, nkldim2, Eln)
-
-*                    --------------------------------------------------
-*                    Evaluate current at lb = 0, or lbprime = lbmax / 2.
-*                    --------------------------------------------------
-                           nl = nnodelb0
-
-                           Esum = 0.0
-                           Jzzsum = 0.0
-
-*                          ------------------------------------------------------
-*                          Calculate sigma_e (l = 0 harmonic) for each k in the
-*                             Fourier expansion along the field line - xklsav(nkl)
-*                          ------------------------------------------------------
-                           do nkl = nkl1, nkl2
-
-                              sige3_new = 0.0
-
-!JCW called for maxwellian sigma=1
-                              call sigmad_cql3d_e(i, j, n, m, rho(i,j),
-     &                        rho_a,
-     &                        gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                        xme, qe, xnea(i,j), xnuome,
-     &                        xkte(i,j), omgce(i,j), omgpe2(i,j),
-     &                        -0, 0, nzfun, ibessel,
-     &                        xkxsav(n), xkysav(m), nphi, capr(i),
-     &                        bxn(i,j), byn(i,j), bzn(i,j),
-     &                        uxx(i,j), uxy(i,j), uxz(i,j),
-     &                        uyx(i,j), uyy(i,j), uyz(i,j),
-     &                        uzx(i,j), uzy(i,j), uzz(i,j),
-     &                        sigexx, sigexy, sigexz,
-     &                        sigeyx, sigeyy, sigeyz,
-     &                        sigezx, sigezy, sigezz,
-     &                        delta0, ndiste, nupar, nuper, n_psi,
-     &                        n_psi_dim, dfdupere, dfdupare,
-     &                        UminPara, UmaxPara, UPERP, UPARA,
-     &                        vce_mks, dfe_cql_uprp, dfe_cql_uprl,
-     &                        nbessj,
-     &                        nkperp, zi, eps0, v0i, omgrf, xk0,
-     &                        kperp_max, i_sav, j_sav, upshift, damping,
-     &                        xk_cutoff, rt, nkx2, nky2, xklsav(nkl),
-     &                        xkperp,
-     &                        xkalp, xkbet,  z0_table1, z1_table1,
-     &                        z2_table1, zetai_table, dKdL_table,
-     &                        dKdL_giv, nmax, mmax, use_new_z2, ntable,
-     &                        mtable, sige3_new)
-
-                              ekl = cexp(zi * xklsav(nkl) * lbprime(nl))
-
-                              Esum   = Esum   + Eln(nkl) * ekl
-                              Jzzsum = Jzzsum + Eln(nkl) * sigezz * ekl
-                           end do
-                           sige3_new  = Jzzsum / Esum
-
-*                         ----------------------------------------------
-*                          Recalulate sigma_e using all harmonics, but
-*                          replacing the l = 0 term in sigezz
-*                          with the Fourier expanded term sige3_new
-*                         ----------------------------------------------
-
-                           call sigmad_cql3d_e(i, j, n, m, rho(i,j),
-     &                     rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xme, qe, xnea(i,j), xnuome,
-     &                     xkte(i,j), omgce(i,j), omgpe2(i,j),
-     &                     -lmaxe, lmaxe, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sigexx, sigexy, sigexz,
-     &                     sigeyx, sigeyy, sigeyz,
-     &                     sigezx, sigezy, sigezz,
-     &                     delta0, ndiste, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfdupere, dfdupare,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vce_mks, dfe_cql_uprp, dfe_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0,
-     &                     kperp_max, i_sav, j_sav, upshift, damping,
-     &                     xk_cutoff, rt, nkx2, nky2, xkprl, xkperp,
-     &                     xkalp, xkbet,  z0_table1, z1_table1,
-     &                     z2_table1, zetai_table, dKdL_table,
-     &                     dKdL_giv, nmax, mmax, use_new_z2, ntable,
-     &                     mtable, sige3_new)
-
-                        end if !  end if use_fourier_z2 = true and psi .lt. psiorb
-
-
-                        if(use_fourier_z2 .eqv. .false.) then
-
-                           sige3_new = 0.0
-
-                           call sigmad_cql3d_e(i, j, n, m, rho(i,j),
-     &                        rho_a, gradprlb(i,j), bmod(i,j),
-     &                        bmod_mid(i,j), xme, qe, xnea(i,j),
-     &                        xnuome,
-     &                        xkte(i,j), omgce(i,j), omgpe2(i,j),
-     &                        -lmaxe, lmaxe, nzfun, ibessel,
-     &                        xkxsav(n), xkysav(m), nphi, capr(i),
-     &                        bxn(i,j), byn(i,j), bzn(i,j),
-     &                        uxx(i,j), uxy(i,j), uxz(i,j),
-     &                        uyx(i,j), uyy(i,j), uyz(i,j),
-     &                        uzx(i,j), uzy(i,j), uzz(i,j),
-     &                        sigexx, sigexy, sigexz,
-     &                        sigeyx, sigeyy, sigeyz,
-     &                        sigezx, sigezy, sigezz,
-     &                        delta0, ndiste, nupar, nuper, n_psi,
-     &                        n_psi_dim, dfdupere, dfdupare,
-     &                        UminPara, UmaxPara, UPERP, UPARA,
-     &                        vce_mks, dfe_cql_uprp, dfe_cql_uprl,
-     &                        nbessj,
-     &                        nkperp, zi, eps0, v0i, omgrf, xk0,
-     &                        kperp_max, i_sav, j_sav, upshift, damping,
-     &                        xk_cutoff, rt, nkx2, nky2, xkprl,
-     &                        xkperp,
-     &                        xkalp, xkbet,  z0_table1, z1_table1,
-     &                        z2_table1, zetai_table, dKdL_table,
-     &                        dKdL_giv, nmax, mmax, use_new_z2,
-     &                        ntable, mtable, sige3_new)
-
-                        end if    !  if   use_fourier_z2 .eq. .false.
-
-
-                        if(use_fourier_z2 .and.
-     &                                   psi(i,j) .ge. psiorb) then
-
-                           sige3_new = 0.0
-
-                           call sigmad_cql3d_e(i, j, n, m, rho(i,j),
-     &                        rho_a, gradprlb(i,j), bmod(i,j),
-     &                        bmod_mid(i,j), xme, qe, xnea(i,j),
-     &                        xnuome,
-     &                        xkte(i,j), omgce(i,j), omgpe2(i,j),
-     &                        -lmaxe, lmaxe, nzfun, ibessel,
-     &                        xkxsav(n), xkysav(m), nphi, capr(i),
-     &                        bxn(i,j), byn(i,j), bzn(i,j),
-     &                        uxx(i,j), uxy(i,j), uxz(i,j),
-     &                        uyx(i,j), uyy(i,j), uyz(i,j),
-     &                        uzx(i,j), uzy(i,j), uzz(i,j),
-     &                        sigexx, sigexy, sigexz,
-     &                        sigeyx, sigeyy, sigeyz,
-     &                        sigezx, sigezy, sigezz,
-     &                        delta0, ndiste, nupar, nuper, n_psi,
-     &                        n_psi_dim, dfdupere, dfdupare,
-     &                        UminPara, UmaxPara, UPERP, UPARA,
-     &                        vce_mks, dfe_cql_uprp, dfe_cql_uprl,
-     &                        nbessj,
-     &                        nkperp, zi, eps0, v0i, omgrf, xk0,
-     &                        kperp_max, i_sav, j_sav, upshift, damping,
-     &                        xk_cutoff, rt, nkx2, nky2, xkprl,
-     &                        xkperp,
-     &                        xkalp, xkbet,  z0_table1, z1_table1,
-     &                        z2_table1, zetai_table, dKdL_table,
-     &                        dKdL_giv, nmax, mmax, .true.,
-     &                        ntable, mtable, sige3_new)
-
-                        end if ! use_fourier_z2 .eq. .true. .and. psi.ge. psiorb
-
-
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sigexx, sigexy, sigexz,
-     &                     sigeyx, sigeyy, sigeyz,
-     &                     sigezx, sigezy, sigezz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuome, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndiste, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfdupere, dfdupare,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-
-
-                        call sigmad_cql3d_1(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi1, qi1, xn1a(i,j), xnuomi,
-     &                     xkti(i,j), omgci1(i,j), omgp12(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig1xx, sig1xy, sig1xz,
-     &                     sig1yx, sig1yy, sig1yz,
-     &                     sig1zx, sig1zy, sig1zz,
-     &                     delta0, ndisti1, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper1, dfdupar1,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc1_mks, df1_cql_uprp, df1_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav1, j_sav1, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet,
-     &                     z0_table1, z1_table1,z2_table1, zetai_table,
-     &                     dKdL_table,
-     &                     dKdL_giv_1, nmax, mmax, use_new_z2, ntable,
-     &                     mtable)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi1, qi1, xn1a, xkti, omgci1, omgp12, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig1xx, sig1xy, sig1xz,
-     &                     sig1yx, sig1yy, sig1yz,
-     &                     sig1zx, sig1zy, sig1zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti1, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper1, dfdupar1,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc1_mks, df1_cql_uprp, df1_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-
-                        if (eta2 >= 100.*epsilon(eta1)) then
-                        call sigmad_cql3d_2(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi2, qi2, xn2a(i,j), xnuomi,
-     &                     xkti2(i,j), omgci2(i,j), omgp22(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig2xx, sig2xy, sig2xz,
-     &                     sig2yx, sig2yy, sig2yz,
-     &                     sig2zx, sig2zy, sig2zz,
-     &                     delta0, ndisti2, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper2, dfdupar2,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc2_mks, df2_cql_uprp, df2_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav2, j_sav2, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi2, qi2, xn2a, xkti2, omgci2, omgp22, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig2xx, sig2xy, sig2xz,
-     &                     sig2yx, sig2yy, sig2yz,
-     &                     sig2zx, sig2zy, sig2zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti2, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper2, dfdupar2,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc2_mks, df2_cql_uprp, df2_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav2, j_sav2, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-                        end if    !   eta2 .ne. 0.0
-
-
-                        if(eta3 >= 100.*epsilon(eta1)) then
-                        call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi3, qi3, xn3a(i,j), xnuomi,
-     &                     xkti3(i,j), omgci3(i,j), omgp32(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig3xx, sig3xy, sig3xz,
-     &                     sig3yx, sig3yy, sig3yz,
-     &                     sig3zx, sig3zy, sig3zz,
-     &                     delta0, ndisti3, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper3, dfdupar3,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc3_mks, df3_cql_uprp, df3_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi3, qi3, xn3a, xkti3, omgci3, omgp32, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig3xx, sig3xy, sig3xz,
-     &                     sig3yx, sig3yy, sig3yz,
-     &                     sig3zx, sig3zy, sig3zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti3, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper3, dfdupar3,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc3_mks, df3_cql_uprp, df3_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-                        end if    !   eta3 .ne. 0.0
-
-                        if(eta4 >= 100.*epsilon(eta1)) then
-                        call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi4, qi4, xn4a(i,j), xnuomi,
-     &                     xkti4(i,j), omgci4(i,j), omgp42(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig4xx, sig4xy, sig4xz,
-     &                     sig4yx, sig4yy, sig4yz,
-     &                     sig4zx, sig4zy, sig4zz,
-     &                     delta0, ndisti4, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper4, dfdupar4,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc4_mks, df4_cql_uprp, df4_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi4, qi4, xn4a, xkti4, omgci4, omgp42, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig4xx, sig4xy, sig4xz,
-     &                     sig4yx, sig4yy, sig4yz,
-     &                     sig4zx, sig4zy, sig4zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti4, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper4, dfdupar4,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc4_mks, df4_cql_uprp, df4_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-                        end if     !   eta4 .ne. 0.0
-
-                        if(eta5 >= 100.*epsilon(eta1)) then
-                        call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi5, qi5, xn5a(i,j), xnuomi,
-     &                     xkti5(i,j), omgci5(i,j), omgp52(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig5xx, sig5xy, sig5xz,
-     &                     sig5yx, sig5yy, sig5yz,
-     &                     sig5zx, sig5zy, sig5zz,
-     &                     delta0, ndisti5, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper5, dfdupar5,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc5_mks, df5_cql_uprp, df5_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi5, qi5, xn5a, xkti5, omgci5, omgp52, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig5xx, sig5xy, sig5xz,
-     &                     sig5yx, sig5yy, sig5yz,
-     &                     sig5zx, sig5zy, sig5zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti5, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper5, dfdupar5,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc5_mks, df5_cql_uprp, df5_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-                        end if  !  eta5 .ne. 0.0
-
-                        if(eta6 >= 100.*epsilon(eta1)) then
-                        call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
-     &                     gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
-     &                     xmi6, qi6, xn6a(i,j), xnuomi,
-     &                     xkti6(i,j), omgci6(i,j), omgp62(i,j),
-     &                     -lmax, lmax, nzfun, ibessel,
-     &                     xkxsav(n), xkysav(m), nphi, capr(i),
-     &                     bxn(i,j), byn(i,j), bzn(i,j),
-     &                     uxx(i,j), uxy(i,j), uxz(i,j),
-     &                     uyx(i,j), uyy(i,j), uyz(i,j),
-     &                     uzx(i,j), uzy(i,j), uzz(i,j),
-     &                     sig6xx, sig6xy, sig6xz,
-     &                     sig6yx, sig6yy, sig6yz,
-     &                     sig6zx, sig6zy, sig6zz,
-     &                     delta0, ndisti6, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper6, dfdupar6,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc6_mks, df6_cql_uprp, df6_cql_uprl, nbessj,
-     &                     nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift, damping, xk_cutoff,
-     &                     rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
-
-                        if(odd_order .ne. 0)
-     &                     call odd_order_derivs(i, j, n, m, nxmx, nymx,
-     &                     nnodex, nnodey, mkdim1, mkdim2, capr,
-     &                     nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
-     &                     xmi6, qi6, xn6a, xkti6, omgci6, omgp62, lmax,
-     &                     xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
-     &                     bxn, byn, bzn,
-     &                     uxx, uxy, uxz,
-     &                     uyx, uyy, uyz,
-     &                     uzx, uzy, uzz,
-     &                     sig6xx, sig6xy, sig6xz,
-     &                     sig6yx, sig6yy, sig6yz,
-     &                     sig6zx, sig6zy, sig6zz,
-     &                     myrow, mycol, nprow, npcol, icontxt,
-     &                     desc_amat, dlen_, nboundary,
-     &                     xx, yy, isigma, xnuomi, psi, psilim,
-     &                     myid, nproc, delta0, gradprlb, bmod,
-     &                     bmod_mid, ndisti6, nupar, nuper, n_psi,
-     &                     n_psi_dim, dfduper6, dfdupar6,
-     &                     UminPara, UmaxPara, UPERP, UPARA,
-     &                     vc6_mks, df6_cql_uprp, df6_cql_uprl, rho,
-     &                     rho_a, nbessj, nkperp,
-     &                     zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                     i_sav, j_sav, upshift,
-     &                     damping, xk_cutoff, rt, dx, dy,
-     &                     xkalp, xkbet, xkprl)
-
-                        end if  !  eta6 .ne. 0.0
-
-                        if(eta_slo >= 100.*epsilon(eta1))
-     &                  call sigmah_slow(i, j, n, m,
-     &                  xmi_slo, qi_slo, xna_slo(i,j), xnuomi,
-     &                  eslow, omgci_slo(i,j), omgp2_slo(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sigsloxx, sigsloxy, sigsloxz,
-     &                  sigsloyx, sigsloyy, sigsloyz,
-     &                  sigslozx, sigslozy, sigslozz,
-     &                  xkte(i,j), zeffcd, zi, eps0, v0i, omgrf, xk0,
-     &                  kperp_max, i_sav, j_sav)
-
-
-                     end if  ! end if isigma .eq. 1
-
-
-
-
-
-                     if (isigma .eq. 0)then
-
-                        call sigmac_stix(i, j, n, m,
-     &                  xme, qe, xnea(i,j), xnuome,
-     &                  xkte(i,j), omgce(i,j), omgpe2(i,j),
-     &                  -lmaxe, lmaxe, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sigexx, sigexy, sigexz,
-     &                  sigeyx, sigeyy, sigeyz,
-     &                  sigezx, sigezy, sigezz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                        call sigmac_stix(i, j, n, m,
-     &                  xmi1, qi1, xn1a(i,j), xnuomi,
-     &                  xkti(i,j), omgci1(i,j), omgp12(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig1xx, sig1xy, sig1xz,
-     &                  sig1yx, sig1yy, sig1yz,
-     &                  sig1zx, sig1zy, sig1zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                        if(eta2 >= 100.*epsilon(eta1))
-     &                  call sigmac_stix(i, j, n, m,
-     &                  xmi2, qi2, xn2a(i,j), xnuomi,
-     &                  xkti2(i,j), omgci2(i,j), omgp22(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig2xx, sig2xy, sig2xz,
-     &                  sig2yx, sig2yy, sig2yz,
-     &                  sig2zx, sig2zy, sig2zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                        if(eta3 >= 100.*epsilon(eta1))
-     &                  call sigmac_stix(i, j, n, m,
-     &                  xmi3, qi3, xn3a(i,j), xnuomi,
-     &                  xkti3(i,j), omgci3(i,j), omgp32(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig3xx, sig3xy, sig3xz,
-     &                  sig3yx, sig3yy, sig3yz,
-     &                  sig3zx, sig3zy, sig3zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-
-                        if(eta4 >= 100.*epsilon(eta1))
-     &                  call sigmac_stix(i, j, n, m,
-     &                  xmi4, qi4, xn4a(i,j), xnuomi,
-     &                  xkti4(i,j), omgci4(i,j), omgp42(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig4xx, sig4xy, sig4xz,
-     &                  sig4yx, sig4yy, sig4yz,
-     &                  sig4zx, sig4zy, sig4zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                        if(eta5 >= 100.*epsilon(eta1))
-     &                  call sigmac_stix(i, j, n, m,
-     &                  xmi5, qi5, xn5a(i,j), xnuomi,
-     &                  xkti5(i,j), omgci5(i,j), omgp52(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig5xx, sig5xy, sig5xz,
-     &                  sig5yx, sig5yy, sig5yz,
-     &                  sig5zx, sig5zy, sig5zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                        if(eta6 >= 100.*epsilon(eta1))
-     &                  call sigmac_stix(i, j, n, m,
-     &                  xmi6, qi6, xn6a(i,j), xnuomi,
-     &                  xkti6(i,j), omgci6(i,j), omgp62(i,j),
-     &                  -lmax, lmax, nzfun, ibessel,
-     &                  xkxsav(n), xkysav(m), nphi, capr(i),
-     &                  bxn(i,j), byn(i,j), bzn(i,j),
-     &                  uxx(i,j), uxy(i,j), uxz(i,j),
-     &                  uyx(i,j), uyy(i,j), uyz(i,j),
-     &                  uzx(i,j), uzy(i,j), uzz(i,j),
-     &                  sig6xx, sig6xy, sig6xz,
-     &                  sig6yx, sig6yy, sig6yz,
-     &                  sig6zx, sig6zy, sig6zz,
-     &                  delta0, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &                  i_sav, j_sav)
-
-                     end if  ! end if isigma .eq. 0
-
-
-                     sigxx = sigexx + sig1xx + sig2xx + sig3xx
-     &                           + sig4xx + sig5xx + sig6xx + sigsloxx
-                     sigxy = sigexy + sig1xy + sig2xy + sig3xy
-     &                           + sig4xy + sig5xy + sig6xy + sigsloxy
-                     sigxz = sigexz + sig1xz + sig2xz + sig3xz
-     &                           + sig4xz + sig5xz + sig6xz + sigsloxz
-
-                     sigyx = sigeyx + sig1yx + sig2yx + sig3yx
-     &                           + sig4yx + sig5yx + sig6yx + sigsloyx
-                     sigyy = sigeyy + sig1yy + sig2yy + sig3yy
-     &                           + sig4yy + sig5yy + sig6yy + sigsloyy
-                     sigyz = sigeyz + sig1yz + sig2yz + sig3yz
-     &                           + sig4yz + sig5yz + sig6yz + sigsloyz
-
-                     sigzx = sigezx + sig1zx + sig2zx + sig3zx
-     &                           + sig4zx + sig5zx + sig6zx + sigslozx
-                     sigzy = sigezy + sig1zy + sig2zy + sig3zy
-     &                           + sig4zy + sig5zy + sig6zy + sigslozy
-                     sigzz = sigezz + sig1zz + sig2zz + sig3zz
-     &                           + sig4zz + sig5zz + sig6zz + sigslozz
-
-!     Sig = SigE + SigI(:)
-
-                     xkxx = 1.0 + zi / (eps0 * omgrf) * sigxx
-                     xkxy =       zi / (eps0 * omgrf) * sigxy
-                     xkxz =       zi / (eps0 * omgrf) * sigxz
-
-                     xkyx =       zi / (eps0 * omgrf) * sigyx
-                     xkyy = 1.0 + zi / (eps0 * omgrf) * sigyy
-                     xkyz =       zi / (eps0 * omgrf) * sigyz
-
-                     xkzx =       zi / (eps0 * omgrf) * sigzx
-                     xkzy =       zi / (eps0 * omgrf) * sigzy
-                     xkzz = 1.0 + zi / (eps0 * omgrf) * sigzz
-
-!     Chik = I + zi/(eps0 * omgrf) * Sig
-
-                     rnx   = xkxsav(n) / xk0
-                     rny   = xkysav(m) / xk0
-                     rnphi = xkphi(i)  / xk0
-
-
-                     dxx = (xkxx - rny**2 - rnphi**2) * uxx(i,j)
-     &                +  xkyx * uyx(i,j)
-     &                +  xkzx * uzx(i,j)
-     &                + rnx * (rny * uxy(i,j) + rnphi * uxz(i,j))
-     &                - zi * rnphi / xk0 *
-     &                         (uxz(i,j) / capr(i) + dxuxz(i,j))
-     &                - zi * rny / xk0 * (dxuxy(i,j) - 2. * dyuxx(i,j))
-     &                - zi * rnx / xk0 * dyuxy(i,j)
-     &                + 1. / xk0**2 * (dyyuxx(i,j) - dxyuxy(i,j))
-
-                     dxy =  xkxy * uxx(i,j)
-     &                + (xkyy - rny**2 - rnphi**2) * uyx(i,j)
-     &                +  xkzy * uzx(i,j)
-     &                + rnx * (rny * uyy(i,j) + rnphi * uyz(i,j))
-     &                - zi * rnphi / xk0 *
-     &                         (uyz(i,j) / capr(i) + dxuyz(i,j))
-     &                - zi * rny / xk0 * (dxuyy(i,j) - 2. * dyuyx(i,j))
-     &                - zi * rnx / xk0 * dyuyy(i,j)
-     &                + 1. / xk0**2 * (dyyuyx(i,j) - dxyuyy(i,j))
-
-                     dxz =  xkxz * uxx(i,j)
-     &                +  xkyz * uyx(i,j)
-     &                + (xkzz - rny**2 - rnphi**2) * uzx(i,j)
-     &                + rnx * (rny * uzy(i,j) + rnphi * uzz(i,j))
-     &                - zi * rnphi / xk0 *
-     &                         (uzz(i,j) / capr(i) + dxuzz(i,j))
-     &                - zi * rny / xk0 * (dxuzy(i,j) - 2. * dyuzx(i,j))
-     &                - zi * rnx / xk0 * dyuzy(i,j)
-     &                + 1. / xk0**2 * (dyyuzx(i,j) - dxyuzy(i,j))
-
-                     dyx = (xkxx - rnx**2 - rnphi**2) * uxy(i,j)
-     &                +  xkyx * uyy(i,j)
-     &                +  xkzx * uzy(i,j)
-     &                + rny * (rnx * uxx(i,j) + rnphi * uxz(i,j))
-     &                - zi * rny / xk0 *
-     &                         (dxuxx(i,j) + uxx(i,j) / capr(i))
-     &                - zi * rnphi / xk0 * dyuxz(i,j)
-     &                - zi * rnx / xk0 *
-     &                (dyuxx(i,j) - uxy(i,j) / capr(i) - 2.* dxuxy(i,j))
-     &                + 1. / xk0**2 * (dxxuxy(i,j) - dxyuxx(i,j)
-     &                - dyuxx(i,j)/ capr(i) + dxuxy(i,j) / capr(i))
-
-                     dyy =  xkxy * uxy(i,j)
-     &                + (xkyy - rnx**2 - rnphi**2) * uyy(i,j)
-     &                +  xkzy * uzy(i,j)
-     &                + rny * (rnx * uyx(i,j) + rnphi * uyz(i,j))
-     &                - zi * rny / xk0 *
-     &                         (dxuyx(i,j) + uyx(i,j) / capr(i))
-     &                - zi * rnphi / xk0 * dyuyz(i,j)
-     &                - zi * rnx / xk0 *
-     &                (dyuyx(i,j) - uyy(i,j) / capr(i) - 2.* dxuyy(i,j))
-     &                + 1. / xk0**2 * (dxxuyy(i,j) - dxyuyx(i,j)
-     &                - dyuyx(i,j)/ capr(i) + dxuyy(i,j) / capr(i))
-
-                     dyz =  xkxz * uxy(i,j)
-     &                +  xkyz * uyy(i,j)
-     &                + (xkzz - rnx**2 - rnphi**2) * uzy(i,j)
-     &                + rny * (rnx * uzx(i,j) + rnphi * uzz(i,j))
-     &                - zi * rny / xk0 *
-     &                         (dxuzx(i,j) + uzx(i,j) / capr(i))
-     &                - zi * rnphi / xk0 * dyuzz(i,j)
-     &                - zi * rnx / xk0 *
-     &                (dyuzx(i,j) - uzy(i,j) / capr(i) - 2.* dxuzy(i,j))
-     &                + 1. / xk0**2 * (dxxuzy(i,j) - dxyuzx(i,j)
-     &                - dyuzx(i,j)/ capr(i) + dxuzy(i,j) / capr(i))
-
-                     dzx = (xkxx - rnx**2 - rny**2) * uxz(i,j)
-     &                +  xkyx * uyz(i,j)
-     &                +  xkzx * uzz(i,j)
-     &                + rnphi * (rny * uxy(i,j) + rnx * uxx(i,j))
-     &                + zi * rny / xk0 * 2. * dyuxz(i,j)
-     &                - zi * rnphi / xk0 *
-     &                   (dyuxy(i,j) + dxuxx(i,j) - uxx(i,j) / capr(i))
-     &                + zi * rnx / xk0 *
-     &                   (uxz(i,j) / capr(i) + 2.* dxuxz(i,j))
-     &                - 1. / (xk0**2 * capr(i)) *
-     &                   (uxz(i,j)/ capr(i) - dxuxz(i,j))
-     &                + 1. / xk0**2  * (dxxuxz(i,j) + dyyuxz(i,j))
-
-                     dzy =  xkxy * uxz(i,j)
-     &                + (xkyy - rnx**2 - rny**2) * uyz(i,j)
-     &                +  xkzy * uzz(i,j)
-     &                + rnphi * (rny * uyy(i,j) + rnx * uyx(i,j))
-     &                + zi * rny / xk0 * 2. * dyuyz(i,j)
-     &                - zi * rnphi / xk0 *
-     &                   (dyuyy(i,j) + dxuyx(i,j) - uyx(i,j) / capr(i))
-     &                + zi * rnx / xk0 *
-     &                   (uyz(i,j) / capr(i) + 2.* dxuyz(i,j))
-     &                - 1. / (xk0**2 * capr(i)) *
-     &                   (uyz(i,j)/ capr(i) - dxuyz(i,j))
-     &                + 1. / xk0**2  * (dxxuyz(i,j) + dyyuyz(i,j))
-
-                     dzz =  xkxz * uxz(i,j)
-     &                +  xkyz * uyz(i,j)
-     &                + (xkzz - rnx**2 - rny**2) * uzz(i,j)
-     &                + rnphi * (rny * uzy(i,j) + rnx * uzx(i,j))
-     &                + zi * rny / xk0 * 2. * dyuzz(i,j)
-     &                - zi * rnphi / xk0 *
-     &                   (dyuzy(i,j) + dxuzx(i,j) - uzx(i,j) / capr(i))
-     &                + zi * rnx / xk0 *
-     &                   (uzz(i,j) / capr(i) + 2.* dxuzz(i,j))
-     &                - 1. / (xk0**2 * capr(i)) *
-     &                   (uzz(i,j)/ capr(i) - dxuzz(i,j))
-     &                + 1. / xk0**2  * (dxxuzz(i,j) + dyyuzz(i,j))
-
-
-                     fdk = dxx * cexpkxky
-                     fek = dxy * cexpkxky
-                     ffk = dxz * cexpkxky
-
-                     fgk = dyx * cexpkxky
-                     fak = dyy * cexpkxky
-                     fpk = dyz * cexpkxky
-
-                     frk = dzx * cexpkxky
-                     fqk = dzy * cexpkxky
-                     fsk = dzz * cexpkxky
-
-                     detd = fsk * (fdk * fak - fek * fgk)
-     &                 - fqk * (fdk * fpk - ffk * fgk)
-     &                 + frk * (fek * fpk - ffk * fak)
-
-*                    ------------------------------------------------------
-*                    plot all orders dispersion kernel D(x, kx) = capd(i, n)
-*                    ------------------------------------------------------
-                     if(j .eq. jdisp .and. m .eq. mdisp)then
-
-                        capd(i, n) = cabs(detd)
-
-                        xkb(i, n) = uzx(i, j) * xkxsav(n)
-     &                            + uzy(i, j) * xkysav(m)
-     &                            + uzz(i, j) * xkphi(i)
-                     end if
-
-                  end if  ! end if only do sigma in interior when nboundary = 1
-
-
-*                 --------------------------
-*                 metal boundary edge region:  !jcw conducting wall bc
-*                 --------------------------
-
-!     JCW for regularity at R=0, current source should be continuous -> xb,xc,xd/=0
-
-                  if(psi(i,j) .gt. psilim .and. nboundary .eq. 1
-     &               .or. nboundary .eq. 0 .and. i .eq. 1
-     &               .or. nboundary .eq. 0 .and. i .eq. nnodex
-     &               .or. nboundary .eq. 0 .and. j .eq. 1
-     &               .or. nboundary .eq. 0 .and. j .eq. nnodey) then
-
-
-                     fdk = cexpkxky  ! dxx=1
-                     fek = 0.0
-                     ffk = 0.0
-
-                     fgk = 0.0
-                     fak = cexpkxky  ! dyy=1
-                     fpk = 0.0
-
-                     frk = 0.0
-                     fqk = 0.0
-                     fsk = cexpkxky  ! dzz=1
-
-                     xb(i,j) = 0.0
-                     xc(i,j) = 0.0
-                     xd(i,j) = 0.0
-                  end if  !  end of metal boundary edge region
-
-
-                  if(i .eq. idiag .and. j .eq. jdiag)then
-                     fdksav(n, m) = fdk
-                     feksav(n, m) = fek
-                     ffksav(n, m) = ffk
-
-                     fgksav(n, m) = fgk
-                     faksav(n, m) = fak
-                     fpksav(n, m) = fpk
-
-                     frksav(n, m) = frk
-                     fqksav(n, m) = fqk
-                     fsksav(n, m) = fsk
-                  end if   !  if i .eq. idiag .and. j .eq. jdiag
-
-
-
-*                 ------------------------------------------
-*                 Load the collocation solution matrix, amat
-*                 ------------------------------------------
-                  ipos = lrindx + (lcindx - 1) * desc_amat(LLD_)
-                  p_amat(ipos)     = fdk
-                  p_amat(ipos + 1) = fgk
-                  p_amat(ipos + 2) = frk
-
-                  if (icnc1 .eq. 1) then  !if first global row
-                     p_brhs(ipos)     = xb(i,j)  !xb,c,d = current source
-                     p_brhs(ipos + 1) = xc(i,j)
-                     p_brhs(ipos + 2) = xd(i,j)
-                  end if
-
-                  ipos = lrindx + (lcindx + 1 - 1) * desc_amat(LLD_)
-                  p_amat(ipos)     = fek
-                  p_amat(ipos + 1) = fak
-                  p_amat(ipos + 2) = fqk
-
-                  ipos = lrindx + (lcindx + 2 - 1) * desc_amat(LLD_)
-                  p_amat(ipos)     = ffk
-                  p_amat(ipos + 1) = fpk
-                  p_amat(ipos + 2) = fsk
-
-                  end if  !   if ismine1
-
-               end do
-            end do
-
-
+      call wave_alloc(icontxt, nprow, npcol, myrow, mycol, nbatch)
+      nrow = 3 * nfree
+      if (myid.eq.0) then
+         do k = 6, 15, 9
+            write (k, 6839) 3 * nmodes, nrow,
+     &         (16. * nrow / 1000000.) * nrow / nproc
          end do
+      end if
+ 6839 format('unknowns in Fourier space = ', i7,
+     &   ',  in the plasma = ', i7,
+     &   ',  matrix = ', f9.1, ' MBytes per process')
+
+      do ib = 1, nbatch
+         if (any(old)) then
+            call wave_batch(ib, ips)
+            allocate(sigold(nmodes, 9, size(ips)))
+            do k = 1, size(ips)
+               call old_species(ips(k), nmodes, all_modes,
+     &                          sigold(1, 1, k))
+            end do
+         else
+            allocate(sigold(0, 0, 0))
+         end if
+         call wave_fill(ib, sigold)
+         deallocate(sigold)
       end do
-
-
-
       call profend('matrix fill', .true.)
 
-      call profstart('wait at barriers')
+      call profstart('dispersion diagnostics')
+      call dispersion_diagnostics
+      call profend('dispersion diagnostics')
 
-      call blacs_barrier(icontxt, 'All')
-
-
-      call profend('wait at barriers')
-
-      call profstart('global sums')
-      do n = nkx1, nkx2
-         do m = nky1, nky2
-            fdksav2d(n - nkx1 + 1, m - nky1 + 1) = fdksav(n,m)
-            feksav2d(n - nkx1 + 1, m - nky1 + 1) = feksav(n,m)
-            ffksav2d(n - nkx1 + 1, m - nky1 + 1) = ffksav(n,m)
-
-            fgksav2d(n - nkx1 + 1, m - nky1 + 1) = fgksav(n,m)
-            faksav2d(n - nkx1 + 1, m - nky1 + 1) = faksav(n,m)
-            fpksav2d(n - nkx1 + 1, m - nky1 + 1) = fpksav(n,m)
-
-            frksav2d(n - nkx1 + 1, m - nky1 + 1) = frksav(n,m)
-            fqksav2d(n - nkx1 + 1, m - nky1 + 1) = fqksav(n,m)
-            fsksav2d(n - nkx1 + 1, m - nky1 + 1) = fsksav(n,m)
-         end do
-      end do
-
-
+*     --------------------------------------------
+*     Source: zero where the field is zero
+*     --------------------------------------------
       do i = 1, nnodex
-         do n = nkx1, nkx2
-            capd2d(i, n - nkx1 + 1) = capd(i, n)
-            xkb2d(i, n - nkx1 + 1) = xkb(i, n)
+         do j = 1, nnodey
+            if (e_is_zero(i, j)) then
+               xb(i,j) = 0.0
+               xc(i,j) = 0.0
+               xd(i,j) = 0.0
+            end if
+            ipt = (i-1) * nnodey + j
+            esrc(ipt, 1) = xb(i,j)
+            esrc(ipt, 2) = xc(i,j)
+            esrc(ipt, 3) = xd(i,j)
          end do
       end do
-
-
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fdksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, feksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, ffksav2d,
-     &   nxmx, -1, -1)
-
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fgksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, faksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fpksav2d,
-     &   nxmx, -1, -1)
-
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, frksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fqksav2d,
-     &   nxmx, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fsksav2d,
-     &   nxmx, -1, -1)
-
-      call dgsum2d(icontxt, 'All', ' ', nnodex, nmodesmax, capd2d,
-     &   nxmx, -1, -1)
-
-      call dgsum2d(icontxt, 'All', ' ', nnodex, nmodesmax, xkb2d,
-     &   nxmx, -1, -1)
-
-
-      do n = nkx1, nkx2
-         do m = nky1, nky2
-            fdksav(n,m) = fdksav2d(n - nkx1 + 1, m - nky1 + 1)
-            feksav(n,m) = feksav2d(n - nkx1 + 1, m - nky1 + 1)
-            ffksav(n,m) = ffksav2d(n - nkx1 + 1, m - nky1 + 1)
-
-            fgksav(n,m) = fgksav2d(n - nkx1 + 1, m - nky1 + 1)
-            faksav(n,m) = faksav2d(n - nkx1 + 1, m - nky1 + 1)
-            fpksav(n,m) = fpksav2d(n - nkx1 + 1, m - nky1 + 1)
-
-            frksav(n,m) = frksav2d(n - nkx1 + 1, m - nky1 + 1)
-            fqksav(n,m) = fqksav2d(n - nkx1 + 1, m - nky1 + 1)
-            fsksav(n,m) = fsksav2d(n - nkx1 + 1, m - nky1 + 1)
-         end do
-      end do
-
-
-
-      do i = 1, nnodex
-         do n = nkx1, nkx2
-            capd(i, n) = capd2d(i, n - nkx1 + 1)
-            xkb(i, n) = xkb2d(i, n - nkx1 + 1)
-         end do
-      end do
-
-
-      call profend('global sums')
-
-      call profstart('row scaling')
-*     --------------------------
-*     scale each row by its norm
-*     --------------------------
-      global_col = 1
-      incX = desc_amat(M_)
-
-      do global_row = 1, nrow
-        call pdznrm2( ncol, norm2, p_amat, global_row, global_col,
-     &       desc_amat, incX )
-
-        alpha = 1.0
-        if (norm2 >= 100.*epsilon(eta1)) alpha = 1.0/norm2
-
-        call pzscal ( ncol, alpha, p_amat, global_row, global_col,
-     &       desc_amat, incX )
-
-        call pzscal ( 1, alpha, p_brhs, global_row, 1,
-     &       desc_brhs, desc_brhs(M_))
-
-
-      enddo
-
-
-      call profend('row scaling', .true.)
-
-      call profstart('wait at barriers')
-      call blacs_barrier(icontxt, 'All')
-      call profend('wait at barriers')
 
       call profstart('solve')
-
-*   write p_amat to file for Azzam
-
-      if((write_for_azzam) .and. (nprow*npcol.eq.1))then
-
-        p_amat_copy = p_amat;
-        p_brhs_copy = p_brhs;
-
-        write(6,*) 'Starting p_mat file write for Azzam ...'
-        write(6,*) 'ncol = ', ncol
-        write(6,*) 'nrow = ', nrow
-        WRITE(rowfmt,'(A,i10,A)') '(',ncol,
-     &     '(1X,"(",e18.10,",",e18.10,")"))'
-
-        OPEN(UNIT=12, FILE="p_mat_for_azzam.txt",
-     &       ACTION="write", STATUS="replace", RECL=(40*ncol+10))
-        write(12,'(i6)') ncol
-        DO i=1,nrow
-          WRITE(12,FMT=rowfmt) (p_amat_copy(i+(j-1)*nrow), j=1,ncol)
-        END DO
-        CLOSE(UNIT=12)
-        OPEN(UNIT=12, FILE="p_brhs_for_azzam.txt",
-     &       ACTION="write", STATUS="replace", RECL=(40))
-        write(12,'(i6)') ncol
-        DO i=1,nrow
-          WRITE(12,'(1X,"(",e18.10,",",e18.10,")")') p_brhs_copy(i)
-        END DO
-        CLOSE(UNIT=12)
-
-        write(6,*) 'DONE'
-      end if
-
-*       ----------------------------------------------------
-*       1-norm of ORIGINAL matrix (must precede factorization)
-*       ----------------------------------------------------
       tsolve = proftime()
-      call profstart('matrix norm')
-      anorm = pzlange('1', nrow, ncol, p_amat, 1, 1, desc_amat, rwork)
-      call profend('matrix norm')
-
-*       ---------------------
-*       Call scalapack solver
-*       ---------------------
-      call profstart('pzgetrf')
-      call pzgetrf( nrow, ncol, p_amat, 1, 1, desc_amat, p_ipiv, info)
+      call wave_solve(esrc, epoint, info)
       if (info.ne.0) then
-          write(6,*) 'pzgetrf returns info = ', info
-          write(15,*) 'pzgetrf returns info = ', info
-          stop '** error ** '
-      endif
-
-      call blacs_barrier(icontxt, 'All')
-      call profend('pzgetrf')
-
-*       ------------------------------
-*       Optional: get condition number
-*       ------------------------------
-!      anorm = pzlange('1', nrow, ncol, p_amat, 1, 1, desc_amat, rwork)
-      call profstart('pzgecon')
-      call pzgecon('1', nrow, p_amat, 1, 1, desc_amat, anorm, rcond,
-     &          workn, lwork, rwork, lrwork, info)
-      call profend('pzgecon')
-
-      if (myid == 0) write(6,*) 'Condition number is ', rcond,anorm
-      if (myid == 0) write(15,*) 'Condition number is ', rcond,anorm
-      if (info.ne.0) then
-         write(6,*) 'pzgecon returns info = ', info,lwork,lrwork
-         write(15,*) 'pzgecon returns info = ', info,lwork,lrwork
+         write(6,*) 'wave_solve returns info = ', info
+         write(15,*) 'wave_solve returns info = ', info
          stop '** error ** '
       endif
-
-      call profstart('pzgetrs')
-      call pzgetrs( 'notrans', nrow, 1, p_amat, 1, 1, desc_amat,
-     &                p_ipiv, p_brhs, 1,1,desc_brhs, info )
-      call profend('pzgetrs')
-
-      if (info.ne.0) then
-         write(6,*) 'pzgetrs returns info = ', info
-         write(15,*) 'pzgetrs returns info = ', info
-         stop '** error ** '
-      endif
-
-      call blacs_barrier(icontxt, 'All')
       time = proftime() - tsolve
       call profend('solve', .true.)
 
-      call profstart('solution output')
+      call wave_field(.true., epoint, emode)
+      do k = 1, nmodes
+         ealphak(mode_n(k), mode_m(k)) = emode(k, 1)
+         ebetak(mode_n(k), mode_m(k)) = emode(k, 2)
+         ebk(mode_n(k), mode_m(k)) = emode(k, 3)
+      end do
 
-      if((write_for_azzam) .and. (nprow*npcol.eq.1))then
-        write(6,*) 'Starting solution file write for Azzam ...'
-        OPEN(UNIT=12, FILE="p_solution_for_azzam.txt",
-     &       ACTION="write", STATUS="replace", RECL=(40))
-        write(12,'(i6)') ncol
-        DO i=1,nrow
-          WRITE(12,'(1X,"(",e18.10,",",e18.10,")")') p_brhs(i)
-        END DO
-        CLOSE(UNIT=12)
-        write(6,*) 'DONE'
-      end if
-
-c--   Operations for complex matrix factor and solve:
       ops = 8. / 3. * (real(nrow))**3 + 7. * (real(nrow))**2
-
       gflops  = ops / time / 1.0e+09
       gflopsp = gflops / nproc
       if (myid.eq.0) then
-        write(6 ,839) nrow, nproc
-        write(15,839) nrow, nproc
-        write(6 ,837) gflops
-        write(15,837) gflops
-        write(6 ,838) gflopsp
-        write(15,838) gflopsp
-
-        write(6, *) "workn(1) = ", workn(1)
-        write(6, *) "rwork(1) = ", rwork(1)
-        write(6, *) "rcond = ", rcond
-
-        write(15, *) "workn(1) = ", workn(1)
-        write(15, *) "rwork(1) = ", rwork(1)
-        write(15, *) "rcond = ", rcond
+         do k = 6, 15, 9
+            write(k, *) 'Condition number is ', rcond, anorm
+            write(k, 839) nrow, nproc
+            write(k, 837) gflops
+            write(k, 838) gflopsp
+         end do
       endif
-
-  834 format('info =', i10)
   839 format('nrow =', i10, 5x, 'nproc =', i10)
-  837 format('operations per sec by pzgetrf & pzgetrs ='
+  837 format('operations per sec of the solve ='
      1   ,f11.3," Gflops/sec")
   838 format('operations per sec per processor ='
      1   ,f9.3," Gflops/sec/processor")
 
-      call profend('solution output')
-
-      call profstart('wait at barriers')
-      call blacs_barrier(icontxt, 'All')
-
-
-      call profend('wait at barriers')
-
-      call profstart('gather solution')
-*     ------------------
-*     broadcast solution
-*     ------------------
-
-      brhs2(:) = 0.0
-      brhsk(:) = 0.0
-      brhs_tmp(:) = 0.0
-
-
-      icnc = 1
-      do irnc=1,nrow
-         call infog2l( irnc, icnc, desc_brhs, nprow,npcol,
-     &                    myrow,mycol, lrindx, lcindx, rsrc,csrc )
-         ismine = (rsrc .eq. myrow) .and. (csrc .eq. mycol)
-         if (ismine) then
-             ipos = lrindx + (lcindx-1)*desc_amat(LLD_)
-             brhs_tmp(irnc) =  p_brhs(ipos)
-         endif
-      enddo
-      call zgsum2d(icontxt, 'All', ' ', nrow, 1, brhs_tmp, nrow, -1, -1)
-
-      brhs2 = brhs_tmp
-
-      if((write_for_azzam) .and. (nprow*npcol.eq.1))then
-        write(6,*) 'Starting solution file write for Azzam ...'
-        OPEN(UNIT=12, FILE="p_solution2_for_azzam.txt",
-     &       ACTION="write", STATUS="replace", RECL=(40))
-        write(12,'(i6)') ncol
-        DO i=1,nrow
-          WRITE(12,'(1X,"(",e18.10,",",e18.10,")")') brhs2(i)
-        END DO
-        CLOSE(UNIT=12)
-        write(6,*) 'DONE'
-      end if
-
-      if(write_for_azzam)then
-*       Examine solve error
-        brhs_tmp = 0
-        do i=1,nrow
-          do j=1,ncol
-            brhs_tmp(i) = brhs_tmp(i) +
-     &         p_amat_copy(i+(j-1)*nrow) * p_brhs(j)
-          end do
-        end do
-
-        l2norm_res = 0;
-        l2norm_rhs = 0;
-        do i=1,nrow
-          l2norm_res = l2norm_res + abs(p_brhs_copy(i)-brhs_tmp(i))**2
-          l2norm_rhs = l2norm_rhs + abs(p_brhs_copy(i))**2
-        enddo
-
-        l2norm_res = sqrt(l2norm_res)
-
-#ifdef DEBUG
-        write(*,*) 'l2norm_res : ', l2norm_res
-        write(*,*) 'l2norm_rhs : ', l2norm_rhs
-#endif
-        deallocate(p_amat_copy)
-        deallocate(p_brhs_copy)
-      end if
-
-      deallocate(p_amat)
-
-      do n = nkx1, nkx2
-         do m = nky1, nky2
-
-            irnc = (m - nky1) * 3 + 1 + (n - nkx1) * 3 * nmodesy
-            ealphak(n, m) = brhs2(irnc)
-
-            irnc = (m - nky1) * 3 + 2 + (n - nkx1) * 3 * nmodesy
-            ebetak(n, m) = brhs2(irnc)
-
-            irnc = (m - nky1) * 3 + 3 + (n - nkx1) * 3 * nmodesy
-            ebk(n, m) = brhs2(irnc)
-
-         end do
-      end do
+      if (write_for_azzam .and. nproc .eq. 1) call write_full_matrix
 
       end if
 
-      call profend('gather solution')
-
- 6000 continue
 
       call blacs_barrier(icontxt, 'All')
 
@@ -7666,244 +6051,7 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 !*     --------------------------------------
 
       call profstart('currents')
-      call profstart('current e')
-
-      call current_orbit(xjpxe, xjpye, xjpze,
-     &   nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomea, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, 0, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfdupere, dfdupare,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho, rho_a, nbessj,
-     &   zeffcd, clight, x, y, rt, b0, ftrap, omgrf,
-     &   xjpx_ehst, xjpy_ehst, xjpz_ehst, nkperp, zi, eps0,
-     &   v0i, xk0, kperp_max, i_sav, j_sav, upshift, damping,
-     &   xk_cutoff, odd_order, dx, dy, xkphi,
-     &   dxuzx, dyuzx, dxuzy, dyuzy, dxuzz, dyuzz, drdx, d2rdx2,
-     &   dxxuzx, dxxuzy, dxxuzz, dxyuzx, dyyuzx, dxyuzz,
-     &   z0_table1, z1_table1, z2_table1, zetai_table, dKdL_table,
-     &   dKdL_giv, nmax, mmax, use_new_z2, ntable, mtable, nnodelb,
-     &   nlmx, nkldim1, nkldim2, rc, kappa_hatx, kappa_haty,kappa_hatz,
-     &   bhatx, bhaty, bhatz, rwleft, ybottom, workl, Eln, El, lb,
-     &   lbprime, Elsum, xklsav, use_fourier_z2, lbmax,
-     &   qsafety, rwright, ytop, nmodesx, nmodesy, xprime, yprime,
-     &   rmaxis, zmaxis, psio, psimax, psi_tor_max, i_psi_eq,
-     &   dldb_tot12, dldbavg, nrhomax, n_prof_flux, rhomax, norb_dim,
-     &   capr_x,  capz_x,  phin_x, capr_xp, capz_xp, phin_xp,
-     &   capr_xm, capz_xm, phin_xm, len_xm, len_xp,
-     &   len_x, b_capr, c_capr,  d_capr, b_capz,
-     &   c_capz, d_capz, b_phin, c_phin, d_phin,
-     &   capr_lb, capz_lb, phin_lb, rhoplasm, norb_dim2, psiorb)
-
-
-
-      call ntilda_(ntilda_e, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomea, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, 0, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfdupere, dfdupare,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho, rho_a, nbessj,
-     &   nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
-     &   damping, xk_cutoff, rt, xkphi,
-     &   dxuzx, dyuzx, dxuzy, dyuzy, dxuzz, dyuzz, drdx,
-     &   z0_table1, z1_table1, z2_table1, zetai_table, dKdL_table,
-     &   dKdL_giv, nmax, mmax, use_new_z2, ntable, mtable)
-
-      call profend('current e')
-      call profstart('current 1')
-
-
-      call current_1(xjpx1, xjpy1, xjpz1, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi1, qi1, xn1a, xkti, omgci1, omgp12, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   dxuzx, dyuzx, dxuzy, dyuzy, dxuzz, dyuzz, drdx,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti1, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper1, dfdupar1,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc1_mks, df1_cql_uprp, df1_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav1, j_sav1, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi,
-     &   z0_table1, z1_table1,z2_table1, zetai_table, dKdL_table,
-     &   dKdL_giv_1, nmax, mmax, use_new_z2, ntable, mtable)
-
-
-
-      call profend('current 1')
-      call profstart('current 2')
-      if(eta2 >= 100.*epsilon(eta1)) then
-
-         call current_2(xjpx2, xjpy2, xjpz2, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi2, qi2, xn2a, xkti2, omgci2, omgp22, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti2, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper2, dfdupar2,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc2_mks, df2_cql_uprp, df2_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav2, j_sav2, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi)
-
-      endif
-
-      call profend('current 2')
-      call profstart('current 3')
-      if(eta3 >= 100.*epsilon(eta1)) then
-
-         call current(xjpx3, xjpy3, xjpz3, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi3, qi3, xn3a, xkti3, omgci3, omgp32, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti3, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper3, dfdupar3,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc3_mks, df3_cql_uprp, df3_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi)
-
-      endif
-
-      call profend('current 3')
-      call profstart('current 4')
-      if(eta4 >= 100.*epsilon(eta1)) then
-
-         call current(xjpx4, xjpy4, xjpz4, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi4, qi4, xn4a, xkti4, omgci4, omgp42, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti4, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper4, dfdupar4,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc4_mks, df4_cql_uprp, df4_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi)
-
-      endif
-
-      call profend('current 4')
-      call profstart('current 5')
-      if(eta5 >= 100.*epsilon(eta1)) then
-
-         call current(xjpx5, xjpy5, xjpz5, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi5, qi5, xn5a, xkti5, omgci5, omgp52, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti5, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper5, dfdupar5,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc5_mks, df5_cql_uprp, df5_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi)
-
-      endif
-
-      call profend('current 5')
-      call profstart('current 6')
-      if(eta6 >= 100.*epsilon(eta1)) then
-
-         call current(xjpx6, xjpy6, xjpz6, nxmx, nymx, nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi6, qi6, xn6a, xkti6, omgci6, omgp62, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   myid, nproc, delta0, gradprlb, bmod, ndisti6, bmod_mid,
-     &   nupar, nuper, n_psi,
-     &   n_psi_dim, dfduper6, dfdupar6,
-     &   UminPara, UmaxPara, UPERP, UPARA,
-     &   vc6_mks, df6_cql_uprp, df6_cql_uprl, rho, rho_a, nbessj,nkperp,
-     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
-     &   damping, xk_cutoff, rt, odd_order, dx, dy, xkphi)
-
-      endif
-
-
-      call profend('current 6')
-      call profstart('current slowing down')
-      if(eta_slo >= 100.*epsilon(eta1))
-     &   call cur_slo(xj_slox, xj_sloy, xj_sloz, nxmx, nymx,
-     &   nnodex, nnodey,
-     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   xmi_slo, qi_slo, xna_slo, eslow, omgci_slo, omgp2_slo, lmax,
-     &   xkxsav, xkysav, nzfun, ibessel,
-     &   ealphak, ebetak, ebk, nphi, capr,
-     &   bxn, byn, bzn,
-     &   uxx, uxy, uxz,
-     &   uyx, uyy, uyz,
-     &   uzx, uzy, uzz,
-     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
-     &   xx, yy, isigma, xnuomia, psi, psilim, nboundary,
-     &   xkte, zeffcd, myid, nproc)
-
-
-
-      call profend('current slowing down')
+      call plasma_currents
       call profend('currents', .true.)
 
       call profstart('total currents and charge')
@@ -10989,15 +9137,6 @@ c--      Calculate species fractions from Wdot:
          deallocate( df6_cql_uprp )
          deallocate( df6_cql_uprl )
 
-      if (read_solution .eqv. .false.) then
-
-         deallocate( p_brhs )
-         deallocate( p_ipiv )
-         deallocate (workn)
-         deallocate (rwork)
-
-      end if
-
       call profend('cleanup')
 
  9002 continue
@@ -11498,6 +9637,1255 @@ c      write(6,*) "finished plots; starting deallocation"
 *     and finalize it here to give a clean exit status
       call blacs_exit(1)
       call mpi_finalize( info )
+
+      contains
+
+*     ==================================================================
+*     Data of the conductivity kernels: geometry, species, Z table
+*     ==================================================================
+      subroutine setup_waves
+      real :: u(3, 3), du(3, 3, 5), dbdl(3), nue(nxmx, nymx),
+     &   nued(nxmx, nymx)
+      logical :: in_plasma, table, oldi
+      integer :: i, j
+
+      if (nboundary .ne. 0 .and. nboundary .ne. 1)
+     &   stop 'nboundary has to be 0 or 1'
+
+*     orbits (z2_electron = 2) at all points
+      psiorb = psilim * 10.0
+
+      opt%upshift = upshift
+      opt%cold = isigma .eq. 0
+      opt%broaden = nzfun .ne. 0
+      opt%omega = omgrf
+      opt%k0 = xk0
+      opt%delta0 = delta0
+      opt%damping = damping
+      opt%xk_cutoff = xk_cutoff
+      opt%akprl_min = akprl_min
+
+      call wave_setup(nnodex, nnodey, nkx1, nkx2, nky1, nky2,
+     &   nkdim1, nkdim2, mkdim1, mkdim2, xkxsav, xkysav, xprime, yprime)
+      if (.not. allocated(esrc)) allocate(esrc(nmodes, 3),
+     &   epoint(nmodes, 3), emode(nmodes, 3))
+      all_modes = [(k, k = 1, nmodes)]
+
+      do i = 1, nnodex
+         do j = 1, nnodey
+            u(1, :) = [uxx(i,j), uxy(i,j), uxz(i,j)]
+            u(2, :) = [uyx(i,j), uyy(i,j), uyz(i,j)]
+            u(3, :) = [uzx(i,j), uzy(i,j), uzz(i,j)]
+            du(1, :, 1) = [dxuxx(i,j), dxuxy(i,j), dxuxz(i,j)]
+            du(2, :, 1) = [dxuyx(i,j), dxuyy(i,j), dxuyz(i,j)]
+            du(3, :, 1) = [dxuzx(i,j), dxuzy(i,j), dxuzz(i,j)]
+            du(1, :, 2) = [dyuxx(i,j), dyuxy(i,j), dyuxz(i,j)]
+            du(2, :, 2) = [dyuyx(i,j), dyuyy(i,j), dyuyz(i,j)]
+            du(3, :, 2) = [dyuzx(i,j), dyuzy(i,j), dyuzz(i,j)]
+            du(1, :, 3) = [dxxuxx(i,j), dxxuxy(i,j), dxxuxz(i,j)]
+            du(2, :, 3) = [dxxuyx(i,j), dxxuyy(i,j), dxxuyz(i,j)]
+            du(3, :, 3) = [dxxuzx(i,j), dxxuzy(i,j), dxxuzz(i,j)]
+            du(1, :, 4) = [dyyuxx(i,j), dyyuxy(i,j), dyyuxz(i,j)]
+            du(2, :, 4) = [dyyuyx(i,j), dyyuyy(i,j), dyyuyz(i,j)]
+            du(3, :, 4) = [dyyuzx(i,j), dyyuzy(i,j), dyyuzz(i,j)]
+            du(1, :, 5) = [dxyuxx(i,j), dxyuxy(i,j), dxyuxz(i,j)]
+            du(2, :, 5) = [dxyuyx(i,j), dxyuyy(i,j), dxyuyz(i,j)]
+            du(3, :, 5) = [dxyuzx(i,j), dxyuzy(i,j), dxyuzz(i,j)]
+*           b.grad(b)
+            dbdl(1) = bxn(i,j) * dxuzx(i,j) + byn(i,j) * dyuzx(i,j)
+            dbdl(2) = bxn(i,j) * dxuzy(i,j) + byn(i,j) * dyuzy(i,j)
+            dbdl(3) = bxn(i,j) * (dxuzz(i,j)
+     &                            - bzn(i,j) / capr(i) * drdx(i))
+     &              + byn(i,j) * dyuzz(i,j)
+            in_plasma = psi(i,j) .le. psilim .or. nboundary .eq. 0
+            call wave_point(i, j, u, du, capr(i), xkphi(i),
+     &         gradprlb(i,j) / bmod(i,j), dbdl, in_plasma,
+     &         .not. e_is_zero(i, j))
+         end do
+      end do
+
+*     collisions of electrons: only outside of the last closed flux
+*     surface in a tokamak
+      nue = xnuomea
+      nued = merge(xnuomea, 0.0, rho .gt. 1.0)
+      if (eqtype .ne. 'mirror' .and. isigma .ne. 0) nue = nued
+
+      table = use_new_z2 .and. nzfun .eq. 1
+      if (table) call wave_table(nmax, mmax, zetai_table, dKdL_table,
+     &   ntable, z0_table1, z1_table1, z2_table1)
+
+*     options that only the old routines have
+      oldi = isigma .eq. 1 .and. (nzfun .gt. 1 .or. odd_order .ne. 0)
+
+      call wave_species(0, lmaxe, xme, qe, points(xkte),
+     &   points(omgce), points(omgpe2), points(nue), points(nued),
+     &   table, oldi .or. isigma .eq. 1 .and. (use_fourier_z2 .or.
+     &   ndiste .ne. 0), ndiste .ne. 0)
+      call ions(1, eta1 + 1.0, xmi1, qi1, xkti, omgci1, omgp12, ndisti1)
+      call ions(2, eta2, xmi2, qi2, xkti2, omgci2, omgp22, ndisti2)
+      call ions(3, eta3, xmi3, qi3, xkti3, omgci3, omgp32, ndisti3)
+      call ions(4, eta4, xmi4, qi4, xkti4, omgci4, omgp42, ndisti4)
+      call ions(5, eta5, xmi5, qi5, xkti5, omgci5, omgp52, ndisti5)
+      call ions(6, eta6, xmi6, qi6, xkti6, omgci6, omgp62, ndisti6)
+      if (eta_slo >= 100.*epsilon(eta1))
+     &   call wave_species(7, lmax, xmi_slo, qi_slo, points(xkti),
+     &      points(omgci_slo), points(omgp2_slo), points(xnuomia),
+     &      points(xnuomia), .false., .true., .false.)
+      end subroutine setup_waves
+
+
+      subroutine ions(is, eta, xm, qi, xkt, omgc, omgp2, ndist)
+      integer, intent(in) :: is, ndist
+      real, intent(in) :: eta, xm, qi
+      real, intent(in), dimension(nxmx, nymx) :: xkt, omgc, omgp2
+      if (eta < 100.*epsilon(eta1)) return
+      call wave_species(is, lmax, xm, qi, points(xkt), points(omgc),
+     &   points(omgp2), points(xnuomia), points(xnuomia), .false.,
+     &   isigma .eq. 1 .and. (nzfun .gt. 1 .or. odd_order .ne. 0
+     &   .or. ndist .ne. 0), isigma .eq. 1 .and. ndist .ne. 0)
+      end subroutine ions
+
+
+*     values at the grid points (i-1)*nnodey + j
+      function points(a) result(b)
+      real, intent(in) :: a(nxmx, nymx)
+      real :: b(nnodex * nnodey)
+      b = reshape(transpose(a(1:nnodex, 1:nnodey)), 
+     &   [nnodex * nnodey])
+      end function points
+
+
+*     E = 0 outside of the plasma or at the edge of the grid
+      logical function e_is_zero(i, j)
+      integer, intent(in) :: i, j
+      if (nboundary .eq. 1) then
+         e_is_zero = psi(i,j) .gt. psilim
+      else
+         e_is_zero = i .eq. 1 .or. i .eq. nnodex .or.
+     &               j .eq. 1 .or. j .eq. nnodey
+      end if
+      end function e_is_zero
+
+
+*     ==================================================================
+*     Dispersion matrix at the point (idiag, jdiag), for checkx, checky
+*     and checkz, and its determinant along the line j = jdisp
+*     ==================================================================
+      subroutine dispersion_diagnostics
+      real, allocatable, dimension(:, :, :) :: dr, di
+      complex, allocatable :: d(:, :, :), sg(:, :)
+      integer, allocatable :: ks(:)
+      integer :: i, j, k, ip, n, m
+
+*     all locals here are SAVEd (-fno-automatic)
+      if (allocated(d)) deallocate(dr, di, d)
+      allocate(dr(nmodes, 3, 3), di(nmodes, 3, 3), d(nmodes, 3, 3))
+      ip = (idiag - 1) * nnodey + jdiag
+      if (psi(idiag, jdiag) .le. psilim .or. nboundary .eq. 0) then
+         call old_or_none(ip, nmodes, all_modes, sg)
+         call wave_operator(ip, nmodes, all_modes, sg, dr, di)
+         d = cmplx(dr, di)
+      end if
+      if (e_is_zero(idiag, jdiag)) then
+         d = 0.0
+         do i = 1, 3
+            d(:, i, i) = 1.0
+         end do
+      end if
+      do k = 1, nmodes
+         n = mode_n(k)
+         m = mode_m(k)
+         d(k, :, :) = d(k, :, :) * xx(n, idiag) * yy(m, jdiag)
+         fdksav(n, m) = d(k, 1, 1)
+         feksav(n, m) = d(k, 2, 1)
+         ffksav(n, m) = d(k, 3, 1)
+         fgksav(n, m) = d(k, 1, 2)
+         faksav(n, m) = d(k, 2, 2)
+         fpksav(n, m) = d(k, 3, 2)
+         frksav(n, m) = d(k, 1, 3)
+         fqksav(n, m) = d(k, 2, 3)
+         fsksav(n, m) = d(k, 3, 3)
+      end do
+
+      if (mdisp .lt. nky1 .or. mdisp .gt. nky2) return
+      ks = pack(all_modes, mode_m .eq. mdisp)
+      deallocate(dr, di, d)
+      allocate(dr(size(ks), 3, 3), di(size(ks), 3, 3),
+     &         d(size(ks), 3, 3))
+      j = jdisp
+      do i = 1, nnodex
+         if (psi(i,j) .gt. psilim .and. nboundary .eq. 1) cycle
+         ip = (i - 1) * nnodey + j
+         call old_or_none(ip, size(ks), ks, sg)
+         call wave_operator(ip, size(ks), ks, sg, dr, di)
+         d = cmplx(dr, di)
+         do k = 1, size(ks)
+            n = mode_n(ks(k))
+            capd(i, n) = abs(
+     &           d(k,3,3) * (d(k,1,1) * d(k,2,2) - d(k,2,1) * d(k,1,2))
+     &         - d(k,2,3) * (d(k,1,1) * d(k,3,2) - d(k,3,1) * d(k,1,2))
+     &         + d(k,1,3) * (d(k,2,1) * d(k,3,2) - d(k,3,1) * d(k,2,2)))
+            xkb(i, n) = uzx(i, j) * xkxsav(n)
+     &                + uzy(i, j) * xkysav(mdisp)
+     &                + uzz(i, j) * xkphi(i)
+         end do
+      end do
+      end subroutine dispersion_diagnostics
+
+
+*     ==================================================================
+*     Plasma currents of all species and density fluctuation of electrons
+*     ==================================================================
+      subroutine plasma_currents
+      complex, allocatable :: cur(:, :, :), ntil(:), sg(:, :)
+      real :: kz(nmodes)
+      integer, allocatable :: ips(:)
+      integer :: i, j, k, ip, is, ierr
+      real :: c
+
+      opt%delta0 = delta0
+      opt%damping = damping
+      do k = 1, nmodes
+         emode(k, 1) = ealphak(mode_n(k), mode_m(k))
+         emode(k, 2) = ebetak(mode_n(k), mode_m(k))
+         emode(k, 3) = ebk(mode_n(k), mode_m(k))
+      end do
+      allocate(cur(3, nmodes, 0:nspecies), ntil(nmodes))
+      call wave_my_points(myid, nproc, ips)
+      call wave_currents(ips, emode, cur, ntil)
+
+      if (any(old)) then
+         call profstart('currents with old routines')
+         allocate(sg(nmodes, 9))
+         do is = 0, nspecies
+            if (.not. old(is)) cycle
+            do k = 1, size(ips)
+               call old_sigma(is, ips(k), nmodes, all_modes, .true.,
+     &                        kz, sg)
+               call wave_add_current(ips(k), emode, sg,
+     &                               cur(1, ips(k), is))
+            end do
+         end do
+         call profend('currents with old routines')
+      end if
+
+      call profstart('global sums')
+      if (nproc .gt. 1) then
+         call mpi_allreduce(mpi_in_place, cur, size(cur),
+     &      mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
+         call mpi_allreduce(mpi_in_place, ntil, size(ntil),
+     &      mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
+      end if
+      call profend('global sums')
+
+      do i = 1, nnodex
+         do j = 1, nnodey
+            ip = (i-1) * nnodey + j
+            call get(xjpxe(i,j), xjpye(i,j), xjpze(i,j), cur(:, ip, 0))
+            call get(xjpx1(i,j), xjpy1(i,j), xjpz1(i,j), cur(:, ip, 1))
+            call get(xjpx2(i,j), xjpy2(i,j), xjpz2(i,j), cur(:, ip, 2))
+            call get(xjpx3(i,j), xjpy3(i,j), xjpz3(i,j), cur(:, ip, 3))
+            call get(xjpx4(i,j), xjpy4(i,j), xjpz4(i,j), cur(:, ip, 4))
+            call get(xjpx5(i,j), xjpy5(i,j), xjpz5(i,j), cur(:, ip, 5))
+            call get(xjpx6(i,j), xjpy6(i,j), xjpz6(i,j), cur(:, ip, 6))
+            call get(xj_slox(i,j), xj_sloy(i,j), xj_sloz(i,j),
+     &               cur(:, ip, 7))
+            c = 0.0
+            if (psi(i,j) .le. psilim .or. nboundary .eq. 0)
+     &         c = ehst_efficiency(i, j)
+            xjpx_ehst(i,j) = xjpxe(i,j) * c
+            xjpy_ehst(i,j) = xjpye(i,j) * c
+            xjpz_ehst(i,j) = xjpze(i,j) * c
+            ntilda_e(i,j) = ntil(ip)
+         end do
+      end do
+
+*     density fluctuation with an option that only delta_ has
+      if (old(0))
+     & call ntilda_(ntilda_e, nxmx, nymx, nnodex, nnodey,
+     &   nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2,
+     &   xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
+     &   xkxsav, xkysav, nzfun, ibessel,
+     &   ealphak, ebetak, ebk, nphi, capr,
+     &   bxn, byn, bzn,
+     &   uxx, uxy, uxz,
+     &   uyx, uyy, uyz,
+     &   uzx, uzy, uzz,
+     &   myrow, mycol, nprow, npcol, icontxt, desc_amat, dlen_,
+     &   xx, yy, isigma, xnuomea, psi, psilim, nboundary,
+     &   myid, nproc, delta0, gradprlb, bmod, 0, bmod_mid,
+     &   nupar, nuper, n_psi,
+     &   n_psi_dim, dfdupere, dfdupare,
+     &   UminPara, UmaxPara, UPERP, UPARA,
+     &   vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho, rho_a, nbessj,
+     &   nkperp,
+     &   zi, eps0, v0i, omgrf, xk0, kperp_max, i_sav, j_sav, upshift,
+     &   damping, xk_cutoff, rt, xkphi,
+     &   dxuzx, dyuzx, dxuzy, dyuzy, dxuzz, dyuzz, drdx,
+     &   z0_table1, z1_table1, z2_table1, zetai_table, dKdL_table,
+     &   dKdL_giv, nmax, mmax, use_new_z2, ntable, mtable)
+      deallocate(cur, ntil)
+      if (allocated(sg)) deallocate(sg)
+      end subroutine plasma_currents
+
+
+      subroutine get(a, b, c, v)
+      complex, intent(out) :: a, b, c
+      complex, intent(in) :: v(3)
+      a = v(1)
+      b = v(2)
+      c = v(3)
+      end subroutine get
+
+
+*     ==================================================================
+*     Driven current per absorbed power (Ehst-Karney)
+*     ==================================================================
+      real function ehst_efficiency(i, j) result(c_ehst)
+      integer, intent(in) :: i, j
+      real, parameter :: ceta = 8.27, xnexp = 2.48, cfit = .0987,
+     &   afit = 12.3
+      real :: signkz, damp, akprl, vphase, xlnlam, vth, wphase, a,
+     &   rmaxa, rmina, bmaxa, epsa, xmut2, eta0, r1, xm1, c1, yt, xjtild
+
+      damp = 23.83/(0.678 + zeffcd)
+      signkz = 1.0
+      if (nphi .lt. 0) signkz = -1.0
+
+      c_ehst = 0.0
+      akprl = max(abs(uzz(i, j) * xkphi(i)), 1.0e-05)
+      vphase = omgrf / akprl
+      if (vphase .ge. clight .or. xkte(i,j) .eq. 0.0
+     &    .or. eqtype .eq. 'mirror') return
+
+      xlnlam = 24. - alog(sqrt(xnea(i, j)
+     &   /1.e+06) / (xkte(i, j)/ abs(qe)))
+      vth = sqrt(xkte(i, j) / xme)
+      wphase = vphase / vth
+      if (wphase .ge. 10.0 .or. wphase .le. 0.1) return
+
+*     assume circular flux surfaces
+      a = sqrt(x(i)**2 + y(j)**2)
+      rmaxa = rt + a
+      rmina = rt - a
+      bmaxa = b0 * rt / rmina
+      epsa = (rmaxa - rmina)/(rmaxa + rmina)
+
+      xmut2 = 1. - bmod(i, j) / bmaxa !mirrorfactor 1-db
+      eta0 = 8. * wphase**2 / (5. + zeffcd) +
+     &   ceta / zeffcd**.707 + damp / wphase
+      r1 = 1. - epsa**.77 * sqrt(3.5**2 +wphase**2)
+     &   /(3.5 * epsa**.77 + wphase)
+      xm1 = 1.0
+      c1 = 1.0
+      if (ftrap .ne. 0 .and. xmut2 .gt. 1.0E-06) then
+         xm1 = 1.0 + afit * (xmut2**1.5 / wphase**3)
+         yt = (1. - xmut2) * wphase**2 / xmut2
+         if (yt.ge.0.0) c1 = 1. - exp(-(cfit*yt)**xnexp)
+      end if
+      xjtild = c1 * xm1 * eta0 * r1
+
+      c_ehst = -19.19E+15 / xlnlam * (xkte(i, j) / abs(qe))
+     &   / xnea(i, j) * xjtild * signkz
+      end function ehst_efficiency
+
+
+*     ==================================================================
+*     Matrix in Fourier space, scaled, with the source and the solution,
+*     as text files (write_for_azzam, one process only)
+*     ==================================================================
+      subroutine write_full_matrix
+      complex, allocatable :: a(:, :), rhs(:), sol(:), res(:), sg(:, :)
+      real, allocatable, dimension(:, :, :) :: dr, di
+      complex :: ph
+      real :: scale
+      integer :: i, j, k, c, x, n, ip, ir, ic(nmodes)
+
+      n = 3 * nmodes
+      allocate(a(n, n), rhs(n), sol(n), dr(nmodes, 3, 3),
+     &         di(nmodes, 3, 3))
+      ic = (mode_n - nkx1) * 3 * nmodesy + (mode_m - nky1) * 3
+      a = 0.0
+      do i = 1, nnodex
+         do j = 1, nnodey
+            ip = (i-1) * nnodey + j
+            if (e_is_zero(i, j)) then
+               dr = 0.0
+               di = 0.0
+               do c = 1, 3
+                  dr(:, c, c) = 1.0
+               end do
+            else
+               call old_or_none(ip, nmodes, all_modes, sg)
+               call wave_operator(ip, nmodes, all_modes, sg, dr, di)
+            end if
+            do x = 1, 3
+               ir = 3 * (ip-1) + x
+               do c = 1, 3
+                  do k = 1, nmodes
+                     ph = xx(mode_n(k), i) * yy(mode_m(k), j)
+                     a(ir, ic(k) + c) = cmplx(dr(k,c,x), di(k,c,x)) * ph
+                     sol(ic(k) + c) = emode(k, c)
+                  end do
+               end do
+               scale = 1.0 / sqrt(sum(abs(a(ir, :))**2))
+               rhs(ir) = esrc(ip, x) * scale
+               a(ir, :) = a(ir, :) * scale
+            end do
+         end do
+      end do
+      res = matmul(a, sol) - rhs
+      write(6, *) 'full matrix: residual = ',
+     &   sqrt(sum(abs(res)**2)), ', source = ', sqrt(sum(abs(rhs)**2))
+
+      write(rowfmt,'(A,i10,A)') '(',n,
+     &   '(1X,"(",e18.10,",",e18.10,")"))'
+      open(unit=12, file="p_mat_for_azzam.txt",
+     &     action="write", status="replace", recl=(40*n+10))
+      write(12,'(i6)') n
+      do i = 1, n
+         write(12, fmt=rowfmt) a(i, :)
+      end do
+      close(unit=12)
+      call write_vector("p_brhs_for_azzam.txt", rhs)
+      call write_vector("p_solution_for_azzam.txt", sol)
+      call write_vector("p_solution2_for_azzam.txt", sol)
+      deallocate(a, rhs, sol, dr, di)
+      end subroutine write_full_matrix
+
+
+      subroutine write_vector(name, v)
+      character(*), intent(in) :: name
+      complex, intent(in) :: v(:)
+      open(unit=12, file=name, action="write", status="replace",
+     &     recl=40)
+      write(12,'(i6)') size(v)
+      write(12,'(1X,"(",e18.10,",",e18.10,")")') v
+      close(unit=12)
+      end subroutine write_vector
+
+
+*     ==================================================================
+*     Conductivity from the old routines, one mode at a time, for the
+*     options that sigma_kernel.f90 does not have
+*     ==================================================================
+
+*     sum over the species that need them, or size zero if there are none
+      subroutine old_or_none(ip, nk, ks, sg)
+      integer, intent(in) :: ip, nk, ks(nk)
+      complex, allocatable, intent(out) :: sg(:, :)
+      if (any(old)) then
+         allocate(sg(nk, 9))
+         call old_species(ip, nk, ks, sg)
+      else
+         allocate(sg(0, 0))
+      end if
+      end subroutine old_or_none
+
+
+      subroutine old_species(ip, nk, ks, sg)
+      integer, intent(in) :: ip, nk, ks(nk)
+      complex, intent(out) :: sg(nk, 9)
+      complex :: s1(nk, 9)
+      real :: kz(nk)
+      integer :: is
+      sg = 0.0
+      do is = 0, nspecies
+         if (.not. old(is)) cycle
+*        the cold plasma model has no slowing-down ions
+         if (isigma .eq. 0) cycle
+         call old_sigma(is, ip, nk, ks, .false., kz, s1)
+         sg = sg + s1
+      end do
+      end subroutine old_species
+
+
+*     sigma of species is for the modes ks at grid point ip
+*     kz: k_par that is left by species is. (sic) In the matrix, but not in
+*     the currents, the next old species starts from it (see wave_operator)
+      subroutine old_sigma(is, ip, nk, ks, for_current, kz, sg)
+      integer, intent(in) :: is, ip, nk, ks(nk)
+      logical, intent(in) :: for_current
+      real, intent(inout) :: kz(nk)
+      complex, intent(out) :: sg(nk, 9)
+      complex :: sxx, sxy, sxz, syx, syy, syz, szx, szy, szz
+      integer :: i, j, k, n, m, nde
+
+      i = (ip-1) / nnodey + 1
+      j = mod(ip-1, nnodey) + 1
+      xnuome = xnuomea(i,j)
+      xnuomi = xnuomia(i,j)
+*     the current of electrons is always that of a Maxwellian
+      nde = ndiste
+      if (for_current) nde = 0
+*     species 3 to 6 share the saved tables of sigmad_cql3d
+      i_sav = 0
+      j_sav = 0
+
+      if (is .eq. 0) then
+         if (use_fourier_z2 .eqv. .true.) then
+
+*           ----------------------------------------------------------
+*           if nboundary = 1, just do orbits in interior plasma region
+*           ----------------------------------------------------------
+         if(psi(i,j) .le. psilim .and. nboundary .eq. 1
+     &                                 .or. nboundary .eq. 0) then
+         if(psi(i,j) .lt. psiorb) then
+
+*              -----------------------------
+*              Define mesh along field line:
+*              -----------------------------
+c--            lb(nl):  0 to lbmax
+c--            lbprime(nl): -lbmax / 2 to lbmax / 2
+
+             lbmax = twopi * rt * qsafety(i, j)
+
+
+            dlb = lbmax / nnodelb
+
+            do nl = 1, nnodelb
+               lbprime(nl) = (nl - 1) * dlb
+               lb(nl) = lbprime(nl) - lbmax / 2.0
+            end do
+
+            do nkl = nkl1, nkl2
+               xklsav(nkl) = twopi * nkl / lbmax
+               if (nkl .eq. 0) xklsav(nkl) = 1.0e-05
+            end do
+
+
+c              if (myid==0) then
+
+            sgn_vprl = +1.0
+            call field_line_trace(sgn_vprl, i, j,
+     &         nmodesx, nmodesy,
+     &         rwleft, rwright, ytop, ybottom, xprime, yprime,
+     &         rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
+     &         bxn, byn, bzn, bmod, capr, y, psi_pol2d, rho_pol2d,
+     &         qsafety, dx, dy,
+     &         bmod_mid,  capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
+     &         i_psi_eq, dldb_tot12, dldbavg,
+     &         n_prof_flux, rhomax, norb_dim, lbmax,
+     &         len_xp, phin_xp, capr_xp, capz_xp, nlen_exitp)
+
+            sgn_vprl = -1.0
+            call field_line_trace(sgn_vprl, i, j,
+     &         nmodesx, nmodesy,
+     &         rwleft, rwright, ytop, ybottom, xprime, yprime,
+     &         rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
+     &         bxn, byn, bzn, bmod, capr, y, psi_pol2d, rho_pol2d,
+     &         qsafety, dx, dy,
+     &         bmod_mid,  capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
+     &         i_psi_eq, dldb_tot12, dldbavg,
+     &         n_prof_flux, rhomax, norb_dim, lbmax,
+     &         len_xm, phin_xm, capr_xm, capz_xm, nlen_exitm)
+
+
+            do norbit = 1, nlen_exitm
+               len_x(norbit)  = len_xm(nlen_exitm - norbit + 1)
+               capr_x(norbit)  = capr_xm(nlen_exitm - norbit + 1)
+               capz_x(norbit)  = capz_xm(nlen_exitm - norbit + 1)
+               phin_x(norbit)  = phin_xm(nlen_exitm - norbit + 1)
+            end do
+
+            do norbit = nlen_exitm + 1, nlen_exitm + nlen_exitp
+               len_x(norbit) = len_xp(norbit - nlen_exitm)
+               capr_x(norbit) = capr_xp(norbit - nlen_exitm)
+               capz_x(norbit) = capz_xp(norbit - nlen_exitm)
+               phin_x(norbit) = phin_xp(norbit - nlen_exitm)
+            end do
+
+            nlen_exit = nlen_exitm + nlen_exitp
+
+
+*              -----------------------------
+*              Calculate spline coeficients
+*              -----------------------------
+            call spline (len_x, capr_x,
+     &                    b_capr, c_capr, d_capr, nlen_exit)
+            call spline (len_x, capz_x,
+     &                    b_capz, c_capz, d_capz, nlen_exit)
+            call spline (len_x, phin_x,
+     &                    b_phin, c_phin, d_phin, nlen_exit)
+
+            do nl = 1, nnodelb
+               capr_lb(nl) = ispline(lb(nl), len_x, capr_x,
+     &                        b_capr, c_capr, d_capr, nlen_exit)
+               capz_lb(nl) = ispline(lb(nl), len_x, capz_x,
+     &                        b_capz, c_capz, d_capz, nlen_exit)
+               phin_lb(nl) = ispline(lb(nl), len_x, phin_x,
+     &                        b_phin, c_phin, d_phin, nlen_exit)
+            end do
+
+         end if    !  end if psi(i,j) .lt. psiorb
+         end if    ! end if only do orbits in interior
+         end if    ! end if use_fourier_z2
+      end if
+
+      do k = 1, nk
+         n = mode_n(ks(k))
+         m = mode_m(ks(k))
+         sxx = 0.0
+         sxy = 0.0
+         sxz = 0.0
+         syx = 0.0
+         syy = 0.0
+         syz = 0.0
+         szx = 0.0
+         szy = 0.0
+         szz = 0.0
+
+         xkalp = uxx(i,j) * xkxsav(n)
+     &         + uxy(i,j) * xkysav(m)
+     &         + uxz(i,j) * xkphi(i)
+         xkbet = uyx(i,j) * xkxsav(n)
+     &         + uyy(i,j) * xkysav(m)
+     &         + uyz(i,j) * xkphi(i)
+         xkprl = uzx(i,j) * xkxsav(n)
+     &         + uzy(i,j) * xkysav(m)
+     &         + uzz(i,j) * xkphi(i)
+
+         xkperp = sqrt(xkalp**2 + xkbet**2)
+
+         if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
+         if (xkperp .eq. 0.0) xkperp = 1.0e-08
+
+         dbxdx = dxuzx(i,j)
+         dbxdy = dyuzx(i,j)
+
+         dbydx = dxuzy(i,j)
+         dbydy = dyuzy(i,j)
+
+         dbphidx = dxuzz(i,j)
+         dbphidy = dyuzz(i,j)
+
+         d2bxdx2 = dxxuzx(i,j)
+         d2bydx2 = dxxuzy(i,j)
+         d2bzdx2 = dxxuzz(i,j)
+
+         d2bxdxy = dxyuzx(i,j)
+         d2bxdy2 = dyyuzx(i,j)
+         d2bzdxy = dxyuzz(i,j)
+
+
+
+         d2bphiRdx2 = -2. / capr(i) * drdx(i) * dbphidx
+     &   + d2bzdx2 + bzn(i,j) / capr(i)**2 * drdx(i)**2
+     &   - bzn(i,j) / capr(i) * d2rdx2(i)
+
+         d2bphiRdxy = - 1. / capr(i) * drdx(i) * dbphidy
+     &            + d2bzdx2
+
+         dbphiRdx = dbphidx - bzn(i,j) / capr(i) *drdx(i)
+
+
+         bhatgradbx =  bxn(i,j) * dbxdx
+     &               + byn(i,j) * dbxdy
+         bhatgradby =  bxn(i,j) * dbydx
+     &               + byn(i,j) * dbydy
+         bhatgradbz =  bxn(i,j) * (dbphidx
+     &               - bzn(i,j) / capr(i) * drdx(i))
+     &               + byn(i,j) * dbphidy
+
+         bhatgrad2bx =  bxn(i,j) * dbxdx**2
+     &                + bxn(i,j)**2 * d2bxdx2
+     &                + dbxdy * (bxn(i,j) * dbydx
+     &                      + byn(i,j) * dbxdx
+     &                      + byn(i,j) * dbydy)
+     &                + 2. * bxn(i,j) * byn(i,j) *d2bxdxy
+     &                + byn(i,j)**2 * d2bxdy2
+
+         bhatgrad2by =  byn(i,j) * dbydy**2
+     &                + bxn(i,j)**2 * d2bydx2
+     &                + dbydx * (bxn(i,j) * dbxdx
+     &                      + bxn(i,j) * dbydy
+     &                      + byn(i,j) * dbxdy)
+     &                + 2. * bxn(i,j) * byn(i,j) *d2bydxy
+     &                + byn(i,j)**2 * d2bydy2
+
+         bhatgrad2bz =  bxn(i,j)**2 * d2bzdx2
+     &                + byn(i,j)**2 * d2bzdy2
+     &                + 2. * bxn(i,j) * byn(i,j) *d2bzdxy
+     &                + dbphiRdx * (bxn(i,j) * dbxdx
+     &                         + byn(i,j) * dbxdy)
+     &                + dbphidy * (bxn(i,j) * dbydx
+     &                         + byn(i,j) * dbydy)
+
+         dkprldl = xkxsav(n) * bhatgradbx
+     &           + xkysav(m) * bhatgradby
+     &           + xkphi(i)  * bhatgradbz
+
+         d2kprldl2 = xkxsav(n) * bhatgrad2bx
+     &             + xkysav(m) * bhatgrad2by
+     &             + xkphi(i)  * bhatgrad2bz
+
+         alphae = sqrt(2. * xkte(i,j) / xme)
+         dKdL_giv   = (alphae / omgrf)**2 * dkprldl
+         d2KdL2_giv = (alphae / omgrf)**2 * d2kprldl2
+
+         alpha1 = sqrt(2. * xkti(i,j) / xmi1)
+         dKdL_giv_1   = (alpha1 / omgrf)**2 * dkprldl
+*                       ------------------------------------
+*                       Optional: leave out upshift in xkprl
+*                       --------------------------------- --
+         if (upshift .eq. 0) xkprl = uzz(i, j) * xkphi(i)
+
+
+         if (upshift .eq. -1) then
+            if (xkperp .gt. xk_cutoff)
+     &                        xkprl = uzz(i,j) * xkphi(i)
+         end if
+
+         if (xkprl  .eq. 0.0) xkprl  = 1.0e-08
+         if (xkperp .eq. 0.0) xkperp = 1.0e-08
+
+         sgn_kprl = sign(1.0, xkprl)
+         akprl = abs(xkprl)
+         sgn_dKdL = sign(1.0, dKdL_giv)
+         abs_dKdL = abs(dKdL_giv)
+!                       -------------------------------------------------
+!                       Optional: Don't allow xkprl to be 0 (upshift = -2)
+!                       -------------------------------------------------
+         if (upshift .eq. -2)then
+            if (akprl .lt. akprl_min) then
+               xkprl = akprl_min * sgn_kprl
+            end if
+         end if
+
+         if(xkperp .gt. kperp_max)then
+            write (6, *)"xkperp gt kperp_max in sigmad"
+            write (15, *)"xkperp gt kperp_max in sigmad"
+         end if
+
+
+         if (.not. for_current .and. is .gt. 0) then
+            if (any(old(0:is-1))) xkprl = kz(k)
+         end if
+
+         select case (is)
+         case (0)
+             if (use_fourier_z2 .and.
+     &                        psi(i,j) .lt. psiorb) then
+*                        ----------------------------------------------
+*                        Evaluate AORSA basis function along field line
+*                        ----------------------------------------------
+               do nl = 1, nnodelb
+                  psil = xkxsav(n) * capr_lb(nl)
+     &                  + xkysav(m) * capz_lb(nl)
+     &                  + nphi      * phin_lb(nl)
+                  El(nl) = exp(zi * psil)
+               end do
+*                     -------------------------------------------------
+*                    fft on lb mesh giving nnodelb modes (nkl1 to nkl2)
+*                     -------------------------------------------------
+               call fftn2(El, workl, nnodelb, nlmx,
+     &                                nkldim1, nkldim2, Eln)
+
+*                    --------------------------------------------------
+*                    Evaluate current at lb = 0, or lbprime = lbmax / 2.
+*                    --------------------------------------------------
+               nl = nnodelb0
+
+               Esum = 0.0
+               Jzzsum = 0.0
+
+*                          ------------------------------------------------------
+*                          Calculate sigma_e (l = 0 harmonic) for each k in the
+*                             Fourier expansion along the field line - xklsav(nkl)
+*                          ------------------------------------------------------
+               do nkl = nkl1, nkl2
+
+                  sige3_new = 0.0
+
+!JCW called for maxwellian sigma=1
+                  call sigmad_cql3d_e(i, j, n, m, rho(i,j),
+     &            rho_a,
+     &            gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &            xme, qe, xnea(i,j), xnuome,
+     &            xkte(i,j), omgce(i,j), omgpe2(i,j),
+     &            -0, 0, nzfun, ibessel,
+     &            xkxsav(n), xkysav(m), nphi, capr(i),
+     &            bxn(i,j), byn(i,j), bzn(i,j),
+     &            uxx(i,j), uxy(i,j), uxz(i,j),
+     &            uyx(i,j), uyy(i,j), uyz(i,j),
+     &            uzx(i,j), uzy(i,j), uzz(i,j),
+     &            sxx, sxy, sxz,
+     &            syx, syy, syz,
+     &            szx, szy, szz,
+     &            delta0, nde, nupar, nuper, n_psi,
+     &            n_psi_dim, dfdupere, dfdupare,
+     &            UminPara, UmaxPara, UPERP, UPARA,
+     &            vce_mks, dfe_cql_uprp, dfe_cql_uprl,
+     &            nbessj,
+     &            nkperp, zi, eps0, v0i, omgrf, xk0,
+     &            kperp_max, i_sav, j_sav, upshift, damping,
+     &            xk_cutoff, rt, nkx2, nky2, xklsav(nkl),
+     &            xkperp,
+     &            xkalp, xkbet,  z0_table1, z1_table1,
+     &            z2_table1, zetai_table, dKdL_table,
+     &            dKdL_giv, nmax, mmax, use_new_z2, ntable,
+     &            mtable, sige3_new)
+
+                  ekl = cexp(zi * xklsav(nkl) * lbprime(nl))
+
+                  Esum   = Esum   + Eln(nkl) * ekl
+                  Jzzsum = Jzzsum + Eln(nkl) * szz * ekl
+               end do
+               sige3_new  = Jzzsum / Esum
+
+*                         ----------------------------------------------
+*                          Recalulate sigma_e using all harmonics, but
+*                          replacing the l = 0 term in szz
+*                          with the Fourier expanded term sige3_new
+*                         ----------------------------------------------
+
+               call sigmad_cql3d_e(i, j, n, m, rho(i,j),
+     &         rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xme, qe, xnea(i,j), xnuome,
+     &         xkte(i,j), omgce(i,j), omgpe2(i,j),
+     &         -lmaxe, lmaxe, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, nde, nupar, nuper, n_psi,
+     &         n_psi_dim, dfdupere, dfdupare,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vce_mks, dfe_cql_uprp, dfe_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0,
+     &         kperp_max, i_sav, j_sav, upshift, damping,
+     &         xk_cutoff, rt, nkx2, nky2, xkprl, xkperp,
+     &         xkalp, xkbet,  z0_table1, z1_table1,
+     &         z2_table1, zetai_table, dKdL_table,
+     &         dKdL_giv, nmax, mmax, use_new_z2, ntable,
+     &         mtable, sige3_new)
+
+            end if !  end if use_fourier_z2 = true and psi .lt. psiorb
+
+
+            if(use_fourier_z2 .eqv. .false.) then
+
+               sige3_new = 0.0
+
+               call sigmad_cql3d_e(i, j, n, m, rho(i,j),
+     &            rho_a, gradprlb(i,j), bmod(i,j),
+     &            bmod_mid(i,j), xme, qe, xnea(i,j),
+     &            xnuome,
+     &            xkte(i,j), omgce(i,j), omgpe2(i,j),
+     &            -lmaxe, lmaxe, nzfun, ibessel,
+     &            xkxsav(n), xkysav(m), nphi, capr(i),
+     &            bxn(i,j), byn(i,j), bzn(i,j),
+     &            uxx(i,j), uxy(i,j), uxz(i,j),
+     &            uyx(i,j), uyy(i,j), uyz(i,j),
+     &            uzx(i,j), uzy(i,j), uzz(i,j),
+     &            sxx, sxy, sxz,
+     &            syx, syy, syz,
+     &            szx, szy, szz,
+     &            delta0, nde, nupar, nuper, n_psi,
+     &            n_psi_dim, dfdupere, dfdupare,
+     &            UminPara, UmaxPara, UPERP, UPARA,
+     &            vce_mks, dfe_cql_uprp, dfe_cql_uprl,
+     &            nbessj,
+     &            nkperp, zi, eps0, v0i, omgrf, xk0,
+     &            kperp_max, i_sav, j_sav, upshift, damping,
+     &            xk_cutoff, rt, nkx2, nky2, xkprl,
+     &            xkperp,
+     &            xkalp, xkbet,  z0_table1, z1_table1,
+     &            z2_table1, zetai_table, dKdL_table,
+     &            dKdL_giv, nmax, mmax, use_new_z2,
+     &            ntable, mtable, sige3_new)
+
+            end if    !  if   use_fourier_z2 .eq. .false.
+
+
+            if (use_fourier_z2 .and.
+     &                       psi(i,j) .ge. psiorb) then
+
+               sige3_new = 0.0
+
+               call sigmad_cql3d_e(i, j, n, m, rho(i,j),
+     &            rho_a, gradprlb(i,j), bmod(i,j),
+     &            bmod_mid(i,j), xme, qe, xnea(i,j),
+     &            xnuome,
+     &            xkte(i,j), omgce(i,j), omgpe2(i,j),
+     &            -lmaxe, lmaxe, nzfun, ibessel,
+     &            xkxsav(n), xkysav(m), nphi, capr(i),
+     &            bxn(i,j), byn(i,j), bzn(i,j),
+     &            uxx(i,j), uxy(i,j), uxz(i,j),
+     &            uyx(i,j), uyy(i,j), uyz(i,j),
+     &            uzx(i,j), uzy(i,j), uzz(i,j),
+     &            sxx, sxy, sxz,
+     &            syx, syy, syz,
+     &            szx, szy, szz,
+     &            delta0, nde, nupar, nuper, n_psi,
+     &            n_psi_dim, dfdupere, dfdupare,
+     &            UminPara, UmaxPara, UPERP, UPARA,
+     &            vce_mks, dfe_cql_uprp, dfe_cql_uprl,
+     &            nbessj,
+     &            nkperp, zi, eps0, v0i, omgrf, xk0,
+     &            kperp_max, i_sav, j_sav, upshift, damping,
+     &            xk_cutoff, rt, nkx2, nky2, xkprl,
+     &            xkperp,
+     &            xkalp, xkbet,  z0_table1, z1_table1,
+     &            z2_table1, zetai_table, dKdL_table,
+     &            dKdL_giv, nmax, mmax, .true.,
+     &            ntable, mtable, sige3_new)
+
+            end if ! use_fourier_z2 .eq. .true. .and. psi.ge. psiorb
+
+
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xme, qe, xnea, xkte, omgce, omgpe2, lmaxe,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuome, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, nde, nupar, nuper, n_psi,
+     &         n_psi_dim, dfdupere, dfdupare,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vce_mks, dfe_cql_uprp, dfe_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (1)
+            call sigmad_cql3d_1(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi1, qi1, xn1a(i,j), xnuomi,
+     &         xkti(i,j), omgci1(i,j), omgp12(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti1, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper1, dfdupar1,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc1_mks, df1_cql_uprp, df1_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav1, j_sav1, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet,
+     &         z0_table1, z1_table1,z2_table1, zetai_table,
+     &         dKdL_table,
+     &         dKdL_giv_1, nmax, mmax, use_new_z2, ntable,
+     &         mtable)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi1, qi1, xn1a, xkti, omgci1, omgp12, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti1, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper1, dfdupar1,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc1_mks, df1_cql_uprp, df1_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (2)
+            call sigmad_cql3d_2(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi2, qi2, xn2a(i,j), xnuomi,
+     &         xkti2(i,j), omgci2(i,j), omgp22(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti2, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper2, dfdupar2,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc2_mks, df2_cql_uprp, df2_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav2, j_sav2, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi2, qi2, xn2a, xkti2, omgci2, omgp22, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti2, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper2, dfdupar2,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc2_mks, df2_cql_uprp, df2_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav2, j_sav2, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (3)
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi3, qi3, xn3a(i,j), xnuomi,
+     &         xkti3(i,j), omgci3(i,j), omgp32(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti3, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper3, dfdupar3,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc3_mks, df3_cql_uprp, df3_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi3, qi3, xn3a, xkti3, omgci3, omgp32, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti3, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper3, dfdupar3,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc3_mks, df3_cql_uprp, df3_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (4)
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi4, qi4, xn4a(i,j), xnuomi,
+     &         xkti4(i,j), omgci4(i,j), omgp42(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti4, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper4, dfdupar4,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc4_mks, df4_cql_uprp, df4_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi4, qi4, xn4a, xkti4, omgci4, omgp42, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti4, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper4, dfdupar4,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc4_mks, df4_cql_uprp, df4_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (5)
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi5, qi5, xn5a(i,j), xnuomi,
+     &         xkti5(i,j), omgci5(i,j), omgp52(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti5, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper5, dfdupar5,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc5_mks, df5_cql_uprp, df5_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi5, qi5, xn5a, xkti5, omgci5, omgp52, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti5, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper5, dfdupar5,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc5_mks, df5_cql_uprp, df5_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (6)
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
+     &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
+     &         xmi6, qi6, xn6a(i,j), xnuomi,
+     &         xkti6(i,j), omgci6(i,j), omgp62(i,j),
+     &         -lmax, lmax, nzfun, ibessel,
+     &         xkxsav(n), xkysav(m), nphi, capr(i),
+     &         bxn(i,j), byn(i,j), bzn(i,j),
+     &         uxx(i,j), uxy(i,j), uxz(i,j),
+     &         uyx(i,j), uyy(i,j), uyz(i,j),
+     &         uzx(i,j), uzy(i,j), uzz(i,j),
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         delta0, ndisti6, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper6, dfdupar6,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc6_mks, df6_cql_uprp, df6_cql_uprl, nbessj,
+     &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
+
+            if(odd_order .ne. 0)
+     &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
+     &         nnodex, nnodey, mkdim1, mkdim2, capr,
+     &         nkx1, nkx2, nky1, nky2, nkdim1, nkdim2,
+     &         xmi6, qi6, xn6a, xkti6, omgci6, omgp62, lmax,
+     &         xkxsav, xkysav, xkphi, nzfun, ibessel, nphi,
+     &         bxn, byn, bzn,
+     &         uxx, uxy, uxz,
+     &         uyx, uyy, uyz,
+     &         uzx, uzy, uzz,
+     &         sxx, sxy, sxz,
+     &         syx, syy, syz,
+     &         szx, szy, szz,
+     &         myrow, mycol, nprow, npcol, icontxt,
+     &         desc_amat, dlen_, nboundary,
+     &         xx, yy, isigma, xnuomi, psi, psilim,
+     &         myid, nproc, delta0, gradprlb, bmod,
+     &         bmod_mid, ndisti6, nupar, nuper, n_psi,
+     &         n_psi_dim, dfduper6, dfdupar6,
+     &         UminPara, UmaxPara, UPERP, UPARA,
+     &         vc6_mks, df6_cql_uprp, df6_cql_uprl, rho,
+     &         rho_a, nbessj, nkperp,
+     &         zi, eps0, v0i, omgrf, xk0, kperp_max,
+     &         i_sav, j_sav, upshift,
+     &         damping, xk_cutoff, rt, dx, dy,
+     &         xkalp, xkbet, xkprl)
+         case (7)
+                  call sigmah_slow(i, j, n, m,
+     &            xmi_slo, qi_slo, xna_slo(i,j), xnuomi,
+     &            eslow, omgci_slo(i,j), omgp2_slo(i,j),
+     &            -lmax, lmax, nzfun, ibessel,
+     &            xkxsav(n), xkysav(m), nphi, capr(i),
+     &            bxn(i,j), byn(i,j), bzn(i,j),
+     &            uxx(i,j), uxy(i,j), uxz(i,j),
+     &            uyx(i,j), uyy(i,j), uyz(i,j),
+     &            uzx(i,j), uzy(i,j), uzz(i,j),
+     &            sxx, sxy, sxz,
+     &            syx, syy, syz,
+     &            szx, szy, szz,
+     &            xkte(i,j), zeffcd, zi, eps0, v0i, omgrf, xk0,
+     &            kperp_max, i_sav, j_sav)
+
+
+
+
+
+         end select
+
+         kz(k) = xkprl
+         sg(k, :) = [sxx, sxy, sxz, syx, syy, syz, szx, szy, szz]
+      end do
+      end subroutine old_sigma
+
+
       end
 
 !***********************************************************************

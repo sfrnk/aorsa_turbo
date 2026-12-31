@@ -11,7 +11,7 @@ LIBS += $(NETCDF_DIR)/libnetcdff.a -L $(NETCDF_DIR) -lnetcdf
 INCLUDE_DIRS += -I /usr/include
 
 # scalapack 
-LIBS +=	-L /usr/lib/x86_64-linux-gnu -lscalapack-openmpi \
+LIBS +=	-L /usr/lib/x86_64-linux-gnu -lscalapack-openmpi -llapack \
 	/usr/lib/x86_64-linux-gnu/blas/libblas.a \
 	/usr/lib/x86_64-linux-gnu/libblacs-openmpi.a \
 	/usr/lib/x86_64-linux-gnu/libblacsF77init-openmpi.a \

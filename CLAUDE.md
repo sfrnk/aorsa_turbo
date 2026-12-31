@@ -59,7 +59,7 @@ Passing tests say nothing about the code below. 57 of the 256 quantities in `out
 case before overhauling any of these, and remove the entry here once it is covered.
 
 - [ ] Sum over toroidal modes (`aorsa2dSum.f`, `plot.f`, `nphi_sum_only`): every case has `nphi_number = 1`. Can be a
-      variant of DIIID-whistler.
+      variant of DIIID-whistler. Runs with 2 modes get to the end, but nobody has checked the sum.
 - [ ] Mirror geometry beyond WHAM-mirror, which has one ion species, flat profiles, Maxwellian distributions, a
       domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
@@ -94,6 +94,10 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   of ranks: up to 15 % between 4 and 10 ranks in 529-JET-ql.
 - `aorsa2dMain.F` sets `eminus` from `eplus` (after `eplus` was scaled by `sqrt(pscale)`) in the power scaling. It goes to
   `bharvey_3d`.
+- The currents of electrons are always those of a Maxwellian, also with `ndiste = 1`.
+- After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next ions
+  that go through `old_sigma` (or have a CQL3D distribution). Reproduced on purpose, see `effective_kz`.
+- `nphi_number > 1`: `aorsa2dSum.f` writes arrays to `out36` that are not set (values like 1e281).
 - `fourier.f` uses `vthi`, which is never set. Only for `root = 'slow'` or `'fast'` and the `Ono_disp` file.
 - `ql_myra.f` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value. In a
   mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
@@ -103,6 +107,11 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 
 ### Open questions
 
+- The Z table of the electrons is interpolated linearly. At k_par = 0, z2 should be 0 but comes out as up to 1e-6
+  (529-JET), and sigma_zz is z2 / k_par. Its error is 1 % at k_par = 1e-3 / m, 100 % at 1e-5 / m, and a factor of 50 for
+  the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when pi
+  changes in the 10th digit. So `pi` in `aorsa2dMain.F` still is 3.141592654, which limits the residual of the solution
+  to about 1e-8. Interpolating z2 / zetai would fix it, but changes the results.
 - k_phi near the axis of a mirror. R is never 0 on the grid (the first point is at dx/2), but `xkphi` still has a floor
   at R = 1 mm, reached in WHAM-mirror's domain above `nmodesx = 80`. The curl terms, `sigma.f` and `ql_myra.f` use 1/R
   without a floor, so the two disagree there. Proposed, not done: remove the floor and stop if any R <= 0.
@@ -127,14 +136,19 @@ Run `mpirun -n N /path/to/xaorsa2d` in a directory containing `aorsa2d.in` and t
 3. Optional non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`): `CQL3D_SETUP/` converts CQL3D netCDF to the
    text file `cql3d.out`, which all ranks read back.
 4. Electron Z-function table (`znew_integral1` in `zfunction.f`, or read from `Ztable`).
-5. Matrix fill: dense complex system of order `3*nmodesx*nmodesy`. Rows are grid points (i,j), columns are Fourier
-   modes (n,m), in 3x3 blocks; a rank computes only the blocks it owns (`infog2l`). The conductivity comes from
-   `sigma.f`: `sigmad_cql3d_e` (electrons), `sigmad_cql3d_1` and `_2` (ions 1 and 2), `sigmad_cql3d` (ions 3-6),
-   `sigmah_slow` (slowing-down ions), `sigmac_stix` (cold plasma, `isigma = 0`).
-6. Solve with `pzgetrf`/`pzgetrs`, then inverse transform to real space (`fourier.f`).
-7. Post-processing: plasma current (`current.f`), quasilinear coefficients and power (`ql_myra.f`, `qlsum.f90`),
-   `wdot` (`wdot_test.f90`, `wdot_sum.f90`), CQL3D coefficient files (`dql_write.f`).
+5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
+   turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
+   conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes. The transpose is stored.
+6. Solve: `zgetrf` (threaded) on one rank, ScaLAPACK on several. The printed condition number is that of this matrix.
+   Then transform back to modes, and to real space (`fourier.f`).
+7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90` with
+   the kernels in `ql_kernel.f90`), CQL3D coefficient files (`dql_write.f`).
 8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.
+
+Options that the kernels do not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, CQL3D distributions, slowing-down
+ions) go through `old_sigma` in `aorsa2dMain.F`, which calls the routines in `sigma.f` for one mode at a time and takes
+about 6 times as long. No test covers them, except CQL3D. Compare changes with an older build: `test/bench.py CASE --set
+name=value --dump --exe OLD`, then `test/compare_dump.py`.
 
 `plot_only` jumps to step 8 using existing output files; `nphi_sum_only` does only the mode sum.
 
@@ -156,6 +170,11 @@ usually has to be repeated for each one.
 - **Unset arrays look like zeros.** Large allocations usually start as zeros, so an array that is never set can pass
   every test. Check a new case or code path with `MALLOC_PERTURB_=10` (fills memory with huge numbers; 90 gives tiny
   ones and hides the problem) or with valgrind on a small grid.
+- **Threads.** `wave_solver.f90`, `ql_operator.f90` and the kernels run OpenMP threads (one per rank unless
+  `OMP_NUM_THREADS` is set) and have their own rules, `COMPILE_OMP` and `COMPILE_FAST` (with `-ffast-math`: no NaN tests
+  there). SAVEd locals are not safe in them, so they must not call routines built with `COMPILE90`.
+- **Allocatable locals of the internal procedures in `aorsa2dMain.F` are SAVEd too.** Deallocate them at the end, or the
+  second toroidal mode stops.
 - **Few interfaces are checked.** Most routines are external with long positional argument lists. Check every call
   site when changing a signature.
 - **Module dependencies are listed by hand** in the makefile. A new file needs an `OBJ_FILES` entry; a new `use`

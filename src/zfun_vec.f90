@@ -13,7 +13,7 @@ module zfun_vec
 
   implicit none
   private
-  public :: zfun_vec_init, z_approx_vec
+  public :: zfun_vec_init, z_approx_vec, zw_vec, broadening, nblock
 
   integer, parameter :: nz = 21, ndeg = 9, ncell = 80, nblock = 128
   real(r8), parameter :: cells_per_unit = 8
@@ -95,17 +95,46 @@ contains
     logical, intent(in) :: has_im
     real(r8), intent(in), dimension(n) :: kpar, zr, zi, gam
     real(r8), intent(out), dimension(n) :: z0r, z0i, z1r, z1i, z2r, z2i
-    integer :: i1, m
-    do i1 = 1, n, nblock
-       m = min(nblock, n - i1 + 1)
+    real(r8), dimension(nblock) :: fs, s1, g, h, fr, fi, wr, wi
+    integer :: i1, m, i, k
+    do i1 = 0, n - 1, nblock
+       m = min(nblock, n - i1)
+       call broadening(m, kpar(i1+1), gam(i1+1), fs, s1)
+       !$omp simd
+       do i = 1, m
+          g(i) = fs(i)*zr(i1+i)
+       end do
+       if (has_im) h(1:m) = fs(1:m)*zi(i1+1:i1+m)
+       call zw_vec(m, has_im, g, h, fr, fi, wr, wi)
+       !$omp simd private(k)
+       do i = 1, m
+          k = i1 + i
+          z0r(k) = fs(i)*fr(i); z0i(k) = fs(i)*fi(i)
+          z1r(k) = s1(i)*wr(i); z1i(k) = s1(i)*wi(i)
+          z2r(k) = fs(i)*g(i)*wr(i); z2i(k) = fs(i)*g(i)*wi(i)
+       end do
        if (has_im) then
-          call block_complex(m, kpar(i1), zr(i1), zi(i1), gam(i1), z0r(i1), z0i(i1), z1r(i1), z1i(i1), &
-               z2r(i1), z2i(i1))
-       else
-          call block_real(m, kpar(i1), zr(i1), gam(i1), z0r(i1), z0i(i1), z1r(i1), z1i(i1), z2r(i1), z2i(i1))
+          !$omp simd private(k)
+          do i = 1, m
+             k = i1 + i
+             z2r(k) = z2r(k) - fs(i)*h(i)*wi(i); z2i(k) = z2i(k) + fs(i)*h(i)*wr(i)
+          end do
        end if
     end do
   end subroutine z_approx_vec
+
+  ! Z(z) and w = 1 + z Z(z) for z = g + i h, n <= nblock. h is not used if .not. has_im.
+  subroutine zw_vec(n, has_im, g, h, fr, fi, wr, wi)
+    integer, intent(in) :: n
+    logical, intent(in) :: has_im
+    real(r8), intent(in) :: g(n), h(n)
+    real(r8), intent(out), dimension(n) :: fr, fi, wr, wi
+    if (has_im) then
+       call zw_complex(n, g, h, fr, fi, wr, wi)
+    else
+       call zw_real(n, g, fr, fi, wr, wi)
+    end if
+  end subroutine zw_vec
 
   ! fs: fgam with the sign of k_par, so that z = fs*zeta. s1: |fs| with the sign of z1.
   subroutine broadening(n, kpar, gam, fs, s1)
@@ -129,18 +158,16 @@ contains
     end do
   end subroutine broadening
 
-  subroutine block_real(n, kpar, zr, gam, z0r, z0i, z1r, z1i, z2r, z2i)
+  subroutine zw_real(n, g, fr, fi, wr, wi)
     integer, intent(in) :: n
-    real(r8), intent(in), dimension(n) :: kpar, zr, gam
-    real(r8), intent(out), dimension(n) :: z0r, z0i, z1r, z1i, z2r, z2i
-    real(r8), dimension(nblock) :: fs, s1, g, fr, fi, wr, wi, gn, sr, si
+    real(r8), intent(in) :: g(n)
+    real(r8), intent(out), dimension(n) :: fr, fi, wr, wi
+    real(r8), dimension(nblock) :: gn, sr, si
     real(r8) :: o, ex, d, pr, pi
-    integer :: i, j, k, ic, m, near(nblock)
+    integer :: i, j, k, ic, m, near(nblock+1)
 
-    call broadening(n, kpar, gam, fs, s1)
     !$omp simd private(o, ex)
     do i = 1, n
-       g(i) = fs(i)*zr(i)
        ! |z| >= 5: asymptotic series
        ex = max(g(i)*g(i), 25._r8)
        o = 1/ex
@@ -155,7 +182,6 @@ contains
     do i = 1, n
        near(m+1) = i
        m = m + merge(1, 0, g(i)*g(i) < 25)
-       if (m == nblock) exit
     end do
     do k = 1, m
        gn(k) = g(near(k))
@@ -177,28 +203,19 @@ contains
        fr(i) = sr(k); fi(i) = si(k)
        wr(i) = 1 + g(i)*fr(i); wi(i) = g(i)*fi(i)
     end do
+  end subroutine zw_real
 
-    !$omp simd
-    do i = 1, n
-       z0r(i) = fs(i)*fr(i); z0i(i) = fs(i)*fi(i)
-       z1r(i) = s1(i)*wr(i); z1i(i) = s1(i)*wi(i)
-       z2r(i) = fs(i)**2*zr(i)*wr(i); z2i(i) = fs(i)**2*zr(i)*wi(i)
-    end do
-  end subroutine block_real
-
-  subroutine block_complex(n, kpar, zr, zi, gam, z0r, z0i, z1r, z1i, z2r, z2i)
+  subroutine zw_complex(n, g, h, fr, fi, wr, wi)
     integer, intent(in) :: n
-    real(r8), intent(in), dimension(n) :: kpar, zr, zi, gam
-    real(r8), intent(out), dimension(n) :: z0r, z0i, z1r, z1i, z2r, z2i
-    real(r8), dimension(nblock) :: fs, s1, g, h, fr, fi, wr, wi, gn, hn, sr, si, ea, ph
+    real(r8), intent(in), dimension(n) :: g, h
+    real(r8), intent(out), dimension(n) :: fr, fi, wr, wi
+    real(r8), dimension(nblock) :: gn, hn, sr, si, ea, ph
     real(r8) :: za, a, b, o, or, oi, qr, qi, pr, pi, t
     complex(r8) :: fu, w1
-    integer :: i, j, k, m, near(nblock)
+    integer :: i, j, k, m, near(nblock+1)
 
-    call broadening(n, kpar, gam, fs, s1)
     !$omp simd private(za, or, oi, qr, qi, pr, pi, t, j)
     do i = 1, n
-       g(i) = fs(i)*zr(i); h(i) = fs(i)*zi(i)
        ! |z| >= 5: asymptotic series in q = 1/z**2
        za = max(g(i)*g(i) + h(i)*h(i), 25._r8)
        or = g(i)/za; oi = -h(i)/za
@@ -217,7 +234,6 @@ contains
     do i = 1, n
        near(m+1) = i
        m = m + merge(1, 0, g(i)*g(i) + h(i)*h(i) < 25)
-       if (m == nblock) exit
     end do
     if (m > 0) then
        do k = 1, m
@@ -260,14 +276,6 @@ contains
        call zfun_w(cmplx(g(i), h(i), r8), fu, w1)
        fr(i) = real(fu); fi(i) = aimag(fu); wr(i) = real(w1); wi(i) = aimag(w1)
     end do
-
-    !$omp simd private(pr, pi)
-    do i = 1, n
-       z0r(i) = fs(i)*fr(i); z0i(i) = fs(i)*fi(i)
-       z1r(i) = s1(i)*wr(i); z1i(i) = s1(i)*wi(i)
-       pr = zr(i)*wr(i) - zi(i)*wi(i); pi = zr(i)*wi(i) + zi(i)*wr(i)
-       z2r(i) = fs(i)**2*pr; z2i(i) = fs(i)**2*pi
-    end do
-  end subroutine block_complex
+  end subroutine zw_complex
 
 end module zfun_vec
