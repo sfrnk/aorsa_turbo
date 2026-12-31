@@ -103,11 +103,10 @@ c      parameter (mmodesmax = 450)
       real capr(nxmx), xprime(nxmx), x(nxmx), dx, dxc
 
 
-      real, dimension(:),   allocatable :: x_fine
-      real, dimension(:),   allocatable :: y_fine
-      real, dimension(:),   allocatable :: capr_fine
-      real, dimension(:,:), allocatable :: rho_fine
-      real dx_fine, dy_fine
+      integer maxpair, npair
+      parameter (maxpair = nnodex_fine * nnodey_fine)
+      integer, allocatable :: ipair(:, :)
+      real, allocatable :: wpair(:, :)
 
       real rhon(nrhomax),   wdoti1avg(nrhomax), wdoti2avg(nrhomax),
      &  wdoti3avg(nrhomax), wdoti4avg(nrhomax), wdoti5avg(nrhomax),
@@ -208,9 +207,6 @@ c      parameter (mmodesmax = 450)
 *     set default values of input data:
 *     ---------------------------------
 
-      if (allocated(capr_fine)) then
-         deallocate(capr_fine)
-      end if
       nnoderho = nmodesx/2 !50  !JCW bad magic number
 
       rant = 1.6
@@ -369,69 +365,15 @@ c      rhomax = 1.0
       end do
 
       
-      allocate(x_fine(nnodex_fine) )
-      allocate(y_fine(nnodey_fine) )
-      allocate(capr_fine(nnodex_fine) )
-      allocate(rho_fine(nnodex_fine, nnodey_fine) )
-
-*     -----------------------------
-*     Define fine x mesh: x_fine(i)
-*     x_fine(i) : 0 to xmax
-*     -----------------------------
-      dx_fine = xmax / nnodex_fine
-
-      do i = 1, nnodex_fine
-         x_fine(i) = (i - 1) * dx_fine
-     &      + dx_fine / 2.0
-         capr_fine(i) = rt + x_fine(i) + xwleft
-      end do
-
-
-
-*     -----------------------------
-*     Define fine y mesh: y_fine(j)
-*     y_fine(j) : 0 to ymax
-*     -----------------------------
-      dy_fine = ymax / nnodey_fine
-
-      do j = 1, nnodey_fine
-         y_fine(j) = (j - 1) * dy_fine
-     &      + dy_fine / 2.0
-      end do
-
-*     ----------------------------------
-*     Interpolate rho onto fine 2-D grid
-*     ----------------------------------
-
-      do i = 1, nnodex_fine
-         do j = 1, nnodey_fine
-
-            call intplt2(x_fine(i), y_fine(j), rho_fine(i,j),
-     &         nnodex, nnodey, rho, nxmx, nymx, dx, dy)
-
-         end do
-      end do
-
-
-
-*     ----------------------------------------------
-*     Calculate the differential volume on half mesh:
-*     ---------------------------------------------- 
-     
-      dvol  = 0.0
-      darea = 0.0           
-     
-      do i = 1, nnodex_fine
-         do j = 1, nnodey_fine
-            n = int(rho_fine(i,j) / drho) + 1
-            if(n .le. nnoderho .and. n .ge. 1)then
-               dvol(n) = dvol(n)+ dx_fine * dy_fine *twopi *capr_fine(i)
-               darea(n) = darea(n)+ dx_fine * dy_fine !JCW * capr_fine(i)/ rt
-            end if
-         end do
-      end do
-      
-
+*     --------------------------------------------------------------
+*     Weights of the flux surface averages and differential volumes,
+*     on a fine 2-D grid
+*     --------------------------------------------------------------
+      allocate(ipair(3, maxpair), wpair(0:5, maxpair))
+      call flux_weights(rho, nxmx, nymx, nnodex, nnodey, dx, dy,
+     &   rt + xwleft, xmax, ymax, nnodex_fine, nnodey_fine,
+     &   nnoderho, drho, nrhomax, maxpair, npair, ipair, wpair,
+     &   dvol, darea)
 
 *     --------------------------------------------
 *     Calculate the integrated volume on even mesh:
@@ -451,88 +393,37 @@ c      rhomax = 1.0
 *     -------------------------
 
       call fluxavg2(redotje, redotjeavg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj1, redotj1avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj2, redotj2avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj3, redotj3avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj4, redotj4avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj5, redotj5avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotj6, redotj6avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(redotji, redotjiavg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(xjprl, xjprlavg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdote, wdoteavg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti1, wdoti1avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti2, wdoti2avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti3, wdoti3avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti4, wdoti4avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti5, wdoti5avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-
+     &   nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(wdoti6, wdoti6avg, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, rt,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
-     
-     
-
-     
+     &   nnoderho, npair, ipair, wpair, dvol)
 *     --------------------------------------------
 *     Integrate flux averaged quantities over rhon:
 *     --------------------------------------------
@@ -738,10 +629,7 @@ c      rhomax = 1.0
 
 
 
-      deallocate(x_fine)
-      deallocate(y_fine)
-      deallocate(capr_fine)
-      deallocate(rho_fine)
+      deallocate(ipair, wpair)
 
       return
       end
@@ -922,70 +810,138 @@ c
 c***************************************************************************
 c
 
-      subroutine fluxavg2(f, favg, nxdim, nydim, nrhodim,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, r0,
-     &   x_fine, y_fine, rho_fine,
-     &   nnodex_fine, nnodey_fine, capr_fine, dx_fine, dy_fine)
+      subroutine flux_weights(rho, nxdim, nydim, nnodex, nnodey, dx, dy,
+     &   xleft, xmax, ymax, nxf, nyf, nnoderho, drho, nrhodim,
+     &   maxpair, npair, ipair, wpair, dvol, darea)
+
+*     Flux surface averages are sums over a fine grid of nxf * nyf points, to
+*     which rho and the function are interpolated. The interpolation is
+*     linear in the function, so its weights are added up once for each pair
+*     of a grid cell and a flux surface:
+*        ipair(1:3, k): i, j of the cell and the flux surface n
+*        wpair(0:5, k): volume integrals of the interpolation weights of
+*                       f(i, j-1), f(i-1, j), f(i, j), f(i+1, j),
+*                       f(i, j+1), f(i+1, j+1)
+*     Fine points in the outermost cells are left out. There are at most as
+*     many pairs as fine points.
 
       implicit none
 
-      integer nxdim, nydim, nrhodim, nnodex, nnodey, nnoderho
-      integer n, i, j, nnodex_fine, nnodey_fine
+      integer nxdim, nydim, nnodex, nnodey, nxf, nyf, nnoderho, nrhodim
+      integer maxpair, npair, ipair(3, maxpair)
+      real rho(nxdim, nydim), dx, dy, xleft, xmax, ymax, drho
+      real wpair(0:5, maxpair), dvol(nrhodim), darea(nrhodim)
 
-      real f(nxdim, nydim), favg(nrhodim), r0, drho, dx, dy, pi, twopi
+      integer i, j, n, l, m1, m2, ic, jc, n1, n2
+      integer ix1(nnodex+1), jy1(nnodey+1), bin(nxf)
+      real dxf, dyf, twopi, xf, yf, x, y, r
+      real p(nxf), q(nyf), vol(nxf), a(0:5, nxf)
+      real acc(0:5, nnoderho)
 
-      real x_fine(nnodex_fine), y_fine(nnodey_fine),
-     &   rho_fine(nnodex_fine, nnodey_fine),
-     &   capr_fine(nnodex_fine), dx_fine, dy_fine
+      twopi = 2.0 * 3.141592654
+      dxf = xmax / nxf
+      dyf = ymax / nyf
+      dvol = 0.0
+      darea = 0.0
+      npair = 0
+      acc = 0.0
 
-      real, dimension(:,:),   allocatable :: f_fine
-      real, dimension(:),     allocatable :: vol
-      real, dimension(:),     allocatable :: fvol
+*     ix1(ic): first fine point in or after cell ic
+      ix1 = nxf + 1
+      do i = nxf, 1, -1
+         xf = (i - 1) * dxf + dxf / 2.0
+         ic = int(xf / dx) + 1
+         if (ic .le. nnodex) ix1(1:ic) = i
+         p(i) = (xf - (ic - 1) * dx) / dx
+         vol(i) = dxf * dyf * twopi * (xf + xleft)
+      end do
+      jy1 = nyf + 1
+      do j = nyf, 1, -1
+         yf = (j - 1) * dyf + dyf / 2.0
+         jc = int(yf / dy) + 1
+         if (jc .le. nnodey) jy1(1:jc) = j
+         q(j) = (yf - (jc - 1) * dy) / dy
+      end do
 
-      allocate(f_fine(nnodex_fine, nnodey_fine) )
-      allocate(fvol(nrhodim) )
-      allocate( vol(nrhodim) )
-
-*     --------------------------------
-*     Interpolate f onto fine 2-D grid
-*     --------------------------------
-
-      do i = 1, nnodex_fine
-         do j = 1, nnodey_fine
-
-            call intplt2(x_fine(i), y_fine(j), f_fine(i,j),
-     &         nnodex, nnodey, f, nxdim, nydim, dx, dy)
-
+      do jc = 2, nnodey - 1
+         do ic = 2, nnodex - 1
+            m1 = ix1(ic)
+            m2 = ix1(ic+1) - 1
+            n1 = nnoderho + 1
+            n2 = 0
+            do j = jy1(jc), jy1(jc+1) - 1
+               y = q(j)
+               do i = m1, m2
+                  x = p(i)
+                  a(0, i) = .5 * y * (y - 1.)
+                  a(1, i) = .5 * x * (x - 1.)
+                  a(2, i) = 1.0 - x**2 - y**2 + x * y
+                  a(3, i) = .5 * x * (x + 1. - 2. * y)
+                  a(4, i) = .5 * y * (y + 1. - 2. * x)
+                  a(5, i) = x * y
+                  r = rho(ic, jc-1) * a(0, i) + rho(ic-1, jc) * a(1, i)
+     &              + rho(ic, jc)   * a(2, i) + rho(ic+1, jc) * a(3, i)
+     &              + rho(ic, jc+1) * a(4, i)
+     &              + rho(ic+1, jc+1) * a(5, i)
+                  bin(i) = int(r / drho) + 1
+               end do
+               do i = m1, m2
+                  n = bin(i)
+                  if (n .gt. nnoderho .or. n .lt. 1) cycle
+                  n1 = min(n1, n)
+                  n2 = max(n2, n)
+                  do l = 0, 5
+                     acc(l, n) = acc(l, n) + vol(i) * a(l, i)
+                  end do
+                  dvol(n) = dvol(n) + vol(i)
+                  darea(n) = darea(n) + dxf * dyf
+               end do
+            end do
+            do n = n1, n2
+               if (all(acc(:, n) .eq. 0.0)) cycle
+               npair = npair + 1
+               ipair(1, npair) = ic
+               ipair(2, npair) = jc
+               ipair(3, npair) = n
+               wpair(:, npair) = acc(:, n)
+               acc(:, n) = 0.0
+            end do
          end do
       end do
-      
-      pi = 3.141592654
-      twopi = 2.0 * pi
 
-      fvol = 0.0
-      vol = 0.0
+      end
+
+c
+c***************************************************************************
+c
+
+      subroutine fluxavg2(f, favg, nxdim, nydim, nrhodim,
+     &   nnoderho, npair, ipair, wpair, dvol)
+
+*     Flux surface average of f with the weights from flux_weights
+
+      implicit none
+
+      integer nxdim, nydim, nrhodim, nnoderho, npair, ipair(3, npair)
+      integer n, i, j, k
+      real f(nxdim, nydim), favg(nrhodim), wpair(0:5, npair)
+      real dvol(nrhodim)
+
       favg = 0.0
-             
-      do i = 1, nnodex_fine
-         do j = 1, nnodey_fine
-            n = int(rho_fine(i,j) / drho) + 1
-            if (n .le. 0) then
-               write(*,*) 'fvol',i,j,drho ,rho_fine(i,j),n
-            end if
-            if(n .le. nnoderho)then
-               fvol(n) = fvol(n) + dx_fine * dy_fine 
-     &                              * twopi * capr_fine(i) * f_fine(i,j)
-               vol(n) =  vol(n) + dx_fine * dy_fine *twopi *capr_fine(i)
-            end if
-         end do
+      do k = 1, npair
+         i = ipair(1, k)
+         j = ipair(2, k)
+         n = ipair(3, k)
+         favg(n) = favg(n)
+     &      + f(i, j-1) * wpair(0, k) + f(i-1, j) * wpair(1, k)
+     &      + f(i, j)   * wpair(2, k) + f(i+1, j) * wpair(3, k)
+     &      + f(i, j+1) * wpair(4, k) + f(i+1, j+1) * wpair(5, k)
       end do
 
-
-      do n = 1, nnoderho 
-         favg(n) = 0.0
-         if(vol(n) .ne. 0.0)favg(n) = fvol(n) / vol(n)
+      do n = 1, nnoderho
+         if(dvol(n) .ne. 0.0)favg(n) = favg(n) / dvol(n)
       end do
-      
+
       do n = 2, nnoderho - 1
          if(favg(n) .eq. 0.0)then
             favg(n) = (favg(n-1) + favg(n+1)) / 2.0
@@ -995,14 +951,6 @@ c
       if (favg(1) .eq. 0.0) favg(1) = favg(2)
       if (favg(nnoderho) .eq. 0.0) favg(nnoderho) = favg(nnoderho - 1)
 
-      deallocate(f_fine)
-      deallocate(fvol)
-      deallocate(vol)
-
-  100 format (1i10, 1p,8e12.4)
-  102 format (2i10)
-  
-      return
       end
 
 c
