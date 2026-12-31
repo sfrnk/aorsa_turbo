@@ -235,8 +235,8 @@
                                         !     if (nsmooth .eq. 0) derivatives are NOT smoothed
                                         !     if (nsmooth .ne. 0) derivatives are smoothed nsmooth times (default: 4 times)
                                           
-      integer :: eqdsk_special = 0      !     if (eqdsk_special .eq.  0) regular geqdsk (default)
-                                        !     if (eqdsk_special .ne.  0) special eqdsk for Alcator-C lower hybrid
+      integer :: eqdsk_special = 0      !     no longer used: must be 0. The special equilibrium for Alcator-C lower
+                                        !     hybrid was removed; it is in commit bb2b3f9 (eqdsk_setup2)
       logical :: nphi_sum_only = .false.!-----if (nphi_sum_only .eq. .true.) skip aorsa and just sum the modes for nphi_number > 1
                                         !-----if (nphi_sum_only .eq. .false.) run aorsa and sum modes if nphi_number > 1 (default)
 
@@ -303,10 +303,6 @@
                                           
       integer :: i_sav = 0
       integer :: j_sav = 0      
-      integer :: i_sav1 = 0
-      integer :: j_sav1 = 0      
-      integer :: i_sav2 = 0
-      integer :: j_sav2 = 0      
       integer :: isolve = 1             !-----isolve = flag determining whether wave solution is calculated or not
                                         !     if(isolve .ne. 0) wave solution is calculated (default)
                                         !     if(isolve .eq. 0) wave solutions is read from file='fields_fourier'

@@ -5,8 +5,6 @@
 *     Anistropic resolution
 *      
 *     This version 24 includes odd-order derivative in the conductivity
-*     Special eqdsk_setup for Alcator-C lower hybrid
-*        (eqdsk_special .ne. 0)
 *     Does not change the sign of psi for abnormal eqdsks
 *     Uses simple but slower load and solve
 *     - good out to the outer box wall
@@ -1105,6 +1103,9 @@ c     only set at interior points with rho below rhomax
          use_fourier_z2 = .true.
       end if
 
+      if (eqdsk_special .ne. 0) stop
+     &   'eqdsk_special: the special equilibrium was removed'
+
 
 *     -------------------------------------------
 *     Set the remainder of the nphi_array to zero
@@ -1747,21 +1748,12 @@ c         write(15, 7017)rhoi10
       if(igeom .eq. 5) then
 
          call profstart('eqdsk_setup')
-         if(eqdsk_special .eq. 0) then
-            call eqdsk_setup(myid, eqdsk, nmodesx, nmodesy,
+         call eqdsk_setup(myid, eqdsk, nmodesx, nmodesy,
      &      rwleft, rwright, ytop, ybottom,
      &      rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
      &      bxn, byn, bzn, bmod, psi_pol2d, rho_pol2d, qsafety,
      &      bmod_mid,  capr_bpol_mid2,  capr_bpol_mid, rho_tor2d,
      &      i_psi_eq, dldb_tot12, dldbavg, n_prof_flux, rhomax)
-         else
-            call eqdsk_setup2(myid, eqdsk, nmodesx, nmodesy,
-     &      rwleft, rwright, ytop, ybottom,
-     &      rmaxis, zmaxis, b0, psio, psimag, psi_tor_max,
-     &      bxn, byn, bzn, bmod, psi_pol2d, rho_pol2d, qsafety,
-     &      bmod_mid,  capr_bpol_mid2,  capr_bpol_mid, rho_tor2d,
-     &      i_psi_eq, dldb_tot12, dldbavg, n_prof_flux, rhomax)
-         end if
 
          call profend('eqdsk_setup')
          call blacs_barrier(icontxt, 'All')
@@ -2591,79 +2583,12 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
 
 
 
-         if (ndisti1 .eq. 1) then
-            !read CQL nc file and write text file with f_cart
-            if(myid==0) call cql3d_setup1(netcdf_file1,nuper,nupar,
-     &                                xmi1, enorm_factor, vc1_mks_cql3d)
-            vc1_cgs_cql3d = vc1_mks_cql3d * 100.
-
-            call blacs_barrier(icontxt, 'All')
-
-            call get_open('cql3d.out')
-
-!           ---------------------------------------------
-!           Read data from CQL3D in u_perp and u_parallel
-!           ---------------------------------------------
-
-            call get_integers(nuper)
-            call get_integers(nupar)
-            call get_integers(n_psi)
-
-            call get_reals(vc1_mks, digits=10)
-            call get_reals(UminPara, UmaxPara, digits=10)
-
-            call get_reals(rho_a(1:n_psi), 10)
-            call get_reals(uperp(1:nuper), 10)
-            call get_reals(upara(1:nupar), 10)
-
-            call get_reals(f1_cql_cart(1:nuper, 1:nupar, 1:n_psi), 10)
-
-            call get_reals(df1_cql_uprp(1:nuper, 1:nupar, 1:n_psi), 10)
-
-            call get_reals(df1_cql_uprl(1:nuper, 1:nupar, 1:n_psi), 10)
-
-            call get_close
-
-         end if
-
-         call blacs_barrier(icontxt, 'All')
-
-         if (ndisti2 .eq. 1) then
-
-            if(myid.eq.0) call cql3d_setup2(netcdf_file2, nuper, nupar,
-     &                                xmi2, enorm_factor, vc2_mks_cql3d)
-
-            vc2_cgs_cql3d = vc2_mks_cql3d * 100.
-
-            call blacs_barrier(icontxt, 'All')
-
-            call get_open('cql3d_f2.out')
-
-!           ---------------------------------------------
-!           Read data from CQL3D in u_perp and u_parallel
-!           ---------------------------------------------
-
-            call get_integers(nuper)
-            call get_integers(nupar)
-            call get_integers(n_psi)
-
-            call get_reals(vc2_mks, digits=10)
-            call get_reals(UminPara, UmaxPara, digits=10)
-
-            call get_reals(rho_a(1:n_psi), 10)
-            call get_reals(uperp(1:nuper), 10)
-            call get_reals(upara(1:nupar), 10)
-
-            call get_reals(f2_cql_cart(1:nuper, 1:nupar, 1:n_psi), 10)
-
-            call get_reals(df2_cql_uprp(1:nuper, 1:nupar, 1:n_psi), 10)
-
-            call get_reals(df2_cql_uprl(1:nuper, 1:nupar, 1:n_psi), 10)
-            call get_close
-
-         end if
-
-
+         if (ndisti1 .eq. 1) call read_distribution(1, netcdf_file1,
+     &      xmi1, vc1_mks_cql3d, vc1_cgs_cql3d, vc1_mks,
+     &      f1_cql_cart, df1_cql_uprp, df1_cql_uprl)
+         if (ndisti2 .eq. 1) call read_distribution(2, netcdf_file2,
+     &      xmi2, vc2_mks_cql3d, vc2_cgs_cql3d, vc2_mks,
+     &      f2_cql_cart, df2_cql_uprp, df2_cql_uprl)
 
          call profend('CQL3D distributions')
 
@@ -5332,25 +5257,11 @@ c            end if
 
       call profstart('checkx, checky, checkz')
 
-      call checkx(myid, idiag, jdiag, nkx1, nkx2, nky1, nky2,
-     1   fdksav, feksav, ffksav, ealphak, ebetak, ebk,
-     1   xb, xc, xd, nkdim1, nkdim2, mkdim1, mkdim2,
-     1   nnodex, nnodey, nxmx, nymx, xprime, yprime,
-     1   idiag, jdiag, 1)
-
-      call checky(myid, idiag, jdiag, nkx1, nkx2, nky1, nky2,
-     1   fgksav, faksav, fpksav, ealphak, ebetak, ebk,
-     1   xb, xc, xd, nkdim1, nkdim2, mkdim1, mkdim2,
-     1   nnodex, nnodey, nxmx, nymx, xprime, yprime,
-     1   idiag, jdiag, 1)
-
-      call checkz(myid, idiag, jdiag, nkx1, nkx2, nky1, nky2,
-     1   frksav, fqksav, fsksav, ealphak, ebetak, ebk,
-     1   xb, xc, xd, nkdim1, nkdim2, mkdim1, mkdim2,
-     1   nnodex, nnodey, nxmx, nymx, xprime, yprime,
-     1   idiag, jdiag, 1)
-
-
+      if (myid .eq. 0) then
+         call check_row('u', fdksav, feksav, ffksav, xb(idiag, jdiag))
+         call check_row('v', fgksav, faksav, fpksav, xc(idiag, jdiag))
+         call check_row('w', frksav, fqksav, fsksav, xd(idiag, jdiag))
+      end if
 
       call profend('checkx, checky, checkz')
 
@@ -6532,35 +6443,27 @@ c                 c_ehst = 1.0
 !*     -------------------------
 !*     Integrate antenna current
 !*     -------------------------
-      call sgrator(x, y, pcre, 1, nnodex, 1, nnodey, pcrto2,
-     &   capr, rt,  nxmx, nymx)
-      call sgrator(x, y, pcim, 1, nnodex, 1, nnodey, pcito2,
-     &   capr, rt, nxmx, nymx)
+      pcrto2 = total(pcre)
+      pcito2 = total(pcim)
 
 
 !*     ---------------------------
 !*     Integrate 1/2 Re (E* dot J):
 !*     ---------------------------
-      call sgrator(x, y, redotj, 1, nnodex, 1, nnodey, ptot,
-     &   capr, rt,  nxmx, nymx)
+      ptot = total(redotj)
 
-      call sgrator_core(x, y, redotj, 1, nnodex, 1, nnodey, ptot_core,
-     &   capr, rt,  nxmx, nymx, rho)
+      ptot_core = total(redotj, rho .le. 1.0)
 
-      call sgrator_edge(x, y, redotj, 1, nnodex, 1, nnodey, ptot_edge,
-     &   capr, rt,  nxmx, nymx, rho)
+      ptot_edge = total(redotj, rho .gt. 1.0)
 
 !*     ---------------
 !*     Integrate Wdot:
 !*     ---------------
-      call sgrator(x, y, wdot, 1, nnodex, 1, nnodey, ptot_wdot,
-     &   capr, rt,  nxmx, nymx)
+      ptot_wdot = total(wdot)
 
-      call sgrator_core(x, y, wdot, 1, nnodex, 1, nnodey, wdot_core,
-     &   capr, rt,  nxmx, nymx, rho)
+      wdot_core = total(wdot, rho .le. 1.0)
 
-      call sgrator_edge(x, y, wdot, 1, nnodex, 1, nnodey, wdot_edge,
-     &   capr, rt,  nxmx, nymx, rho)
+      wdot_edge = total(wdot, rho .gt. 1.0)
 
 
 !*     -----------------
@@ -7376,26 +7279,17 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
 *     Integrate individual species Estar dot J on solution mesh:
 *     ----------------------------------------------------------
 
-      call sgrator(x, y, redotje, 1, nnodex, 1, nnodey, pedotje,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj1, 1, nnodex, 1, nnodey, pedotj1,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj2, 1, nnodex, 1, nnodey, pedotj2,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj3, 1, nnodex, 1, nnodey, pedotj3,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj4, 1, nnodex, 1, nnodey, pedotj4,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj5, 1, nnodex, 1, nnodey, pedotj5,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotj6, 1, nnodex, 1, nnodey, pedotj6,
-     &   capr, rt, nxmx, nymx)
+      pedotje = total(redotje)
+      pedotj1 = total(redotj1)
+      pedotj2 = total(redotj2)
+      pedotj3 = total(redotj3)
+      pedotj4 = total(redotj4)
+      pedotj5 = total(redotj5)
+      pedotj6 = total(redotj6)
 
 
-      call sgrator(x, y, redotjs, 1, nnodex, 1, nnodey, pedotjs,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, redotjt, 1, nnodex, 1, nnodey, pedotjt,
-     &   capr, rt, nxmx, nymx)
+      pedotjs = total(redotjs)
+      pedotjt = total(redotjt)
 
       if (eqtype=='mirror') then !JCW mirror
          call sgrator1(x, y, abs(xjz), 1, nnodex, 1, nnodey, i_ant,
@@ -7405,34 +7299,23 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
      &        capr, rt, nxmx, nymx , j_cur_max)
       end if
 
-      call sgrator(x, y, xjprl, 1, nnodex, 1, nnodey, xjtot,
-     &   capr, rt,  nxmx, nymx)
+      xjtot = total(xjprl)
 
-      call sgrator(x, y, wdote, 1, nnodex, 1, nnodey, pe,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti1, 1, nnodex, 1, nnodey, pi1,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti2, 1, nnodex, 1, nnodey, pi2,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti3, 1, nnodex, 1, nnodey, pi3,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti4, 1, nnodex, 1, nnodey, pi4,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti5, 1, nnodex, 1, nnodey, pi5,
-     &   capr, rt, nxmx, nymx)
-      call sgrator(x, y, wdoti6, 1, nnodex, 1, nnodey, pi6,
-     &   capr, rt, nxmx, nymx)
+      pe = total(wdote)
+      pi1 = total(wdoti1)
+      pi2 = total(wdoti2)
+      pi3 = total(wdoti3)
+      pi4 = total(wdoti4)
+      pi5 = total(wdoti5)
+      pi6 = total(wdoti6)
 
 
 
-      call sgrator(x, y, wdot, 1, nnodex, 1, nnodey, pt,
-     &   capr, rt, nxmx, nymx)
+      pt = total(wdot)
 
-      call sgrator(x, y, fyp, 1, nnodex, 1, nnodey, fyptot,
-     &   capr, rt, nxmx, nymx)
+      fyptot = total(fyp)
 
-      call sgrator(x, y, fz0, 1, nnodex, 1, nnodey, fz0tot,
-     &   capr, rt, nxmx, nymx)
+      fz0tot = total(fz0)
 
 *     -------------------------
 *     Do flux surface averages:
@@ -9325,6 +9208,114 @@ c      write(6,*) "finished plots; starting deallocation"
       contains
 
 *     ==================================================================
+*     Integral of f * R over the cross-section, or over the cells whose
+*     lower left corner is in the region
+*     ==================================================================
+      real function total(f, region)
+      real, intent(in) :: f(nxmx, nymx)
+      logical, intent(in), optional :: region(nxmx, nymx)
+      integer :: i, j
+      real :: dx, dy
+      total = 0.0
+      do i = 1, nnodex - 1
+         dx = x(i+1) - x(i)
+         do j = 1, nnodey - 1
+            dy = y(j+1) - y(j)
+            if (present(region)) then
+               if (.not. region(i,j)) cycle
+            end if
+            total = total + dx * dy* (capr(i)   * f(i, j)
+     &                              + capr(i+1) * f(i+1, j)
+     &                              + capr(i)   * f(i, j+1)
+     &                              + capr(i+1) * f(i+1, j+1) ) / 4.0
+         end do
+      end do
+      end function total
+
+*     ==================================================================
+*     Check of one row of the matrix: its product with the solution should
+*     be the right-hand side
+*     ==================================================================
+      subroutine check_row(name, a1, a2, a3, rhs)
+      character(*), intent(in) :: name
+      complex, intent(in), dimension(nkdim1:nkdim2, mkdim1:mkdim2) ::
+     &   a1, a2, a3
+      complex, intent(in) :: rhs
+      complex :: term1, term2, term3
+      integer :: n, m, nc, mc, iu, unit
+
+      term1 = 0.0
+      term2 = 0.0
+      term3 = 0.0
+      do n = nkx1, nkx2
+         do m = nky1, nky2
+            term1 = term1 + a1(n, m) * ealphak(n, m)
+            term2 = term2 + a2(n, m) * ebetak(n, m)
+            term3 = term3 + a3(n, m) * ebk(n, m)
+         end do
+      end do
+
+      nc = nnodex / 2
+      mc = nnodey / 2
+      do iu = 1, 2
+         unit = merge(15, 6, iu == 1)
+         write(unit, 910)
+         write(unit, 930) name
+         write(unit, 920)
+         write(unit, 940)
+         write(unit, 920)
+         write(unit, 900) idiag, jdiag, xprime(idiag), yprime(jdiag),
+     &      term1 + term2 + term3, rhs
+         write(unit, 901) term1, term2, term3
+         write(unit, 901) ealphak(nc,mc), ebetak(nc,mc), ebk(nc,mc)
+         write(unit, 901) a1(nc,mc), a2(nc,mc), a3(nc,mc)
+      end do
+  900 format(i5, i5, 1p9e12.3)
+  901 format(10x, 1p9e12.3)
+  910 format ("1")
+  920 format ("0")
+  930 format(3x, " ", a, " diagnostics")
+  940 format(" ", "   i", "    j", 4x, " x(i) ", 6x, " y(j) ",
+     &                    6x,  "re lhs", 6x, "im lhs", 6x,
+     &                         "re rhs", 6x, "im rhs")
+      end subroutine check_row
+
+*     ==================================================================
+*     CQL3D distribution of ion species isp: f and its derivatives in
+*     u_perp and u_par on every flux surface, from the netCDF file.
+*     Rank 0 converts it to text, which all ranks read.
+*     ==================================================================
+      subroutine read_distribution(isp, ncfile, xm, vc_mks_cql3d,
+     &   vc_cgs_cql3d, vc_mks, f, dfduprp, dfduprl)
+      integer, intent(in) :: isp
+      character(*), intent(in) :: ncfile
+      real, intent(in) :: xm
+      real, intent(inout) :: vc_mks_cql3d, vc_cgs_cql3d, vc_mks
+      real, intent(inout), dimension(:,:,:) :: f, dfduprp, dfduprl
+
+      if (myid == 0) call cql3d_setup(isp, ncfile, nuper, nupar, xm,
+     &   enorm_factor, vc_mks_cql3d)
+      vc_cgs_cql3d = vc_mks_cql3d * 100.
+      call blacs_barrier(icontxt, 'All')
+
+      if (isp == 1) call get_open('cql3d.out')
+      if (isp == 2) call get_open('cql3d_f2.out')
+      call get_integers(nuper)
+      call get_integers(nupar)
+      call get_integers(n_psi)
+      call get_reals(vc_mks, digits=10)
+      call get_reals(UminPara, UmaxPara, digits=10)
+      call get_reals(rho_a(1:n_psi), 10)
+      call get_reals(uperp(1:nuper), 10)
+      call get_reals(upara(1:nupar), 10)
+      call get_reals(f(1:nuper, 1:nupar, 1:n_psi), 10)
+      call get_reals(dfduprp(1:nuper, 1:nupar, 1:n_psi), 10)
+      call get_reals(dfduprl(1:nuper, 1:nupar, 1:n_psi), 10)
+      call get_close
+      call blacs_barrier(icontxt, 'All')
+      end subroutine read_distribution
+
+*     ==================================================================
 *     Data of the conductivity kernels: geometry, species, Z table
 *     ==================================================================
       subroutine setup_waves
@@ -9834,7 +9825,7 @@ c      write(6,*) "finished plots; starting deallocation"
 *     the current of electrons is always that of a Maxwellian
       nde = ndiste
       if (for_current) nde = 0
-*     species 3 to 6 share the saved tables of sigmad_cql3d
+*     the saved tables of sigmad_cql3d are those of the last species
       i_sav = 0
       j_sav = 0
 
@@ -10283,7 +10274,7 @@ c              if (myid==0) then
      &         damping, xk_cutoff, rt, dx, dy,
      &         xkalp, xkbet, xkprl)
          case (1)
-            call sigmad_cql3d_1(i, j, n, m, rho(i,j), rho_a,
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
      &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
      &         xmi1, qi1, xn1a(i,j), xnuomi,
      &         xkti(i,j), omgci1(i,j), omgp12(i,j),
@@ -10301,12 +10292,8 @@ c              if (myid==0) then
      &         UminPara, UmaxPara, UPERP, UPARA,
      &         vc1_mks, df1_cql_uprp, df1_cql_uprl, nbessj,
      &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &         i_sav1, j_sav1, upshift, damping, xk_cutoff,
-     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet,
-     &         z0_table1, z1_table1,z2_table1, zetai_table,
-     &         dKdL_table,
-     &         dKdL_giv_1, nmax, mmax, use_new_z2, ntable,
-     &         mtable)
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
+     &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
 
             if(odd_order .ne. 0)
      &         call odd_order_derivs(i, j, n, m, nxmx, nymx,
@@ -10335,7 +10322,7 @@ c              if (myid==0) then
      &         damping, xk_cutoff, rt, dx, dy,
      &         xkalp, xkbet, xkprl)
          case (2)
-            call sigmad_cql3d_2(i, j, n, m, rho(i,j), rho_a,
+            call sigmad_cql3d(i, j, n, m, rho(i,j), rho_a,
      &         gradprlb(i,j), bmod(i,j), bmod_mid(i,j),
      &         xmi2, qi2, xn2a(i,j), xnuomi,
      &         xkti2(i,j), omgci2(i,j), omgp22(i,j),
@@ -10353,7 +10340,7 @@ c              if (myid==0) then
      &         UminPara, UmaxPara, UPERP, UPARA,
      &         vc2_mks, df2_cql_uprp, df2_cql_uprl, nbessj,
      &         nkperp, zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &         i_sav2, j_sav2, upshift, damping, xk_cutoff,
+     &         i_sav, j_sav, upshift, damping, xk_cutoff,
      &         rt, nkx2, nky2, xkprl, xkperp, xkalp, xkbet)
 
             if(odd_order .ne. 0)
@@ -10379,7 +10366,7 @@ c              if (myid==0) then
      &         vc2_mks, df2_cql_uprp, df2_cql_uprl, rho,
      &         rho_a, nbessj, nkperp,
      &         zi, eps0, v0i, omgrf, xk0, kperp_max,
-     &         i_sav2, j_sav2, upshift,
+     &         i_sav, j_sav, upshift,
      &         damping, xk_cutoff, rt, dx, dy,
      &         xkalp, xkbet, xkprl)
          case (3)

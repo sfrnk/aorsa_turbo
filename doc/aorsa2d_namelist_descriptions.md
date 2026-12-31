@@ -446,9 +446,8 @@ Take from src/aorsa2din_mod.f90
 
 					  
 
-      integer :: eqdsk_special = 0        !     if (eqdsk_special .eq.  0) regular geqdsk (default)
-
-                                          !     if (eqdsk_special .ne.  0) special eqdsk for Alcator-C lower hybrid					  					  
+      integer :: eqdsk_special = 0        !     no longer used: must be 0. The special equilibrium for Alcator-C lower
+                                          !     hybrid was removed; it is in commit bb2b3f9 (eqdsk_setup2)
 
 					  
 

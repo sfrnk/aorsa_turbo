@@ -758,53 +758,6 @@ c
       return
 
       end
-
-
-c
-c***************************************************************************
-c
-
-      subroutine intplt2(xgiv, ygiv, fout, nx, ny, f, nxmax, nymax, dx,
-     &   dy)
-
-      implicit none
-
-      integer nx, ny, nxmax, nymax, i, j
-      real x, y, xgiv, ygiv, dx, dy, p, q, a, b, c, d, fout
-      real a0, a1, a2, a3, a4, a5
-      real f(nxmax, nymax)
-
-
-      x = abs(xgiv)
-      y = abs(ygiv)
-      fout = 100000.0
-
-      i = int(x / dx) + 1
-      j = int(y / dy) + 1
-
-      if (i .ge. nx) return
-      if (j .ge. ny) return
-      if (i .le. 1) return
-      if (j .le. 1) return
-
-      p = (x - (i - 1) * dx) / dx
-      q = (y - (j - 1) * dy) / dy
-
-      a0 = .5 * q * (q - 1.)
-      a1 = .5 * p * (p - 1.)
-      a2 = 1.0 - p**2 - q**2 + p * q
-      a3 = .5 * p * (p + 1. - 2. * q)
-      a4 = .5 * q * (q + 1. - 2. * p)
-      a5 = p * q
-
-
-      fout = f(i, j-1) * a0 + f(i-1, j) * a1 + f(i,j) * a2
-     &     + f(i+1, j) * a3 + f(i, j+1) * a4 + f(i+1, j+1) * a5
-
-      return
-
-
-      end
       
 c
 c***************************************************************************

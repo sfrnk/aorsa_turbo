@@ -1526,17 +1526,9 @@ c              ntilda_real(i,j,k) = real(ntilda(i,j,k))
 *     --------------------------------
 *     Integrate edotj over 3-D volume:
 *     --------------------------------
-      call sgrate_3d(capr, capz, phi3d, redotj,
-     &               1, nnodex, 1, nnodey, 1, nphi3d,
-     &               ptotal, capr, nxmx, nymx, nphimx)
-
-      call sgrate_3d_edge(capr, capz, phi3d, redotj,
-     &               1, nnodex, 1, nnodey, 1, nphi3d,
-     &               ptotal_edge, capr, nxmx, nymx, nphimx, rho)
-
-      call sgrate_3d_core(capr, capz, phi3d, redotj,
-     &               1, nnodex, 1, nnodey, 1, nphi3d,
-     &               ptotal_core, capr, nxmx, nymx, nphimx, rho)
+      ptotal = total_3d(redotj)
+      ptotal_edge = total_3d(redotj, rho .gt. 1.0)
+      ptotal_core = total_3d(redotj, rho .le. 1.0)
 
       fedge = ptotal_edge / ptotal * 100.0
       fcore = ptotal_core / ptotal * 100.0
@@ -2806,36 +2798,29 @@ c
 c***************************************************************************
 c
 
-      subroutine sgrate_3d(x, y, phi, f, nx1, nx2, ny1, ny2,
-     &   nphi1, nphi2, ans, capr, nxmax, nymax, nphimx)
+*     Integral of f * R over the volume, or over the part above the cells
+*     whose lower left corner is in the region
+      real function total_3d(f, region)
+      real, intent(in) :: f(nxmx, nymx, nphimx)
+      logical, intent(in), optional :: region(nxmx, nymx)
+      integer :: i, j, k
+      real :: dx, dy, dphi
 
-      implicit none
-
-      integer:: i, j, k, nx1, nx2, ny1, ny2, nphi1, nphi2
-      integer:: nxmax, nymax, nphimx
-
-      real:: f(nxmax, nxmax, nphimx), capr(nxmax),
-     &      x(nxmax), y(nymax), phi(nphimx)
-
-      real:: ans, dx, dy, dphi
-
-      ans = 0.0
-
-      do k = nphi1, nphi2 - 1
-         dphi = phi(k+1) - phi(k)
-
-         do i = nx1, nx2 - 1
-            dx = x(i+1) - x(i)
-
-            do j = ny1, ny2 - 1
-               dy = y(j+1) - y(j)
-
-               ans = ans + dx * dy * dphi *
+      total_3d = 0.0
+      do k = 1, nphi3d - 1
+         dphi = phi3d(k+1) - phi3d(k)
+         do i = 1, nnodex - 1
+            dx = capr(i+1) - capr(i)
+            do j = 1, nnodey - 1
+               dy = capz(j+1) - capz(j)
+               if (present(region)) then
+                  if (.not. region(i,j)) cycle
+               end if
+               total_3d = total_3d + dx * dy * dphi *
      &                           (capr(i)   * f(i, j, k)
      &                          + capr(i+1) * f(i+1, j, k)
      &                          + capr(i)   * f(i, j+1, k)
      &                          + capr(i+1) * f(i+1, j+1, k)
-
      &                          + capr(i)   * f(i, j, k+1)
      &                          + capr(i+1) * f(i+1, j, k+1)
      &                          + capr(i)   * f(i, j+1, k+1)
@@ -2843,110 +2828,7 @@ c
             end do
          end do
       end do
-
-
-      return
-      end subroutine
-
-c
-c***************************************************************************
-c
-
-      subroutine sgrate_3d_edge(x, y, phi, f, nx1, nx2, ny1, ny2,
-     &   nphi1, nphi2, ans, capr, nxmax, nymax, nphimx, rho)
-
-      implicit none
-
-      integer:: i, j, k, nx1, nx2, ny1, ny2, nphi1, nphi2
-      integer:: nxmax, nymax, nphimx
-
-      real:: f(nxmax, nxmax, nphimx), capr(nxmax),
-     &      x(nxmax), y(nymax), phi(nphimx), rho(nxmax, nymax)
-
-      real:: ans, dx, dy, dphi
-
-      ans = 0.0
-
-      do k = nphi1, nphi2 - 1
-         dphi = phi(k+1) - phi(k)
-
-         do i = nx1, nx2 - 1
-            dx = x(i+1) - x(i)
-
-            do j = ny1, ny2 - 1
-               dy = y(j+1) - y(j)
-
-               if (rho(i,j) .gt. 1.0) then
-
-                  ans = ans + dx * dy * dphi *
-     &                           (capr(i)   * f(i, j, k)
-     &                          + capr(i+1) * f(i+1, j, k)
-     &                          + capr(i)   * f(i, j+1, k)
-     &                          + capr(i+1) * f(i+1, j+1, k)
-
-     &                          + capr(i)   * f(i, j, k+1)
-     &                          + capr(i+1) * f(i+1, j, k+1)
-     &                          + capr(i)   * f(i, j+1, k+1)
-     &                          + capr(i+1) * f(i+1, j+1, k+1)  )/ 8.0
-                end if
-
-            end do
-         end do
-      end do
-
-
-      return
-      end subroutine
-
-c
-c***************************************************************************
-c
-
-      subroutine sgrate_3d_core(x, y, phi, f, nx1, nx2, ny1, ny2,
-     &   nphi1, nphi2, ans, capr, nxmax, nymax, nphimx, rho)
-
-      implicit none
-
-      integer:: i, j, k, nx1, nx2, ny1, ny2, nphi1, nphi2
-      integer:: nxmax, nymax, nphimx
-
-      real:: f(nxmax, nxmax, nphimx), capr(nxmax),
-     &      x(nxmax), y(nymax), phi(nphimx), rho(nxmax, nymax)
-
-      real:: ans, dx, dy, dphi
-
-      ans = 0.0
-
-      do k = nphi1, nphi2 - 1
-         dphi = phi(k+1) - phi(k)
-
-         do i = nx1, nx2 - 1
-            dx = x(i+1) - x(i)
-
-            do j = ny1, ny2 - 1
-               dy = y(j+1) - y(j)
-
-               if (rho(i,j) .le. 1.0) then
-
-                  ans = ans + dx * dy * dphi *
-     &                           (capr(i)   * f(i, j, k)
-     &                          + capr(i+1) * f(i+1, j, k)
-     &                          + capr(i)   * f(i, j+1, k)
-     &                          + capr(i+1) * f(i+1, j+1, k)
-
-     &                          + capr(i)   * f(i, j, k+1)
-     &                          + capr(i+1) * f(i+1, j, k+1)
-     &                          + capr(i)   * f(i, j+1, k+1)
-     &                          + capr(i+1) * f(i+1, j+1, k+1)  )/ 8.0
-                end if
-
-            end do
-         end do
-      end do
-
-
-      return
-      end subroutine
+      end function total_3d
 
 
 c
@@ -2986,44 +2868,6 @@ c
 
       return
       end subroutine intplt_phi
-
-      
-      subroutine intplt_real(xgiv, ygiv, fout, nx, ny, f, nxmax, nymax,
-     &   dx, dy)
-
-      implicit none
-
-      integer:: nx, ny, nxmax, nymax, n, m
-      real:: x, y, xgiv, ygiv, dx, dy, zeta, eta, a, b, c, d, fout
-      real:: f(nxmax, nymax)
-
-
-      x = abs(xgiv)
-      y = abs(ygiv)
-      fout = 0.0
-
-      n = int(x / dx) + 1
-      m = int(y / dy) + 1
-
-      if (n .ge. nx) return
-      if (m .ge. ny) return
-
-      zeta = (x - (n - 1) * dx) / dx
-      eta  = (y - (m - 1) * dy) / dy
-
-      a = f(n, m)
-      b = f(n+1 ,m) - f(n, m)
-      c = f(n, m+1) - f(n, m)
-      d = f(n+1, m+1) + f(n, m) - f(n+1, m) - f(n, m+1)
-
-      fout = a + b * zeta + c * eta + d * zeta * eta
-
-      return
-
-  900 format(1p6e12.4)
-  910 format(1p8e12.4)
-  920 format(2i10)
-      end subroutine
 
 
 

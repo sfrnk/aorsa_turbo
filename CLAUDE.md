@@ -70,7 +70,7 @@ case before overhauling any of these, and remove the entry here once it is cover
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa*.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
-- [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`, `eqdsk_special`,
+- [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
       slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
 - [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
       input is what was intended.
@@ -108,7 +108,6 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `ql_operator.f90` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value.
   In a mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
   trapped away from the midplane have no midplane pitch angle.
-- `eqdsk_setup2` (`eqdsk_special`) still stops the field-line trace at the first maximum of B, also in a mirror.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
 
 ### Open questions
@@ -145,7 +144,7 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
 `src/aorsa2dMain.F` (about 12k lines) is one main program that does nearly everything in sequence:
 
 1. Read the namelist, set up the BLACS grid, loop over toroidal modes (`nsum_loop` over `nphi_array`).
-2. Equilibrium: `eqdsk_setup` (`eqdsk_setup.f`; `eqdsk_setup2` if `eqdsk_special /= 0`), then profiles,
+2. Equilibrium: `eqdsk_setup` (`eqdsk_setup.f`), then profiles,
    flux averages and derivatives of the rotation matrix `uxx..uzz` (lab frame to local B frame).
 3. Optional non-Maxwellian distributions (`ndisti1`/`ndisti2 = 1`): `CQL3D_SETUP/` converts CQL3D netCDF to the
    text file `cql3d.out`, which all ranks read back.

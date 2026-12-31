@@ -1,5 +1,5 @@
 
-      subroutine cql3d_setup1(netcdf_file, nuper, nupar, xm, &
+      subroutine cql3d_setup(isp, netcdf_file, nuper, nupar, xm, &
      &  enorm_factor, vc_mks_cql3d)
       use size_mod
 
@@ -7,6 +7,9 @@
       use text_io
 
       IMPLICIT NONE
+      integer, intent(in) :: isp      ! ion species in the netCDF file, 1 or 2
+      integer :: iunit                ! of out237 (species 1) or out238
+      character(4) :: suffix
 
       INTEGER :: j, k, n, n_expand, ncount, number_points
       integer i, i_psi, i_theta, i_u, iflag, nproc, myid
@@ -95,12 +98,15 @@
          stop
       end if
       
-      open(unit=237,file='out237',status='unknown', form='formatted')
+      iunit = 236 + isp
+      suffix = merge('    ', '_f2 ', isp == 1)
+      open(unit=iunit, file=merge('out237', 'out238', isp == 1), &
+     &                           status='unknown', form='formatted')
 
-      open(unit=140, file='f_cql_3D.vtk', status='unknown', &
+      open(unit=140, file='f_cql_3D'//trim(suffix)//'.vtk', status='unknown', &
      &                                              form='formatted')
 
-      open(unit=50,file='cql3d.out',status='unknown', form='formatted')
+      open(unit=50,file='cql3d'//trim(suffix)//'.out',status='unknown', form='formatted')
 
 
 !     --------------------------------
@@ -154,7 +160,7 @@
 !     -------------------------------------------------
 !     Read CQL3D distribution function from netcdf file
 !     -------------------------------------------------
-      CALL netcdfr3d(netCDF_file,1)
+      CALL netcdfr3d(netCDF_file, isp)
 
       vc_mks = vc * 1.0e-02
       vc_mks_cql3d = vc_mks
@@ -181,24 +187,14 @@
       write(6, *) "wperp_cql(i_psi, n_t) = "
       write(6, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
 
-      wperp_max = wperp_cql(1, n_t)
-      do i_psi = 1, n_psi
-         wperp_max = amax1(wperp_max, wperp_cql(i_psi, n_t))
-      end do
+      wperp_max = maxval(wperp_cql(:, n_t))
 
 
       write(6, *)
       write(6, *) "wpar_cql(i_psi, n_t) = "
       write(6, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
 
-      wpar_max = wpar_cql(1, n_t)
-      do i_psi = 1, n_psi
-         wpar_max = amax1(wpar_max, wpar_cql(i_psi, n_t))
-      end do
-
-#ifdef DEBUG
-      write(*,*) 'wpar_max', wpar_max, maxval(wpar_cql(:,n_t)) 
-#endif
+      wpar_max = maxval(wpar_cql(:, n_t))
       
       write(15, *)"wperp_max = ", wperp_max, " keV"
       write(15, *)"wpar_max = ", wpar_max, " keV"
@@ -206,9 +202,13 @@
       write(6, *)"wperp_max = ", wperp_max, " keV"
       write(6, *)"wpar_max = ", wpar_max, " keV"
 
-      enorm_cql3d_joules = xm * clight**2*(sqrt( &
+!     relativistic for species 1 only
+      if (isp == 1) then
+         enorm_cql3d_joules = xm * clight**2*(sqrt( &
            & vc_mks_cql3d**2/clight**2+1)-1)
-      !JCW .5 * xm * vc_mks_cql3d**2
+      else
+         enorm_cql3d_joules = .5 * xm * vc_mks_cql3d**2
+      end if
       enorm_cql3d_kev = enorm_cql3d_joules / e / 1000.
 
 !     ----------------------------------------------------
@@ -218,8 +218,10 @@
       enorm_aorsa_joules = 1000. * enorm_aorsa_kev * e
       vc_mks_aorsa = sqrt(2.0 * enorm_aorsa_joules / xm)
 
+!     species 1 may go beyond the CQL3D grid, species 2 not
       if (enorm_factor == 0.0 .or. &
-           & enorm_aorsa_kev == enorm_cql3d_kev) then !was .gt.
+           & (isp == 1 .and. enorm_aorsa_kev == enorm_cql3d_kev) .or. &
+           & (isp /= 1 .and. enorm_aorsa_kev > enorm_cql3d_kev)) then
          vc_mks_aorsa = vc_mks_cql3d
          enorm_aorsa_joules = .5 * xm * vc_mks_aorsa**2
          enorm_aorsa_kev = enorm_aorsa_joules / e / 1000.
@@ -500,16 +502,16 @@
 !     Write data for plotting f_aorsa in u and theta
 !     ----------------------------------------------
 
-      write (237, 311) n_u
-      write (237, 311) n_psi
-      write (237, 310) vc
+      write (iunit, 311) n_u
+      write (iunit, 311) n_psi
+      write (iunit, 310) vc
 
-      call put_reals(237, u(1:n_u))
-      write (237, 311) (n_theta_(i_psi), i_psi = 1, n_psi)
-      write (237, 310) ((theta(i_theta, i_psi), &
+      call put_reals(iunit, u(1:n_u))
+      write (iunit, 311) (n_theta_(i_psi), i_psi = 1, n_psi)
+      write (iunit, 310) ((theta(i_theta, i_psi), &
      &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
 
-      call put_reals(237, [(((f_aorsa(i_theta, i_u, i_psi), &
+      call put_reals(iunit, [(((f_aorsa(i_theta, i_u, i_psi), &
      &   i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u), i_psi = 1, n_psi)])
 
 
@@ -690,19 +692,19 @@
 !     Write data for plotting in u_perp and u_parallel
 !     ------------------------------------------------
 
-      write (237, 309) NUPER
-      write (237, 309) NUPAR
-      write (237, 309) n_psi
+      write (iunit, 309) NUPER
+      write (iunit, 309) NUPAR
+      write (iunit, 309) n_psi
 
-      call put_reals(237, uperp(1:nuper))
-      call put_reals(237, upara(1:nupar))
-      call put_reals(237, &
+      call put_reals(iunit, uperp(1:nuper))
+      call put_reals(iunit, upara(1:nupar))
+      call put_reals(iunit, &
      &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
 
-      write(237, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
-      write(237, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
+      write(iunit, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
+      write(iunit, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
 
-      close (237)
+      close (iunit)
 
 
 
@@ -820,811 +822,7 @@
 
 
       return
-      END subroutine cql3d_setup1
-
-!
-!***********************************************************************
-!
-      subroutine cql3d_setup2(netcdf_file, nuper, nupar, xm, &
-     &  enorm_factor, vc_mks_cql3d)
-      use size_mod
-
-      USE read_CQL3D
-      use text_io
-
-      IMPLICIT NONE
-
-      INTEGER :: j, k, n, n_expand, ncount, number_points
-      integer i, i_psi, i_theta, i_u, iflag, nproc, myid
-      integer n_u_basis, n_theta_basis, ni, mi
-      real enorm_factor
-
-      integer, parameter :: n_u_dim = 600
-      integer, parameter :: n_theta_dim = 300
-      integer, parameter :: n_psi_dim = 64
-
-      real :: UminPara, UmaxPara, UmaxPerp, dupara, duperp, drho, drho10
-      real :: fb, dfb_du, dfb_dtheta, xn_alpha, xne, dfdth
-      real :: betat, alphat, shapen, shapet, xkt0, xnlim, xktlim, betan, alphan
-      real :: wperp_max, wpar_max
-      real :: enorm_cql3d_joules, enorm_cql3d_kev,         &
-           &     enorm_aorsa_joules, enorm_aorsa_kev,      &
-           &     vc_mks_aorsa      , vc_mks_cql3d, vc_ratio
-
-      integer :: nuper, nupar
-
-      CHARACTER(128) :: netCDF_file
-
-      real, dimension(:),   allocatable :: UPERP, UPARA
-      real, dimension(:,:), allocatable :: DFDUPER, DFDUPAR
-      real, dimension(:,:), allocatable :: f
-      real, dimension(:,:,:), allocatable :: f_cql_cart
-      real, dimension(:,:,:), allocatable :: df_cql_uprp
-      real, dimension(:,:,:), allocatable :: df_cql_uprl
-
-
-      real :: dens(n_psi_dim)
-      real :: xn(n_psi_dim), xkt(n_psi_dim), xkt_prt(n_psi_dim)
-
-      integer :: i_uperp, i_upara
-      real :: dfdu, dfdtheta
-      real :: d2fdu2, d2fdtheta2
-
-
-      real, dimension(:,:,:), allocatable :: dfdu_cql
-      real, dimension(:,:,:), allocatable :: dfdtheta_cql
-      real, dimension(:,:,:), allocatable :: f_aorsa
-
-
-      real :: f1(n_u_dim), fout
-      
-!      real :: f2(n_u_dim, n_theta_dim)
-!      real :: dfdu_(n_u_dim, n_theta_dim)
-!      real :: dfdth_(n_u_dim, n_theta_dim)
-!      real :: f_(n_u_dim, n_theta_dim)
-      real, dimension(:,:), allocatable :: f2
-      real, dimension(:,:), allocatable :: dfdu_
-      real, dimension(:,:), allocatable :: dfdth_
-      real, dimension(:,:), allocatable :: f_
-
-      integer nzfun, ibessel, lmax, lmin, ndisti2, nphi, m, nbessj
-      integer n_distribution
-      real delta0, xnuomg, xmi, qi2, omgrf, xk0, v0i
-
-      real z2, amu2, eta2, a, umax, ve3, ve, alphae, xkte, e0
-      real z3, amu3, eta3
-      real z1, amu1, eta1, xme, zeff, vmax
-      real z_alpha, amu_alpha, eta_alpha
-
-      real xktev, amu, xn0, xmi_alpha, xm
-      ! constants
-      real, parameter ::  q = 1.60218e-19, qe = -q, e=q ![J/ev]
-      complex, parameter :: zi = cmplx(0.0,1.0)
-      real, parameter ::  clight = 299792458, pi = 3.141592654, &
-     &       twopi = 2.0 * pi, &
-     &       xmu0 = 4.0*pi*1.e-7, eps0 = 1./(clight**2 * xmu0), &
-             piinv = 1.0 / pi, xmih = 1.660539e-27
-      
-      real :: xnurf, sqx, rho, xlogf, rho10
-
-      real :: theta_(n_theta_dim), u_(n_u_dim)
-      real :: u_cql
-
-      real :: fl, ugiv, thegiv, fnorm, fmin, fmax, &
-     &    vc_mks, u0, alpha, u_dbb, u_norm_mks
-
-      
-      if (n_u_dim < n_u) then
-         write(*,*) "CRITICAL max n_u_dim < cql n_u", n_u_dim,n_u
-         stop
-      end if
-
-
-      open(unit=238,file='out238',status='unknown', form='formatted')
-      open(unit=140, file='f_cql_3D_f2.vtk', status='unknown', &
-     &                                              form='formatted')
-
-      open(unit=50,file='cql3d_f2.out',status='unknown', form='formatted')
-
-
-!     --------------------------------
-!     set default values of input data:
-!     --------------------------------
-
-      n_distribution = 1
-      xktev = 17.1e+03
-      xn0 = 1.9403e+18
-      amu = 1.0
-
-      n_u_basis = 13
-      n_theta_basis = 10
-
-      rho = .10
-      ncount = 1
-
-      UmaxPara = 1.0
-      UmaxPerp = 1.0
-
-      n_expand = 0
-      lmax = 4
-
-      xnurf = 60.00E+06
-
-
-!       -----------------
-!       initialize arrays
-!       -----------------
-
-      allocate( UPERP(nuper) )
-      allocate( UPARA(nupar) )
-      allocate( dfduper(nuper, nupar) )
-      allocate( dfdupar(nuper, nupar) )
-      allocate( f(nuper, nupar) )
-
-      allocate( f_cql_cart(nuper, nupar, n_psi_dim) )
-      allocate( df_cql_uprp(nuper, nupar, n_psi_dim) )
-      allocate( df_cql_uprl(nuper, nupar, n_psi_dim) )
-
-      allocate( dfdu_cql(n_theta_dim, n_u_dim, n_psi_dim) )
-      allocate( dfdtheta_cql(n_theta_dim, n_u_dim, n_psi_dim) )
-      allocate( f_aorsa(n_theta_dim, n_u_dim, n_psi_dim) )
-
-      allocate( f2(n_u_dim, n_theta_dim) )
-      allocate( dfdu_(n_u_dim, n_theta_dim) )
-      allocate( dfdth_(n_u_dim, n_theta_dim) )
-      allocate( f_(n_u_dim, n_theta_dim) )
-
-
-!     -------------------------------------------------
-!     Read CQL3D distribution function from netcdf file
-!     -------------------------------------------------
-      CALL netcdfr3d(netCDF_file,2)
-
-      vc_mks = vc * 1.0e-02
-      vc_mks_cql3d = vc_mks
-
-!     ---------------
-!     Write some data
-!     ---------------
-
-      WRITE(6,*)
-      WRITE(6,*) "n_theta_max = ", n_theta_max
-      WRITE(6,*) "n_u = ", n_u
-      WRITE(6,*) "n_psi = ", n_psi
-      WRITE(6,*) "n_theta_(i) = ", n_theta_
-      WRITE(6,*) "vc_cql3d_cgs = ", vc, "cm/sec"
-      WRITE(6,*) "vc_cql3d_mks = ", vc_mks_cql3d, "m/sec"
-      WRITE(6,*) "n_t = ", n_t
-
-      WRITE(6,*)
-      WRITE(6,*)
-
-      write(6, *) "rho/a(i_psi)"
-      write(6, 310) (rho_a(i_psi), i_psi = 1, n_psi)
-
-      write(6, *)
-      write(6, *) "wperp_cql(i_psi, n_t) = "
-      write(6, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
-
-      write(6, *)
-      write(6, *) "wpar_cql(i_psi, n_t) = "
-      write(6, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
-
-      wperp_max = maxval(wperp_cql(:, n_t))
-      wpar_max = maxval(wpar_cql(:, n_t))
-
-      write(15, *)"wperp_max = ", wperp_max, " keV"
-      write(15, *)"wpar_max = ", wpar_max, " keV"
-
-      write(6, *)"wperp_max = ", wperp_max, " keV"
-      write(6, *)"wpar_max = ", wpar_max, " keV"
-
-      enorm_cql3d_joules = .5 * xm * vc_mks_cql3d**2
-      enorm_cql3d_kev = enorm_cql3d_joules / e / 1000.
-
-!     ----------------------------------------------------
-!     Set AORSA enorm to enorm_factor x the maximum energy
-!     ----------------------------------------------------
-      enorm_aorsa_kev =  (wperp_max + wpar_max) * enorm_factor
-
-
-      enorm_aorsa_joules = 1000. * enorm_aorsa_kev * e
-      vc_mks_aorsa = sqrt(2.0 * enorm_aorsa_joules / xm)
-
-      if (enorm_factor .eq. 0.0 .or. enorm_aorsa_kev .gt. enorm_cql3d_kev) then
-         vc_mks_aorsa = vc_mks_cql3d
-         enorm_aorsa_joules = .5 * xm * vc_mks_aorsa**2
-         enorm_aorsa_kev = enorm_aorsa_joules / e / 1000.
-      end if
-
-      vc_ratio = vc_mks_aorsa / vc_mks_cql3d
-
-      write(6, *)"enorm_cql3d_kev = ", enorm_cql3d_kev, " keV"
-      write(6, *)"enorm_aorsa_kev = ", enorm_aorsa_kev, " keV"
-
-      write(15, *)"enorm_cql3d_kev = ", enorm_cql3d_kev, " keV"
-      write(15, *)"enorm_aorsa_kev = ", enorm_aorsa_kev, " keV"
-
-
-      write(6, *)
-      write(6, *) "u(i_u) ="
-      write(6, 310) (u(i_u), i_u = 1, n_u)
-
-
-      i_psi = 5
-      write(6, *)
-      write(6, *) "theta(i_theta, 5) = "
-      write(6, 310) (theta(i_theta, i_psi), i_theta = 1, n_theta_(i_psi))
-
-
-      if (n_distribution .eq. 0)then
-
-
-!        -------------------------------------------------------------------
-!        Isotropic Maxwellian with thermal velocity = sqrt(2.0 * xkt / xmi)
-!        -------------------------------------------------------------------
-         amu = 1.0
-         xmi =  xmih * amu
-
-         xn0 = 1.022e+19
-         xnlim = 4.84e+18
-
-         xkt0 = 2.0e+03  * e
-         xktlim = .285e+03  * e
-
-         alphan = 1.1
-         betan = 1.5
-
-         alphat = 1.9
-         betat = 1.9
-
-!        -----------------------------------------
-!        n and T profiles for isotropic Maxwellian
-!        -----------------------------------------
-         do i_psi = 1, n_psi
-
-            shapen = 0.0
-            shapet = 0.0
-
-            if(rho_a(i_psi) .le. 1.0)then
-                  shapen  = 1.0 - rho_a(i_psi)**betan
-                  shapet  = 1.0 - rho_a(i_psi)**betat
-            end if
-
-            xn(i_psi) = xnlim  + (xn0 - xnlim)   * shapen**alphan
-            xkt(i_psi)= xktlim + (xkt0 - xktlim) * shapet**alphat
-            xkt_prt(i_psi) = xkt(i_psi) / e
-
-         end do
-
-
-         do i_psi = 1, n_psi
-
-            alpha = sqrt(2.0 * xkt(i_psi) / xmi)
-!           vc_mks = 3.5 * alpha
-            u0 = vc_mks / alpha
-            fnorm = xn(i_psi) * u0**3 / pi**1.5
-
-
-            do  i_u = 1, n_u
-               do i_theta = 1, n_theta_(i_psi)
-                  f_cql(i_theta, i_u, i_psi) = exp(-u(i_u)**2 * u0**2) &
-     &                * fnorm
-               end do
-            end do
-         end do
-
-      end if
-
-!     -------------------------
-!     Slowing down distribution
-!     -------------------------
-
-      if (n_distribution .eq. 3)then
-
-         z1 = 1.0
-         amu1 = 2.0
-
-
-         z2 = 1.0
-         amu2 = 3.0
-         eta2 =  .50
-
-         z3 = 2.0
-         amu3 = 3.0
-         eta3 =  .0
-
-
-         z_alpha = 2.0
-         amu_alpha = 4.0
-
-         xme = 9.11e-31
-         xktev = 33.7E+03
-         xne = 0.7e+20
-         xkte = xktev * e
-
-         eta_alpha =  .02
-         xn_alpha = eta_alpha * xne
-         xmi_alpha = xmih * amu_alpha
-         e0 = 3.5e+06 * e
-
-         eta1 = 1.0 / z1 * (1.0 - z2 * eta2 - z3 * eta3  &
-     &                                      - z_alpha * eta_alpha)
-
-
-
-         vmax = sqrt(2.0 * e0 / xmi_alpha)
-         vc_mks = 1.1 * vmax
-         alphae = sqrt(2.0 * xkte / xme)
-         zeff = z1 / amu1 * eta1 + z2 / amu2 * eta2  &
-     &            + z3 / amu3 * eta3 + z_alpha / amu_alpha * eta_alpha
-
-         ve3 = 3.0 * sqrt(pi) * xme/xmi_alpha * zeff * alphae**3
-         ve = ve3**(1./3.)
-         A = 3.0 / (4.0 * pi * alog(1.0 + vmax**3 / ve3))
-         umax = vmax / vc_mks
-
-         u0 = vc_mks / ve
-
-!         write(6, *)
-!         write(6, *) "u0 = vc_mks / ve =", u0
-
-         fnorm = xn_alpha * u0**3 * A
-
-
-         do i_psi = 1, n_psi
-            do  i_u = 1, n_u
-               do i_theta = 1, n_theta_(i_psi)
-                  if(u(i_u) .gt. umax) then
-                     f_cql(i_theta, i_u, i_psi) = 0.0
-                  else
-                     f_cql(i_theta, i_u, i_psi) = fnorm / &
-     &                (1.0 + u(i_u)**3 * u0**3)
-                  end if
-               end do
-            end do
-         end do
-
-      end if
-
-
-
-!     ------------------------
-!     integrate to get density
-!     ------------------------
-
-       do i_psi = 1, n_psi
-
-
-          do i_theta = 1, n_theta_(i_psi)
-             theta_(i_theta) =  theta(i_theta, i_psi)
-          end do
-
-          do  i_u = 1, n_u
-             do i_theta = 1, n_theta_(i_psi)
-                f2(i_u, i_theta) = f_cql(i_theta, i_u, i_psi)
-             end do
-          end do
-
-          if (i_psi .eq. 1) then
-             call a2dmnmx(f2, n_u_dim, n_theta_dim, n_u, n_theta_(i_psi), fmin, fmax)
-          end if
-
-          call sgrate_sphere(u, theta, f2, 1, n_u, 1, n_theta_(i_psi), &
-     &           dens(i_psi), n_u_dim, n_theta_dim)
-
-
-       end do
-
-      write(6, *)
-      write(6, *) "density ="
-      write(6, 310) (dens(i_psi), i_psi = 1, n_psi)
-
-!      write(6, *)
-!      write(6, *) "f_cql(1, 2, 1) = ", f_cql(1, 2, 1)
-
-      write(6, *)
-      write(6, *) "f_cql_max = ", fmax
-
-
-
-!      write(6, *)
-!      write(6, *) "temperature ="
-!      write(6, 310) (xkt_prt(i_psi), i_psi = 1, n_psi)
-
-
-
-
-!     ----------------------
-!     normalize f_cql to 1.0
-!     ----------------------
-
-       do i_psi = 1, n_psi
-
-          do  i_u = 1, n_u
-             do i_theta = 1, n_theta_(i_psi)
-                f_cql(i_theta, i_u, i_psi) = f_cql(i_theta, i_u, i_psi) / dens(i_psi)
-             end do
-          end do
-
-       end do
-
-
-!     ----------------------
-!     calculate derivatives:
-!     ----------------------
-
-      do i_psi = 1, n_psi
-
-         do i_theta = 1, n_theta_(i_psi)
-            theta_(i_theta) =  theta(i_theta, i_psi)
-         end do
-
-         do  i_u = 1, n_u
-            do i_theta = 1, n_theta_(i_psi)
-               f2(i_u, i_theta) = f_cql(i_theta, i_u, i_psi)
-            end do
-         end do
-
-         do  i_u = 1, n_u
-            do i_theta = 1, n_theta_(i_psi)
-
-               call deriv_1(f2, n_u_dim, n_theta_dim, i_u, i_theta, n_u, n_theta_(i_psi), &
-     &                u, dfdu, d2fdu2)
-               call deriv_2(f2, n_u_dim, n_theta_dim, i_u, i_theta, n_u, n_theta_(i_psi), &
-     &                theta_, dfdtheta, d2fdtheta2)
-
-               dfdu_cql(i_theta, i_u, i_psi) = dfdu
-               dfdtheta_cql(i_theta, i_u, i_psi) = dfdtheta
-
-            end do
-         end do
-
-      end do
-
-
-!     ------------------------------
-!     interpolate onto AORSA u grid:
-!     ------------------------------
-
-      do i_psi = 1, n_psi
-          do i_theta = 1, n_theta_(i_psi)
-
-             do  i_u = 1, n_u
-                f1(i_u) = f_cql(i_theta, i_u, i_psi)
-             end do
-
-             do  i_u = 1, n_u
-                ugiv = u(i_u) * vc_ratio
-
-                call intplt_1d(ugiv, fout, n_u, f1, n_u_dim, u)
-                f_aorsa(i_theta, i_u, i_psi) = fout * vc_ratio**3
-             end do
-
-          end do
-       end do
-
-
-!     ----------------------------------------------
-!     Write data for plotting f_aorsa in u and theta
-!     ----------------------------------------------
-
-      write (238, 311) n_u
-      write (238, 311) n_psi
-      write (238, 310) vc
-
-      call put_reals(238, u(1:n_u))
-      write (238, 311) (n_theta_(i_psi), i_psi = 1, n_psi)
-      write (238, 310) ((theta(i_theta, i_psi), &
-     &          i_theta = 1, n_theta_(i_psi)), i_psi = 1, n_psi)
-
-      call put_reals(238, [(((f_aorsa(i_theta, i_u, i_psi), &
-     &   i_theta = 1, n_theta_(i_psi)), i_u = 1, n_u), i_psi = 1, n_psi)])
-
-
-!     ----------------------------------------------
-!     interpolate onto METS grid: u_perp, u_parallel
-!     ----------------------------------------------
-      do i_u = 1, n_u
-         u_(i_u) =  u(i_u)
-      end do
-
-      do i_psi = 1, n_psi
-
-         do i_theta = 1, n_theta_(i_psi)
-            theta_(i_theta) =  theta(i_theta, i_psi)
-         end do
-
-         do i_u = 1, n_u
-             do i_theta = 1, n_theta_(i_psi)
-               f_(i_u, i_theta) =  f_cql(i_theta, i_u, i_psi)
-               dfdu_(i_u, i_theta) = dfdu_cql(i_theta, i_u, i_psi)
-               dfdth_(i_u, i_theta) = dfdtheta_cql(i_theta, i_u, i_psi)
-            end do
-         end do
-
-
-         call mets_grid(nupar, nuper, UminPara, UmaxPara, UmaxPerp, &
-     &                UPERP, UPARA, DFDUPER, DFDUPAR, f, fnorm, &
-     &                u_, theta_, f_, dfdu_, dfdth_, n_u_dim, n_theta_dim,  &
-     &                n_u, n_theta_(i_psi), vc_ratio)
-
-
-         do i_uperp = 1, NUPER
-            do i_upara = 1, NUPAR
-
-               f_cql_cart(i_uperp, i_upara, i_psi) = f(i_uperp, i_upara)
-               df_cql_uprp(i_uperp, i_upara, i_psi)= DFDUPER(i_uperp, i_upara)
-               df_cql_uprl(i_uperp, i_upara, i_psi)= DFDUPAR(i_uperp, i_upara)
-
-               if(abs(f_cql_cart(i_uperp, i_upara, i_psi)) .lt. 1.0e-99) &
-     &                               f_cql_cart(i_uperp, i_upara, i_psi) = 0.0
-               if(abs(df_cql_uprp(i_uperp, i_upara, i_psi)) .lt. 1.0e-99) &
-     &                               df_cql_uprp(i_uperp, i_upara, i_psi) = 0.0
-               if(abs(df_cql_uprl(i_uperp, i_upara, i_psi)) .lt. 1.0e-99) &
-     &                               df_cql_uprl(i_uperp, i_upara, i_psi) = 0.0
-
-            end do
-         end do
-
-      end do
-
-!     ------------------------
-!     integrate to get density
-!     ------------------------
-
-      do i_psi = 1, n_psi
-
-         do i_uperp = 1, NUPER
-            do i_upara = 1, NUPAR
-               f(i_uperp, i_upara)= f_cql_cart(i_uperp, i_upara, i_psi)
-            end do
-         end do
-
-          if (i_psi .eq. 1) then
-             call a2dmnmx(f, NUPER, NUPAR, nuper, nupar, fmin, fmax)
-          end if
-
-         call  sgrate_cyl(uperp, upara, f, 1, nuper, 1, nupar, &
-     &      dens(i_psi), NUPER, NUPAR)
-
-      end do
-
-
-!      write(6, *)
-!      write(6, *) "uperp ="
-!      write(6, 310) (uperp(i_uperp), i_uperp = 1, nuper)
-
-!      write(6, *)
-!      write(6, *) "upara ="
-!      write(6, 310) (upara(i_upara), i_upara = 1, nupar)
-
-
-
-      write(6, *)
-      write(6, *) "density ="
-      write(6, 310) (dens(i_psi), i_psi = 1, n_psi)
-
-!      call exit(-1)
-
-      write(6, *)
-      write(6, *) "f_cql_cart_max = ", fmax
-
-      write(6, *)
-      write(6, *) "rho/a(i_psi)"
-      write(6, 310) (rho_a(i_psi), i_psi = 1, n_psi)
-      write(6, *)
-
-
-
-
-!     ------------------------------------------------
-!     Write data for AORSA2D in u_perp and u_parallel
-!     ------------------------------------------------
-      rewind (50)
-
-      write (50, 309) nuper
-      write (50, 309) nupar
-      write (50, 309) n_psi
-
-      write (50, 3310) vc_mks_aorsa
-      write (50, 3310) UminPara, UmaxPara
-
-      call put_reals(50, rho_a(1:n_psi), 10)
-      call put_reals(50, uperp(1:nuper), 10)
-      call put_reals(50, upara(1:nupar), 10)
-
-      call put_reals(50, &
-     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi), 10)
-
-      call put_reals(50, &
-     &   df_cql_uprp(1:nuper, 1:nupar, 1:n_psi), 10)
-
-      call put_reals(50, &
-     &   df_cql_uprl(1:nuper, 1:nupar, 1:n_psi), 10)
-
-
-      rewind (50)
-
-!        read (50, 309) nuper
-!        read (50, 309) nupar
-
-!      read (50, 309) n_psi
-
-!      read (50, 3310) vc_mks
-!      read (50, 3310) UminPara, UmaxPara
-
-!      read (50, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
-!      read (50, 3310) (uperp(i_uperp), i_uperp = 1, nuper)
-!      read (50, 3310) (upara(i_upara), i_upara = 1, nupar)
-
-!      read (50, 3310) (((f_cql_cart(i_uperp, i_upara, i_psi), &
-!     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
-
-!      read (50, 3310) (((df_cql_uprp(i_uperp, i_upara, i_psi), &
-!     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
-
-!      read (50, 3310) (((df_cql_uprl(i_uperp, i_upara, i_psi), &
-!     &  i_uperp = 1, nuper), i_upara = 1, nupar), i_psi = 1, n_psi)
-
-
-!     ------------------------------------------------
-!     get CQL3D distribution function on the midplane
-!     ------------------------------------------------
-!      call cql3d_dist(nupar, nuper, n_psi,  &
-!     &              n_psi_dim, rho_a, rho,  &
-!     &              UminPara,UmaxPara,      &
-!     &              df_cql_uprp, df_cql_uprl,  &
-!     &              UPERP, UPARA, DFDUPER, DFDUPAR)
-
-!      do ni = 1, nuper
-!          do mi = 1, nupar
-!
-!             dfdth = upara(mi) * dfduper(ni, mi)  &
-!     &                           - uperp(ni) * dfdupar(ni, mi)
-!
-!            write(6,  1314)ni, mi, uperp(ni),  upara(mi), dfdth
-!            write(115, 1314)ni, mi, uperp(ni),  upara(mi), dfdth
-!
-!         end do
-!      end do
-
-! 1314  format(2i10, 1p,9e12.4)
-
-!     ------------------------------------------------
-!     Write data for plotting in u_perp and u_parallel
-!     ------------------------------------------------
-
-      write (238, 309) NUPER
-      write (238, 309) NUPAR
-      write (238, 309) n_psi
-
-      call put_reals(238, uperp(1:nuper))
-      call put_reals(238, upara(1:nupar))
-      call put_reals(238, &
-     &   f_cql_cart(1:nuper, 1:nupar, 1:n_psi))
-
-      write(238, 310) (wperp_cql(i_psi, n_t), i_psi = 1, n_psi)
-      write(238, 310) (wpar_cql(i_psi, n_t), i_psi = 1, n_psi)
-
-      close (238)
-
-
-!     ----------------------
-!     take log of f_cql_cart
-!     ----------------------
-      do i_psi = 1, n_psi
-         do i_uperp = 1, nuper
-            do i_upara = 1, nupar
-
-               if(f_cql_cart(i_uperp, i_upara, i_psi) .le. 0.0) then
-                  f_cql_cart(i_uperp, i_upara, i_psi) = -100.0
-               end if
-
-               if(f_cql_cart(i_uperp, i_upara, i_psi) .gt. 0.0) then
-                  f_cql_cart(i_uperp, i_upara, i_psi) =  &
-     &                    log10(f_cql_cart(i_uperp, i_upara, i_psi))
-               end if
-
-            end do
-         end do
-      end do
-
-
-!     ---------------
-!     expand rho grid
-!     ----------------
-      do i_psi = 1, n_psi
-          rho_a(i_psi) = rho_a(i_psi) * 5.0
-      end do
-
-!     ---------------------------------------
-!     Write f_cql_3D.vtk file "rectilinear_grid"
-!     ---------------------------------------
-      number_points = nupar * nuper * n_psi
-
-      write(140, 2840)
- 2840 format('# vtk DataFile Version 2.0')
-
-      write(140, 2845)
- 2845 format('Cql3d distribution function')
-
-      write(140, 2846)
- 2846 format('ASCII')
-
-      write(140, 2847)
- 2847 format('DATASET RECTILINEAR_GRID')
-
-      write(140, 2841)nupar, nuper, n_psi
- 2841 format('DIMENSIONS', 3i8)
-
-      write(140, 2842) nupar
- 2842 format('X_COORDINATES', i8, ' float')
-      call put_fixed(140, upara(1:nupar))
-
-      write(140, 2843) nuper
- 2843 format('Y_COORDINATES', i8, ' float')
-      call put_fixed(140, uperp(1:nuper))
-
-      write(140, 2851) n_psi
- 2851 format('Z_COORDINATES', i8, ' float')
-      call put_fixed(140, rho_a(1:n_psi))
-
-      write(140, 2844) number_points
- 2844 format('POINT_DATA', i10)
-
-      write(140, 2848)
- 2848 format('SCALARS f_cql_cart float 1')
-
-      write(140, 2849)
- 2849 format('LOOKUP_TABLE default')
-
-      call put_fixed(140, [(((f_cql_cart(i_uperp, i_upara, i_psi), &
-     &   i_upara = 1, nupar), i_uperp = 1, nuper), i_psi = 1, n_psi)])
-
-
- 3410 format(1p,4e10.2)
- 3411 format(6f12.4)
-
-
-  310 format(1p,6e12.4)
- 3310 format(1p,6e18.10)
-  311 format(10i10)
-  309 format(10i10)
-
-  312 format(i10, 1p,6e12.4)
-
-
-
-!     -----------------
-!     deallocate arrays
-!     -----------------
-
-      deallocate( UPERP )
-      deallocate( UPARA )
-      deallocate( dfduper )
-      deallocate( dfdupar )
-      deallocate( f )
-
-      deallocate( f_cql_cart )
-      deallocate( df_cql_uprp )
-      deallocate( df_cql_uprl )
-
-      deallocate( dfdu_cql )
-      deallocate( dfdtheta_cql )
-      deallocate( f_aorsa )
-
-      deallocate( f2 )
-      deallocate( dfdu_ )
-      deallocate( dfdth_ )
-      deallocate( f_ )
-      
-      close(50)
-      close (140)
-
-
-      return
-      END subroutine cql3d_setup2
+      END subroutine cql3d_setup
 
 !
 !***********************************************************************
