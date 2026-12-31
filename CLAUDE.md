@@ -96,8 +96,12 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `aorsa2dMain.F` sets `eminus` from `eplus` (after `eplus` was scaled by `sqrt(pscale)`) in the power scaling. It goes to
   `bharvey_3d`.
 - The currents of electrons are always those of a Maxwellian, also with `ndiste = 1`.
-- After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next ions
-  that go through `old_sigma` (or have a CQL3D distribution). Reproduced on purpose, see `effective_kz`.
+- After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next ion
+  species. Reproduced on purpose, see `dist_kz` in `wave_solver.f90`.
+- With a CQL3D distribution, sigma_xz and sigma_yz have the wrong sign for a negative charge (`mets2aorsa.f90` and
+  `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
+- The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
+  rounded constants (`q`, `eps0`, `xm`) used elsewhere.
 - `nphi_number > 1`: `aorsa2dSum.f` writes arrays to `out36` that are not set (values like 1e281).
 - `fourier.f` uses `vthi`, which is never set. Only for `root = 'slow'` or `'fast'` and the `Ono_disp` file.
 - `ql_myra.f` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value. In a
@@ -145,7 +149,8 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
    `znew_integral1` in `zfunction.f`, which is only kept for `test/ztable_check.f90`.
 5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
    turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
-   conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes. The transpose is stored.
+   conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes, or from `dist_kernel.f90` for
+   species with a CQL3D distribution. The transpose is stored.
 6. Solve: `lu_mod.f90` on one rank (own threaded LU with `zgemm3m` if the BLAS is OpenBLAS, otherwise `zgetrf`),
    ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
    space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
@@ -153,10 +158,10 @@ threads on one or two ranks, `mpirun` needs `--bind-to none` or `--map-by slot:P
    the kernels in `ql_kernel.f90`), CQL3D coefficient files (`dql_write.f`).
 8. Plots on rank 0, then `aorsa2dSum.f` and `plot.f` sum over toroidal modes if `nphi_number > 1`.
 
-Options that the kernels do not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, CQL3D distributions, slowing-down
-ions) go through `old_sigma` in `aorsa2dMain.F`, which calls the routines in `sigma.f` for one mode at a time and takes
-about 6 times as long. No test covers them, except CQL3D. Compare changes with an older build: `test/bench.py CASE --set
-name=value --dump --exe OLD`, then `test/compare_dump.py`.
+Options that the kernels do not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, slowing-down ions, and CQL3D
+distributions with one of these, with `nkperp = 0` or an even `nupar`) go through `old_sigma` in `aorsa2dMain.F`, which
+calls the routines in `sigma.f` for one mode at a time and takes 6 to 20 times as long. No test covers them. Compare
+changes with an older build: `test/bench.py CASE --set name=value --dump --exe OLD`, then `test/compare_dump.py`.
 
 `plot_only` jumps to step 8 using existing output files; `nphi_sum_only` does only the mode sum.
 

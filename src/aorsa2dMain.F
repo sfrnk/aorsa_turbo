@@ -24,6 +24,7 @@
       use ql_operator
 
       use wave_solver, npoints_wave => npoints
+      use dist_kernel, only: dist_can_do
       use electron_ztable
       use text_io
 
@@ -9329,7 +9330,7 @@ c      write(6,*) "finished plots; starting deallocation"
       subroutine setup_waves
       real :: u(3, 3), du(3, 3, 5), dbdl(3), nue(nxmx, nymx),
      &   nued(nxmx, nymx)
-      logical :: in_plasma, table, oldi
+      logical :: in_plasma, table, oldi, fastd
       integer :: i, j
 
       if (nboundary .ne. 0 .and. nboundary .ne. 1)
@@ -9400,16 +9401,31 @@ c      write(6,*) "finished plots; starting deallocation"
 *     options that only the old routines have
       oldi = isigma .eq. 1 .and. (nzfun .gt. 1 .or. odd_order .ne. 0)
 
+*     Distributions from CQL3D have their own kernel. It is not used
+*     together with old routines, which pass k_par on (see old_sigma)
+      fastd = .not. (oldi .or. use_fourier_z2)
+     &   .and. eta_slo < 100.*epsilon(eta1)
+      if (fastd) fastd = dist_can_do(nupar, nkperp, upara)
+
       call wave_species(0, lmaxe, xme, qe, points(xkte),
      &   points(omgce), points(omgpe2), points(nue), points(nued),
      &   table, oldi .or. isigma .eq. 1 .and. (use_fourier_z2 .or.
-     &   ndiste .ne. 0), ndiste .ne. 0)
-      call ions(1, eta1 + 1.0, xmi1, qi1, xkti, omgci1, omgp12, ndisti1)
-      call ions(2, eta2, xmi2, qi2, xkti2, omgci2, omgp22, ndisti2)
-      call ions(3, eta3, xmi3, qi3, xkti3, omgci3, omgp32, ndisti3)
-      call ions(4, eta4, xmi4, qi4, xkti4, omgci4, omgp42, ndisti4)
-      call ions(5, eta5, xmi5, qi5, xkti5, omgci5, omgp52, ndisti5)
-      call ions(6, eta6, xmi6, qi6, xkti6, omgci6, omgp62, ndisti6)
+     &   ndiste .ne. 0 .and. .not. fastd), ndiste .ne. 0)
+      if (fastd .and. ndiste .ne. 0 .and. isigma .eq. 1)
+     &   call distribution(0, xme, vce_mks, xnea, dfe_cql_uprp,
+     &      dfe_cql_uprl)
+      call ions(1, eta1 + 1.0, xmi1, qi1, xkti, omgci1, omgp12, ndisti1,
+     &   fastd, xn1a, vc1_mks, df1_cql_uprp, df1_cql_uprl)
+      call ions(2, eta2, xmi2, qi2, xkti2, omgci2, omgp22, ndisti2,
+     &   fastd, xn2a, vc2_mks, df2_cql_uprp, df2_cql_uprl)
+      call ions(3, eta3, xmi3, qi3, xkti3, omgci3, omgp32, ndisti3,
+     &   fastd, xn3a, vc3_mks, df3_cql_uprp, df3_cql_uprl)
+      call ions(4, eta4, xmi4, qi4, xkti4, omgci4, omgp42, ndisti4,
+     &   fastd, xn4a, vc4_mks, df4_cql_uprp, df4_cql_uprl)
+      call ions(5, eta5, xmi5, qi5, xkti5, omgci5, omgp52, ndisti5,
+     &   fastd, xn5a, vc5_mks, df5_cql_uprp, df5_cql_uprl)
+      call ions(6, eta6, xmi6, qi6, xkti6, omgci6, omgp62, ndisti6,
+     &   fastd, xn6a, vc6_mks, df6_cql_uprp, df6_cql_uprl)
       if (eta_slo >= 100.*epsilon(eta1))
      &   call wave_species(7, lmax, xmi_slo, qi_slo, points(xkti),
      &      points(omgci_slo), points(omgp2_slo), points(xnuomia),
@@ -9417,16 +9433,33 @@ c      write(6,*) "finished plots; starting deallocation"
       end subroutine setup_waves
 
 
-      subroutine ions(is, eta, xm, qi, xkt, omgc, omgp2, ndist)
+      subroutine ions(is, eta, xm, qi, xkt, omgc, omgp2, ndist, fastd,
+     &   xn, vc, fper, fpar)
       integer, intent(in) :: is, ndist
-      real, intent(in) :: eta, xm, qi
-      real, intent(in), dimension(nxmx, nymx) :: xkt, omgc, omgp2
+      logical, intent(in) :: fastd
+      real, intent(in) :: eta, xm, qi, vc
+      real, intent(in), dimension(nxmx, nymx) :: xkt, omgc, omgp2, xn
+      real, intent(in), dimension(:, :, :) :: fper, fpar
       if (eta < 100.*epsilon(eta1)) return
       call wave_species(is, lmax, xm, qi, points(xkt), points(omgc),
      &   points(omgp2), points(xnuomia), points(xnuomia), .false.,
      &   isigma .eq. 1 .and. (nzfun .gt. 1 .or. odd_order .ne. 0
-     &   .or. ndist .ne. 0), isigma .eq. 1 .and. ndist .ne. 0)
+     &   .or. ndist .ne. 0 .and. .not. fastd),
+     &   isigma .eq. 1 .and. ndist .ne. 0)
+      if (fastd .and. ndist .ne. 0 .and. isigma .eq. 1)
+     &   call distribution(is, xm, vc, xn, fper, fpar)
       end subroutine ions
+
+
+      subroutine distribution(is, xm, vc, xn, fper, fpar)
+      integer, intent(in) :: is
+      real, intent(in) :: xm, vc, xn(nxmx, nymx)
+      real, intent(in), dimension(:, :, :) :: fper, fpar
+      call wave_dist(is, nuper, nupar, n_psi, nkperp, kperp_max, xm,
+     &   vc, uperp, upara, rho_a, fper(:, :, 1:n_psi),
+     &   fpar(:, :, 1:n_psi), points(rho), points(xn),
+     &   points(bmod_mid) / points(bmod))
+      end subroutine distribution
 
 
 *     values at the grid points (i-1)*nnodey + j

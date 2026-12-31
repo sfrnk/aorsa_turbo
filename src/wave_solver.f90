@@ -27,6 +27,7 @@ module wave_solver
 
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use sigma_kernel
+  use dist_kernel
   use fft_mod
   use lu_mod
   use prof_mod
@@ -34,7 +35,7 @@ module wave_solver
 
   implicit none
   private
-  public :: default_threads, wave_setup, wave_point, wave_species, wave_table
+  public :: default_threads, wave_setup, wave_point, wave_species, wave_dist, wave_table
   public :: wave_alloc, wave_batch, wave_fill, wave_solve
   public :: wave_operator, wave_currents, wave_add_current, wave_field
   public :: wave_my_points, wave_kz_range
@@ -51,7 +52,9 @@ module wave_solver
   type(species_t) :: sp(0:nspecies)
   type(ztable_t) :: ztab
   logical :: on(0:nspecies) = .false.
-  logical :: cql(0:nspecies) = .false.                       ! distribution from CQL3D
+  logical :: cql(0:nspecies) = .false.                       ! distribution from CQL3D ...
+  logical :: dist(0:nspecies) = .false.                      ! ... and in dist_kernel, not old
+  type(dist_t) :: df(0:nspecies)
   integer :: nx, ny                                          ! grid; point ip = (i-1)*ny + j
   real(r8) :: kmax
   real(r8), allocatable :: kx(:), ky(:)
@@ -66,6 +69,7 @@ module wave_solver
      real(r8), allocatable, dimension(:, :, :) :: dr, di
      real(r8), allocatable, dimension(:) :: w1, w2, xr, xi
      integer, allocatable :: idx(:), all(:)
+     type(dist_point_t) :: dp(0:nspecies)
   end type eq_work_t
 
   ! matrix
@@ -121,7 +125,7 @@ contains
     kmax = sqrt(maxval(kx**2) + maxval(ky**2))
     call fft_plan(planx, nx)
     call fft_plan(plany, ny)
-    on = .false.; old = .false.
+    on = .false.; old = .false.; dist = .false.
   end subroutine wave_setup
 
   ! Grid point (i, j). u: rotation from (x, y, phi) to (alpha, beta, b), du: its derivatives
@@ -176,7 +180,7 @@ contains
     sp(is)%lmax = lmax; sp(is)%electron = is == 0; sp(is)%use_table = use_table; sp(is)%q = q
     sp(is)%alpha = sqrt(2*xkt/xm); sp(is)%omgc = omgc; sp(is)%omgp2 = omgp2
     sp(is)%nu = nu; sp(is)%nu_density = nu_density
-    if (is_old) return
+    if (is_old .or. is_cql .and. is > 0) return
     xmax = 0
     do ip = 1, npoints
        if (inside(ip)) xmax = max(xmax, abs(sp(is)%alpha(ip)/omgc(ip))*sqrt((kmax**2 + geom(ip)%kphi**2) &
@@ -185,6 +189,42 @@ contains
     ! the density fluctuation of the electrons is always that of a hot plasma
     if (is == 0 .or. .not. opt%cold) call make_bessel_table(sp(is)%b, lmax, xmax)
   end subroutine wave_species
+
+  ! Distribution of species is from CQL3D (see dist_kernel), after wave_species with is_cql.
+  ! xn, rho, bratio (B on the midplane over B) at all grid points.
+  subroutine wave_dist(is, nuper, nupar, npsi, nkperp, kperp_max, xm, vc, uper, upar, rhoa, fper, fpar, &
+       rho, xn, bratio)
+    integer, intent(in) :: is, nuper, nupar, npsi, nkperp
+    real(r8), intent(in) :: kperp_max, xm, vc, uper(nuper), upar(nupar), rhoa(npsi)
+    real(r8), intent(in), dimension(nuper, nupar, npsi) :: fper, fpar
+    real(r8), intent(in), dimension(npoints) :: rho, xn, bratio
+    dist(is) = .true.
+    df(is)%nuper = nuper; df(is)%nupar = nupar; df(is)%npsi = npsi; df(is)%nkperp = nkperp
+    df(is)%lmax = sp(is)%lmax; df(is)%electron = is == 0
+    df(is)%dk = kperp_max/nkperp; df(is)%xm = xm; df(is)%q = sp(is)%q; df(is)%vc = vc
+    df(is)%uper = uper; df(is)%upar = upar; df(is)%rhoa = rhoa; df(is)%fper = fper; df(is)%fpar = fpar
+    df(is)%rho = rho; df(is)%xn = xn; df(is)%bratio = bratio; df(is)%omgc = sp(is)%omgc
+  end subroutine wave_dist
+
+  ! Tables of the species with a distribution at point ip
+  subroutine dist_tables(ip, first, dp)
+    integer, intent(in) :: ip, first
+    type(dist_point_t), intent(inout) :: dp(0:nspecies)
+    real(r8) :: kp
+    integer :: is
+    kp = sqrt(kmax**2 + geom(ip)%kphi**2)*(1 + 1e-9_r8)      ! no k_perp is larger
+    do is = first, nspecies
+       if (dist(is)) call dist_point(df(is), ip, opt%omega, geom(ip)%kphi, kp, dp(is))
+    end do
+  end subroutine dist_tables
+
+  ! k_par of an ion species with a distribution: broadened as for l = 1
+  subroutine dist_kz(is, ip, n, md)
+    integer, intent(in) :: is, ip, n
+    type(modes_t), intent(inout) :: md
+    if (is > 0 .and. opt%upshift /= 0) &
+         call effective_kz(n, md, abs(sp(is)%omgc(ip)/(2*sp(is)%alpha(ip))*geom(ip)%gradb), 0.01_r8)
+  end subroutine dist_kz
 
   subroutine wave_table(n, m, x, y, ld, z0, z1, z2)
     integer, intent(in) :: n, m, ld
@@ -200,11 +240,21 @@ contains
     integer, intent(in) :: ip, nk, ks(nk)
     complex(r8), intent(in) :: sg(:, :)                      ! (nk, 9), or of size zero
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
+    type(dist_point_t) :: dp(0:nspecies)
+    call operator_at(ip, nk, ks, sg, dr, di, dp)
+  end subroutine wave_operator
+
+  subroutine operator_at(ip, nk, ks, sg, dr, di, dp)
+    integer, intent(in) :: ip, nk, ks(nk)
+    complex(r8), intent(in) :: sg(:, :)
+    real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
+    type(dist_point_t), intent(inout) :: dp(0:nspecies)      ! work space
     type(modes_t) :: md
     real(r8) :: s(nblock, 0:11), sgb(nblock, 18), x(nblock), y(nblock)
     logical :: has_sg
     integer :: k1, n, is, c
     has_sg = size(sg) > 0
+    call dist_tables(ip, 0, dp)
     do k1 = 0, nk - 1, nblock
        n = min(nblock, nk - k1)
        x(1:n) = kx(ks(k1+1:k1+n)); y(1:n) = ky(ks(k1+1:k1+n))
@@ -212,12 +262,13 @@ contains
        s = 0
        do is = 0, nspecies
           if (.not. on(is)) cycle
-          if (.not. old(is)) then
+          ! (sic) The old routine for CQL3D distributions overwrites k_par, so that the ion
+          ! species after it get its broadened value. Only here, not in the currents.
+          if (cql(is)) call dist_kz(is, ip, n, md)
+          if (dist(is)) then
+             call dist_sums(n, md, opt, df(is), dp(is), s)
+          else if (.not. old(is)) then
              call species_sums(n, md, geom(ip), opt, sp(is), ztab, ip, s)
-          else if (is > 0 .and. cql(is) .and. opt%upshift /= 0) then
-             ! (sic) The routine for CQL3D distributions overwrites k_par, so that the ion
-             ! species after it get its broadened value. Only here, not in the currents.
-             call effective_kz(n, md, abs(sp(is)%omgc(ip)/(2*sp(is)%alpha(ip))*geom(ip)%gradb), 0.01_r8)
           end if
        end do
        if (has_sg) then
@@ -228,7 +279,7 @@ contains
        call dispersion_block(n, md, x, y, s, has_sg, sgb, opt%omega, geom(ip)%u, curl(1, 1, 1, ip), &
             nk, dr(k1+1, 1, 1), di(k1+1, 1, 1))
     end do
-  end subroutine wave_operator
+  end subroutine operator_at
 
   subroutine wave_alloc(ictxt, npr, npc, myr, myc, batches)
     integer, intent(in) :: ictxt, npr, npc, myr, myc
@@ -384,7 +435,7 @@ contains
     real(r8) :: f, norm2
     integer :: ip, i, j, q, c, x, l
     ip = ifree(k)
-    call wave_operator(ip, nmodes, w%all, sg, w%dr, w%di)
+    call operator_at(ip, nmodes, w%all, sg, w%dr, w%di, w%dp)
     i = (ip-1)/ny; j = mod(ip-1, ny)
     do q = 1, nfree                                          ! place of r_q - r_p in the FFT
        l = rowperm(q) - 1
@@ -631,13 +682,15 @@ contains
     integer, intent(in) :: ips(:)
     complex(r8), intent(in) :: ek(nmodes, 3)
     complex(r8), intent(out) :: cur(3, npoints, 0:nspecies), ntilda(npoints)
-    type(modes_t) :: md
+    type(modes_t) :: md, md1
+    type(dist_point_t) :: dp(0:nspecies)
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
     integer :: l, ip, k0, n, is, k
     cur = 0; ntilda = 0
-    !$omp parallel do schedule(dynamic, 4) private(ip, c, a, b, k0, n, md, e, s, none, v, is, k)
+    !$omp parallel do schedule(dynamic, 4) private(ip, c, a, b, k0, n, md, md1, dp, e, s, none, v, is, k)
     do l = 1, size(ips)
        ip = ips(l)
+       call dist_tables(ip, 1, dp)
        c = 0; a = 0; b = 0
        do k0 = 0, nmodes - 1, nblock
           n = min(nblock, nmodes - k0)
@@ -646,7 +699,13 @@ contains
           do is = 0, nspecies
              if (old(is) .or. .not. on(is)) cycle
              s = 0
-             call species_sums(n, md, geom(ip), opt, sp(is), ztab, ip, s)
+             if (dist(is) .and. is > 0) then                 ! the electrons are always Maxwellian here
+                md1 = md
+                call dist_kz(is, ip, n, md1)
+                call dist_sums(n, md1, opt, df(is), dp(is), s)
+             else
+                call species_sums(n, md, geom(ip), opt, sp(is), ztab, ip, s)
+             end if
              call current_block(n, md, s, .false., none, e, c(1, 1, is))
           end do
           if (on(0) .and. .not. old(0)) then
