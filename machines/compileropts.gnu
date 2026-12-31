@@ -5,8 +5,8 @@ GF_VER := $(shell gfortran -dumpversion)
 GF_MAJOR := $(firstword $(subst ., ,$(GF_VER)))
 $(info gfortran $(GF_VER))
 
-# gfortran 10 made argument type mismatches (fftpack5.1d.f90, fourier.f) an
-# error; older versions do not know the flag that turns this off
+# gfortran 10 made argument type mismatches an error; older versions do not know
+# the flag that turns this off. gfortran 11 builds the code without it.
 ifeq ($(shell test "$(GF_MAJOR)" -ge 10 && echo yes),yes)
 C13_ARGS = -fallow-argument-mismatch
 else

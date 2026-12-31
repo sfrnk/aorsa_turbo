@@ -118,7 +118,7 @@ This directory contains the stable release of AORSA.
 | File or folder | Contents |
 |---|---|
 | `makefile` | Builds everything, run `make` in this directory |
-| `src` | Source code. Bundled dependencies are in `src/FFTPACK` and `src/CQL3D_SETUP` |
+| `src` | Source code. `src/CQL3D_SETUP` reads CQL3D distribution functions |
 | `machines` | One `makeopts.<system>` for each computer, the `compileropts.<compiler>` they share, and module and batch scripts. Run `sbatch machines/batchscript.perlmutter` from this directory |
 | `test` | Regression tests, see [test/README.md](test/README.md) |
 | `examples` | Example inputs |

@@ -164,11 +164,11 @@ usually has to be repeated for each one.
   goes on to its edge.
 - In plots, use the `pgswin_g`, `pgwnad_g`, `pgenv_g` wrappers in `fieldws.f`, not the raw PGPLOT calls; giza
   rejects zero-width windows.
-- `zfun_hilbert_mod.f90`, an unused alternative Z function (Hilbert transform with FFTs), and `types_mod.f90`, which it
-  needs, were removed in 6bf4f6b. To get them back:
-  `git checkout 6bf4f6b~1 -- src/zfun_hilbert_mod.f90 src/types_mod.f90`, add both to `OBJ_FILES` with the dependency
-  line (see `git show 6bf4f6b -- makefile`), and uncomment the `zfun_hil*` lines in `aorsa2dMain.F`, `zfunction.f` and
-  `sigma.f`.
+- `zfun_hilbert_mod.f90`, an unused alternative Z function (Hilbert transform with FFTs), was removed in 6bf4f6b with
+  `types_mod.f90`, which it needs. Its FFT library, `fftpack5.1d.f90`, was removed later. To get them back:
+  `git checkout 6bf4f6b~1 -- src/zfun_hilbert_mod.f90 src/types_mod.f90 src/fftpack5.1d.f90`, add all three to
+  `OBJ_FILES` with the dependency line (see `git show 6bf4f6b -- makefile`), and uncomment the `zfun_hil*` lines in
+  `aorsa2dMain.F`, `zfunction.f` and `sigma.f`.
 - `trace_plot`, `fdtau` and `cauchy_ppart2` are only called from code that is switched off in the source (a `go to`
   around the call, or `use_ppart6 = .true.`). They are kept on purpose; the linker reports them as unused.
 - `.f` and `.F` files are fixed form with the 72-column limit; all files go through the preprocessor.

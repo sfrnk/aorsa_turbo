@@ -14,7 +14,6 @@ MACHINE_DIR = machines
 SRC_DIR = src
 OBJ_DIR = obj
 
-FFT_DIR = $(SRC_DIR)/FFTPACK
 CQL3D_SETUP_DIR = $(SRC_DIR)/CQL3D_SETUP
 
 MOD_DIR = mod
@@ -42,7 +41,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/wdot_test.o \
  $(OBJ_DIR)/mets2aorsa.o \
  $(OBJ_DIR)/cauchy_ppart.o \
- $(OBJ_DIR)/fftpack5.1d.o \
  $(OBJ_DIR)/vlog.o \
  $(OBJ_DIR)/aorsaSubs.o \
  $(OBJ_DIR)/sigma.o \
@@ -66,27 +64,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/plot.o \
  $(OBJ_DIR)/aorsa2dSum.o 
 
-OBJ_FFT = \
- $(OBJ_DIR)/cfftb1.o \
- $(OBJ_DIR)/cfftf1.o \
- $(OBJ_DIR)/cffti1.o \
- $(OBJ_DIR)/dfftb.o \
- $(OBJ_DIR)/dfftf.o \
- $(OBJ_DIR)/dffti.o \
- $(OBJ_DIR)/passb.o \
- $(OBJ_DIR)/passb2.o \
- $(OBJ_DIR)/passb3.o \
- $(OBJ_DIR)/passb4.o \
- $(OBJ_DIR)/passb5.o \
- $(OBJ_DIR)/passf.o \
- $(OBJ_DIR)/passf2.o \
- $(OBJ_DIR)/passf3.o \
- $(OBJ_DIR)/passf4.o \
- $(OBJ_DIR)/passf5.o \
- $(OBJ_DIR)/zfftb.o \
- $(OBJ_DIR)/zfftf.o \
- $(OBJ_DIR)/zffti.o
- 
 OBJ_CQL3D_SETUP = \
  $(OBJ_DIR)/CQL_kinds_m.o \
  $(OBJ_DIR)/read_cql3d.o \
@@ -178,15 +155,14 @@ COMPILE90_NOSAVE   = $(F90_NOSAVE)   $(F90FLAGS) $(DEFS)
 COMPILE_r4         = $(F90_r4)       $(F90FLAGS) $(DEFS)
 COMPILE90_4        = $(F90_4)        $(F90FLAGS) $(DEFS)
 
-LOADFLAGS = $(DFFTPACK)
 LOAD = $(F90_LOAD) $(OPTIMIZATION) 
 
 # remove the "SECONDARY" line and life will be very weird
 .SECONDARY:
 
-$(EXEC):  make_directories $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP)
+$(EXEC):  make_directories $(OBJ_FILES) $(OBJ_CQL3D_SETUP)
 	$(info LIBS are $(LIBS))
-	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP) $(LOADFLAGS) $(LIBS) 
+	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(OBJ_CQL3D_SETUP) $(LIBS) 
 
 # Dependencies
 #
@@ -200,7 +176,7 @@ $(EXEC):  make_directories $(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP)
 
 # obj/ and mod/ must exist before anything compiles (order-only: their
 # timestamps never trigger a rebuild)
-$(OBJ_FILES) $(OBJ_FFT) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
+$(OBJ_FILES) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
 
 # module-defining files that use other modules
 $(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
@@ -295,11 +271,6 @@ $(OBJ_DIR)/dql_write.o:      $(SRC_DIR)/dql_write.f
 $(OBJ_DIR)/plot.o:           $(SRC_DIR)/plot.f
 	                     $(COMPILE_r4) -o $(OBJ_DIR)/plot.o \
                              $(SRC_DIR)/plot.f $(INCLUDE_DIRS)				     
-
-### FFTPACK files:
-
-${OBJ_DIR}/%.o: ${FFT_DIR}/%.f
-	${COMPILE90} -c $< -o $@ ${INCLUDE_DIRS}
 
 
 ### CQL3D_SETUP files:
