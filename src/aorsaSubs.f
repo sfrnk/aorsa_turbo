@@ -488,46 +488,6 @@ c
 c  zfun and aexpan now live in zfun_mod (src/zfun_mod.f90)
       
 c
-c***************************************************************************
-c
-      
-      real function second1(dummy)
-!     returns a monotonically increasing wall-clock time-stamp in seconds 
-!     with an attempt to cross multiple days between calls 
-!     (assumes one day if end-of-the-month is spanned between calls)
-
-      implicit none
-      
-      real dummy
-
-      integer :: v(8)
-
-      integer,save :: ld
-      logical,save :: elapsed=.false.
-
-!*****Fortran 90 standard for wall clock time
-      call date_and_time(values=v)
-
-      if(elapsed)then  ! second has been called before
-        if(v(3).ge.ld)then ! days have advanced monotonically
-         second1=(v(3)-ld)*86400+(v(5)*3600)+(v(6)*60)+v(7)+0.001d0*v(8)
-        else  ! day counter reset past end of the month
-          print *,'WARNING: SECOND1 TRIPPED OVER THE END OF THE MONTH'
-          print *,'         SECOND1 IS ASSUMING ONLY ONE ELAPSED DAY'
-!         proper fix requires full blown calendar program
-          ld=0
-         second1=(v(3)-ld)*86400+(v(5)*3600)+(v(6)*60)+v(7)+0.001d0*v(8)
-        endif
-      else  ! first call
-        second1=(v(5)*3600)+(v(6)*60)+v(7)+0.001d0*v(8)
-        ld=v(3)
-        elapsed=.true.
-      endif
-
-      return
-      end
-      
-c
 c*******************************************************************************
 c
 

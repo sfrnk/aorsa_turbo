@@ -67,7 +67,7 @@
       real:: zk(nphmax), amplt(20), dyplot, dx, dy, emax
       real:: workr(nphmax), worki(nphmax), capr(nxmx), capz(nymx)
       real:: rho(nxmx, nymx), drho, phase_deg
-      real:: ff(101), dummy, tmin, t1, second1, ptot, pcito2, pcrto2
+      real:: ff(101), ptot, pcito2, pcrto2
       real:: capr_giv, phi3d_giv, fout, dcapr, x_giv, ptotal, xjtot
 
       real:: pcte, pcti1, pcti2, pcti3, pcti4, pcti5, pcti6, pctt, pt
@@ -508,7 +508,6 @@ c      write (6, 310) (xplotm(i),  i = 1, nxplot)
 *     Plot with pgplot
 *     ----------------
 
-      t1 = second1(dummy)
 
 *     --------------------
 *     Open graphics device

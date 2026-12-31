@@ -33,7 +33,7 @@
       real factrl, xn, an, diff1, diff2
 
       real ans_simpson, ans_trapezoidal, ans_analytic, ymax, ymin
-      real dummy, time, t1, t2, second1, x, a, dydx, sum
+      real x, a, dydx, sum
 
       character(32):: title
       character(32):: titlx

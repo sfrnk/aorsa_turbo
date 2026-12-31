@@ -71,7 +71,7 @@
       real:: workr(nphmax), worki(nphmax), capr(nxmx), capz(nymx)
       real:: rho(nxmx, nymx), drho
       real:: xnea(nxmx, nymx)
-      real:: ff(101), dummy, tmin, t1, second1, ptot, pcito2, pcrto2
+      real:: ff(101), ptot, pcito2, pcrto2
       real:: capr_giv, phi3d_giv, fout, dcapr, x_giv, ptotal, xjtot
       real:: ptotal_edge, ptotal_core, fedge, fcore
 
@@ -261,7 +261,6 @@
 
       integer::  nsum
 
-      t1 = second1(dummy)
 
       open(unit=63, file='aorsa2d.in', status='old', form='formatted')
       rewind(63)
@@ -2515,10 +2514,6 @@ c      write(142, 2847)
       deallocate (bywave)
       deallocate (bzwave)
 
-      tmin = (second1(dummy) - t1) / 60.
-      write(6 , 8847) tmin
-      write(16, 8847) tmin
- 8847 format('time to sum modes =', f9.3, ' min')
 
       call plot(ndisti2)
 

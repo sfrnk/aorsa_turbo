@@ -47,7 +47,7 @@
     real:: MUT0, SQMUT0, PISQMUT0, SQMUT0I, KPARA1
     real:: ISQ2, SQ2, NWCW, DFACTPAR, DFACTPER, U0
     real:: UPAR0, dfdupar0, dfduper0, du, dui, p 
-    real:: time, t1, tmsec, second1, dummy, WI, uperpk, uperpk2
+    real:: WI, uperpk, uperpk2
     real:: dzeta, dzetai, zetamax, zetamin, zeta0, zetamax1, zetamax2
     real:: A1, A2, A3, u
     real:: temp1, temp2, temp3, factor
@@ -834,7 +834,7 @@
     real:: MUT0, SQMUT0, PISQMUT0, SQMUT0I, KPARA1
     real:: ISQ2, SQ2, NWCW, DFACTPAR, DFACTPER, U0
     real:: UPAR0, dfdupar0, dfduper0, du, dui, p 
-    real:: time, t1, tmsec, second1, dummy, WI, uperpk, uperpk2
+    real:: WI, uperpk, uperpk2
     real:: dzeta, dzetai, zetamax, zetamin, zeta0, zetamax1, zetamax2
     real:: A1, A2, A3, u
     real:: temp1, temp2, temp3, factor

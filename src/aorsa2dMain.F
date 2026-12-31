@@ -25,6 +25,10 @@
 
       use profile_mod
 
+      use prof_mod
+
+      use dump_mod
+
       use aorsa2din_mod
 !c      use zfun_hilbert
 
@@ -124,9 +128,9 @@
       real :: flimiter, parabola, dfdx, dfdy, caprmax, caprmin, rmax
       real :: caprl, xprimel, yprimel, zprimel
 
-      real :: ttotal, time0, time, dummy=0., second1
+      real :: time, tsolve
 
-      real :: tmin, gflops, gflopsp, ops, teev, t1ev, t2ev, t3ev
+      real :: gflops, gflopsp, ops, teev, t1ev, t2ev, t3ev
       real :: t4ev, t5ev, t6ev
 
       real :: sqx, signb, gausspsi, dpsiant, theta_antr
@@ -317,14 +321,13 @@
       real :: xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2),
      &     xkperp, xketa, xkperp2, cs, xkperp2_eicw, diff,
      &     ptot, ptot_core, ptot_edge, pcito2, pcrto2, powtot, pscale,
-     &     cosalp, sinalp, t1=0., gaussian, psimax, fedge, fcore,
+     &     cosalp, sinalp, gaussian, psimax, fedge, fcore,
      &     xnprl, rhoant, gaussantx, shapey,
      &     dthetant, gaussantth, gaussiant, gaussthetap,
      &     constantth, abstheta0, xnustar, thetamax, dtheta
 
       real :: wdot_edge, wdot_core, f_wdot_edge, f_wdot_core
 
-      real :: t1e, t1i1, t1i2, t1i3, t1i4, t1i5, t1i6
 
       real :: gaussian_ne,  gaussian_te,  gaussian_ti1, gaussian_ti2,
      &     gaussian_ti3, gaussian_ti4, gaussian_ti5, gaussian_ti6
@@ -1135,8 +1138,12 @@ c     only set at interior points with rho below rhomax
 *     -----------------------------------------
 *     some environment may not require mpi_init
 *     -----------------------------------------
+      call profstart('total')
+      call profstart('mpi_init')
       call mpi_init( info )
 
+      call profend('mpi_init')
+      call profstart('initialization')
       open(unit=63, file='aorsa2d.in',
      &          status='old', form='formatted')
       rewind(63)
@@ -1250,6 +1257,7 @@ c     only set at interior points with rho below rhomax
       call blacs_gridinfo( icontxt, nprow, npcol, myrow, mycol)
 
 
+      call profend('initialization')
       if(nphi_sum_only .eqv. .true.)go to 9001
 
 *     ----------------
@@ -1304,7 +1312,7 @@ c     only set at interior points with rho below rhomax
          afit = 12.3
          damp = 23.83/(0.678 + zeffcd)
 
-         time0=second1(dummy)
+      call profstart('initialization')
 
 *     ----------------------------------------------------------
 *     simplifying assumption that all processors can open
@@ -1452,8 +1460,10 @@ c      jequat  = nnodey / 2
       omgrfc = omgrf*(1.+zi*xnuome)
 
 
+      call profend('initialization')
       if (plot_only .eqv. .true.)go to 9002
 
+      call profstart('initialization')
       vphase = omgrf / xkphi0
       vthe = sqrt(t0e / xme)
       vsound = sqrt(teedge / xmi1)
@@ -1826,7 +1836,9 @@ c         write(15, 7017)rhoi10
       end do
 
 
-      t1 = second1(dummy)
+      call profend('initialization')
+
+      call profstart('equilibrium')
 
 *------------------------------------------
 *     Flux surfaces from EQDSK (ga version)
@@ -1836,6 +1848,7 @@ c         write(15, 7017)rhoi10
 
       if(igeom .eq. 5) then
 
+         call profstart('eqdsk_setup')
          if(eqdsk_special .eq. 0) then
             call eqdsk_setup(myid, eqdsk, nmodesx, nmodesy,
      &      rwleft, rwright, ytop, ybottom,
@@ -1852,6 +1865,7 @@ c         write(15, 7017)rhoi10
      &      i_psi_eq, dldb_tot12, dldbavg, n_prof_flux, rhomax)
          end if
 
+         call profend('eqdsk_setup')
          call blacs_barrier(icontxt, 'All')
 !JCW b0 is a normalization and reference field strength
 
@@ -2674,6 +2688,7 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
          df6_cql_uprp = 0.0
          df6_cql_uprl = 0.0
 
+         call profstart('CQL3D distributions')
          call blacs_barrier(icontxt, 'All')
 
 
@@ -2763,6 +2778,8 @@ c               gradprlb(i,j) = bmod(i,j) / capr(i)
          end if
 
 
+
+         call profend('CQL3D distributions')
 
          if(myid==0)then
             WRITE (6,*)
@@ -5080,18 +5097,12 @@ c            end if
 *     End of numerical devivatives for igeom .eq. 5
 *     ---------------------------------------------
 
-      time = second1(dummy) - t1
-      tmin = time / 60.
-      if(myid==0)then
-         write(6, 386)tmin
-         write(15, 386) tmin
-c        call flush
-      end if
-  386 format('time to call eqdsk_setup = ',f9.3, " min")
+      call profend('equilibrium', .true.)
 
 *     --------------------------------------------------
 *     Calculate minimum and maximum of zetai and dKdL
 *     --------------------------------------------------
+      call profstart('range of zetai and dKdL')
       zetai_max = 0.0
       zetai_min = 0.0
       zetai_absmax = 100.0
@@ -5229,6 +5240,8 @@ c        call flush
 
          end do
       end do
+      call profend('range of zetai and dKdL', .true.)
+
       if (myid==0) then
 
          write(15, *) "xjx_max = ", xjx_max
@@ -5283,7 +5296,7 @@ c        call flush
 
       else if (z2_electron .ne. 0) then
 
-         t1 = second1(dummy)
+         call profstart('Z table')
 
 *        ---------------------------------------------------------------
 *        ranges; keep a minimum width so that the grid spacing is never
@@ -5342,6 +5355,7 @@ c        call flush
 *        (copy or rename it to 'Ztable'; it is not written to 'Ztable'
 *        itself so that an existing input table is never overwritten)
 *        ---------------------------------------------------------------
+         call profstart('Z table file')
          if (myid==0) then
             open(unit=196,file='Ztable_computed',status='unknown',
      &           form='formatted')
@@ -5356,15 +5370,14 @@ c        call flush
      &                                          m = 1, mmax)
             close(196)
          end if
+         call profend('Z table file')
 
-         time = second1(dummy) - t1
-         tmin = time / 60.
          if (myid==0) then
-            write(6 , 387) nmax, mmax, tmin
-            write(15, 387) nmax, mmax, tmin
+            write(6 , 387) nmax, mmax
+            write(15, 387) nmax, mmax
          end if
-  387    format('time to calculate Z table (',i5,' x',i5,') = ',f9.3,
-     &          ' min')
+         call profend('Z table', .true.)
+  387    format('size of the Z table: ',i5,' x',i5)
 
       end if
 
@@ -5400,7 +5413,7 @@ c        call flush
 
 
       if (read_solution .eqv. .true.) then
-         t1 = second1(dummy)
+         call profstart('read solution')
 !        ---------------------------------------------
 !        read solution in Fourier space to all processors
 !        ---------------------------------------------
@@ -5411,14 +5424,7 @@ c        call flush
          read(54, 8310)(xkxsav(n), n = nkx1, nkx2)
          read(54, 8310)(xkysav(m), m = nky1, nky2)
 
-         time = second1(dummy) - t1
-         tmin = time / 60.
-         if(myid==0)then
-            write(6, 6386)tmin
-            write(15, 6386) tmin
-c           call flush
-         end if
- 6386    format('time to read solution = ',f9.3, " min")
+         call profend('read solution', .true.)
 
          go to 6000
       end if
@@ -5427,7 +5433,7 @@ c           call flush
 
 
 
-      t1=second1(dummy)
+      call profstart('matrix fill')
 
 *     ------------------------------------------
 *     define scalapack array descriptor for amat
@@ -6736,19 +6742,16 @@ c              if (myid==0) then
 
 
 
-      time = second1(dummy) - t1
-      tmin = time / 60.
-      if (myid.eq.0) then
-         write(6 ,835) tmin
-         write(15,835) tmin
-c        call flush
-      endif
+      call profend('matrix fill', .true.)
 
-  835 format('time to load matrix =',f9.3," min")
+      call profstart('wait at barriers')
 
       call blacs_barrier(icontxt, 'All')
 
 
+      call profend('wait at barriers')
+
+      call profstart('global sums')
       do n = nkx1, nkx2
          do m = nky1, nky2
             fdksav2d(n - nkx1 + 1, m - nky1 + 1) = fdksav(n,m)
@@ -6828,6 +6831,9 @@ c        call flush
       end do
 
 
+      call profend('global sums')
+
+      call profstart('row scaling')
 *     --------------------------
 *     scale each row by its norm
 *     --------------------------
@@ -6851,8 +6857,13 @@ c        call flush
       enddo
 
 
+      call profend('row scaling', .true.)
+
+      call profstart('wait at barriers')
       call blacs_barrier(icontxt, 'All')
-      t1 = second1(dummy)
+      call profend('wait at barriers')
+
+      call profstart('solve')
 
 *   write p_amat to file for Azzam
 
@@ -6888,11 +6899,15 @@ c        call flush
 *       ----------------------------------------------------
 *       1-norm of ORIGINAL matrix (must precede factorization)
 *       ----------------------------------------------------
+      tsolve = proftime()
+      call profstart('matrix norm')
       anorm = pzlange('1', nrow, ncol, p_amat, 1, 1, desc_amat, rwork)
+      call profend('matrix norm')
 
 *       ---------------------
 *       Call scalapack solver
 *       ---------------------
+      call profstart('pzgetrf')
       call pzgetrf( nrow, ncol, p_amat, 1, 1, desc_amat, p_ipiv, info)
       if (info.ne.0) then
           write(6,*) 'pzgetrf returns info = ', info
@@ -6901,13 +6916,16 @@ c        call flush
       endif
 
       call blacs_barrier(icontxt, 'All')
+      call profend('pzgetrf')
 
 *       ------------------------------
 *       Optional: get condition number
 *       ------------------------------
 !      anorm = pzlange('1', nrow, ncol, p_amat, 1, 1, desc_amat, rwork)
+      call profstart('pzgecon')
       call pzgecon('1', nrow, p_amat, 1, 1, desc_amat, anorm, rcond,
      &          workn, lwork, rwork, lrwork, info)
+      call profend('pzgecon')
 
       if (myid == 0) write(6,*) 'Condition number is ', rcond,anorm
       if (myid == 0) write(15,*) 'Condition number is ', rcond,anorm
@@ -6917,8 +6935,10 @@ c        call flush
          stop '** error ** '
       endif
 
+      call profstart('pzgetrs')
       call pzgetrs( 'notrans', nrow, 1, p_amat, 1, 1, desc_amat,
      &                p_ipiv, p_brhs, 1,1,desc_brhs, info )
+      call profend('pzgetrs')
 
       if (info.ne.0) then
          write(6,*) 'pzgetrs returns info = ', info
@@ -6927,8 +6947,10 @@ c        call flush
       endif
 
       call blacs_barrier(icontxt, 'All')
-      time = second1(dummy) - t1
-      time = max(1.0, time)
+      time = proftime() - tsolve
+      call profend('solve', .true.)
+
+      call profstart('solution output')
 
       if((write_for_azzam) .and. (nprow*npcol.eq.1))then
         write(6,*) 'Starting solution file write for Azzam ...'
@@ -6947,12 +6969,9 @@ c--   Operations for complex matrix factor and solve:
 
       gflops  = ops / time / 1.0e+09
       gflopsp = gflops / nproc
-      tmin = time / 60.
       if (myid.eq.0) then
         write(6 ,839) nrow, nproc
         write(15,839) nrow, nproc
-        write(6 ,833) tmin
-        write(15,833) tmin
         write(6 ,837) gflops
         write(15,837) gflops
         write(6 ,838) gflopsp
@@ -6967,7 +6986,6 @@ c--   Operations for complex matrix factor and solve:
         write(15, *) "rcond = ", rcond
       endif
 
-  833 format('time taken by ScaLAPACK =',f9.3," min")
   834 format('info =', i10)
   839 format('nrow =', i10, 5x, 'nproc =', i10)
   837 format('operations per sec by pzgetrf & pzgetrs ='
@@ -6975,9 +6993,15 @@ c--   Operations for complex matrix factor and solve:
   838 format('operations per sec per processor ='
      1   ,f9.3," Gflops/sec/processor")
 
+      call profend('solution output')
+
+      call profstart('wait at barriers')
       call blacs_barrier(icontxt, 'All')
 
 
+      call profend('wait at barriers')
+
+      call profstart('gather solution')
 *     ------------------
 *     broadcast solution
 *     ------------------
@@ -7059,6 +7083,8 @@ c--   Operations for complex matrix factor and solve:
 
       end if
 
+      call profend('gather solution')
+
  6000 continue
 
       call blacs_barrier(icontxt, 'All')
@@ -7066,6 +7092,7 @@ c--   Operations for complex matrix factor and solve:
 
 
 
+      call profstart('solution output')
 !     -----------------------------------
 !     write out solution in Fourier modes
 !     -----------------------------------
@@ -7085,6 +7112,9 @@ c--   Operations for complex matrix factor and solve:
 
 
 
+      call profend('solution output')
+
+      call profstart('checkx, checky, checkz')
 
       call checkx(myid, idiag, jdiag, nkx1, nkx2, nky1, nky2,
      1   fdksav, feksav, ffksav, ealphak, ebetak, ebk,
@@ -7105,6 +7135,8 @@ c--   Operations for complex matrix factor and solve:
      1   idiag, jdiag, 1)
 
 
+
+      call profend('checkx, checky, checkz')
 
       if (anti_alias .eqv. .true.) then
 *        --------------------------------------
@@ -7169,7 +7201,7 @@ c              if (nperp .gt. 1.0) then
       end if
 
 
-      t1 = second1(dummy)
+      call profstart('inverse Fourier transform')
 
       ealpha = 0.0
       ebeta  = 0.0
@@ -7238,14 +7270,9 @@ c              if (nperp .gt. 1.0) then
       end if
 
 
-      time = second1(dummy) - t1
-      tmin = time / 60.
-      if (myid.eq.0) then
-         write(6, 1837) tmin
-         write(15, 1837) tmin
-      endif
+      call profend('inverse Fourier transform', .true.)
 
- 1837 format('time taken to invert Fourier transform =',f9.3," min")
+      call profstart('field output')
 
 
 !     --------------------------------
@@ -7265,6 +7292,9 @@ c              if (nperp .gt. 1.0) then
       end if
 
 
+      call profend('field output')
+
+      call profstart('lab frame fields')
 
 
       do n = nkx1, nkx2
@@ -7479,6 +7509,9 @@ c              if (nperp .gt. 1.0) then
 !      xjy_max = maxval(xjy)
 !      xjz_max = maxval(xjz)
 
+      call profend('lab frame fields')
+
+      call profstart('range of k_parallel')
       do i = 1, nnodex
          do j = 1, nnodey
 
@@ -7596,6 +7629,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
          end do
       end do
 
+      call profend('range of k_parallel', .true.)
+
       if (myid==0) then
 
 !         write(15, *) "xjx_max = ", xjx_max
@@ -7630,7 +7665,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 !*     calculate individual species currents:
 !*     --------------------------------------
 
-      t1 = second1(dummy)
+      call profstart('currents')
+      call profstart('current e')
 
       call current_orbit(xjpxe, xjpye, xjpze,
      &   nxmx, nymx, nnodex, nnodey,
@@ -7694,6 +7730,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
      &   z0_table1, z1_table1, z2_table1, zetai_table, dKdL_table,
      &   dKdL_giv, nmax, mmax, use_new_z2, ntable, mtable)
 
+      call profend('current e')
+      call profstart('current 1')
 
 
       call current_1(xjpx1, xjpy1, xjpz1, nxmx, nymx, nnodex, nnodey,
@@ -7720,6 +7758,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
 
 
+      call profend('current 1')
+      call profstart('current 2')
       if(eta2 >= 100.*epsilon(eta1)) then
 
          call current_2(xjpx2, xjpy2, xjpz2, nxmx, nymx, nnodex, nnodey,
@@ -7743,6 +7783,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
       endif
 
+      call profend('current 2')
+      call profstart('current 3')
       if(eta3 >= 100.*epsilon(eta1)) then
 
          call current(xjpx3, xjpy3, xjpz3, nxmx, nymx, nnodex, nnodey,
@@ -7766,6 +7808,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
       endif
 
+      call profend('current 3')
+      call profstart('current 4')
       if(eta4 >= 100.*epsilon(eta1)) then
 
          call current(xjpx4, xjpy4, xjpz4, nxmx, nymx, nnodex, nnodey,
@@ -7789,6 +7833,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
       endif
 
+      call profend('current 4')
+      call profstart('current 5')
       if(eta5 >= 100.*epsilon(eta1)) then
 
          call current(xjpx5, xjpy5, xjpz5, nxmx, nymx, nnodex, nnodey,
@@ -7812,6 +7858,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
       endif
 
+      call profend('current 5')
+      call profstart('current 6')
       if(eta6 >= 100.*epsilon(eta1)) then
 
          call current(xjpx6, xjpy6, xjpz6, nxmx, nymx, nnodex, nnodey,
@@ -7836,6 +7884,8 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
       endif
 
 
+      call profend('current 6')
+      call profstart('current slowing down')
       if(eta_slo >= 100.*epsilon(eta1))
      &   call cur_slo(xj_slox, xj_sloy, xj_sloz, nxmx, nymx,
      &   nnodex, nnodey,
@@ -7853,14 +7903,10 @@ c                     if (upshift .eq. 0) xkprl = nphi / rt
 
 
 
-      time = second1(dummy) - t1
-      tmin = time / 60.
-      if (myid==0) then
-         write(6 ,836) tmin
-         write(15,836) tmin
-      endif
+      call profend('current slowing down')
+      call profend('currents', .true.)
 
-  836 format('time to calculate currents =',f9.3," min")
+      call profstart('total currents and charge')
 
 
 !*     --------------------------------------------
@@ -7955,7 +8001,9 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 
 !      write(*,*) '*********** Checkpt 2'
 
-      t1 = second1(dummy)
+      call profend('total currents and charge')
+
+      call profstart('QL operator')
 
 !*     --------------------------------
 !*     Distribution function from CQL3D
@@ -8057,7 +8105,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --  Electrons   -- !
       ! ------------------ !
 
-      t1e = second1(dummy)
+      call profstart('QL e')
 
 
       call ql_myra_write(bqlavg_e, cqlavg_e, eqlavg_e, fqlavg_e,
@@ -8116,12 +8164,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 !      write(*,*) '*********** Checkpt 4'
 
 
-      tmin = (second1(dummy) - t1e) / 60.
-      if (myid.eq.0) then
-         write(6 , 2870) tmin
-         write(15, 2870) tmin
-      endif
- 2870 format('time for electron QL operator =', f9.3, ' min')
+      call profend('QL e', .true.)
 
       endif
 
@@ -8131,7 +8174,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! ------------------ !
       ! --Majority ions -- !
       ! ------------------ !
-      t1i1 = second1(dummy)
+      call profstart('QL 1')
 
       call ql_myra_write(bqlavg_i1, cqlavg_i1, eqlavg_i1, fqlavg_i1,
      &   wdoti1, fx0i1, fy0i1, fz0i1, dvol, nrhomax, nnoderho, drho,
@@ -8186,12 +8229,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nmax, mmax)
       end if
 
-      tmin = (second1(dummy) - t1i1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2871) tmin
-         write(15, 2871) tmin
-      endif
- 2871 format('time for majority ion QL operator =', f9.3, ' min')
+      call profend('QL 1', .true.)
 
 
       ! ------------------ !
@@ -8199,7 +8237,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! ------------------ !
 
       if(eta2 >= 100.*epsilon(eta1))then
-      t1i2 = second1(dummy)
+      call profstart('QL 2')
       call ql_myra_write(bqlavg_i2, cqlavg_i2, eqlavg_i2, fqlavg_i2,
      &   wdoti2, fx0i2, fy0i2, fz0i2, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
@@ -8252,12 +8290,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nmax, mmax)
       end if
 
-      tmin = (second1(dummy) - t1i2) / 60.
-      if (myid.eq.0) then
-         write(6 , 2872) tmin
-         write(15, 2872) tmin
-      endif
- 2872 format('time for minority ion QL operator =', f9.3, ' min')
+      call profend('QL 2', .true.)
 
       end if
 
@@ -8266,7 +8299,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --------------------- !
 
       if(eta3 >= 100.*epsilon(eta1))then
-      t1i3 = second1(dummy)
+      call profstart('QL 3')
       call ql_myra_write(bqlavg_i3, cqlavg_i3, eqlavg_i3, fqlavg_i3,
      &   wdoti3, fx0i3, fy0i3, fz0i3, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
@@ -8319,12 +8352,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nmax, mmax)
       end if
 
-      tmin = (second1(dummy) - t1i3) / 60.
-      if (myid.eq.0) then
-         write(6 , 2873) tmin
-         write(15, 2873) tmin
-      endif
- 2873 format('time for 3rd ion species QL operator =', f9.3, ' min')
+      call profend('QL 3', .true.)
       end if
 
 
@@ -8335,7 +8363,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! ---------------------- !
 
       if(eta4 >= 100.*epsilon(eta1))then
-      t1i4 = second1(dummy)
+      call profstart('QL 4')
       call ql_myra_write(bqlavg_i4, cqlavg_i4, eqlavg_i4, fqlavg_i4,
      &   wdoti4, fx0i4, fy0i4, fz0i4, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
@@ -8388,12 +8416,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nmax, mmax)
       end if
 
-      tmin = (second1(dummy) - t1i4) / 60.
-      if (myid.eq.0) then
-         write(6 , 2874) tmin
-         write(15, 2874) tmin
-      endif
- 2874 format('time for 4th ion species QL operator =', f9.3, ' min')
+      call profend('QL 4', .true.)
       end if
 
 
@@ -8402,7 +8425,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --------------------- !
 
       if(eta5 >= 100.*epsilon(eta1))then
-      t1i5 = second1(dummy)
+      call profstart('QL 5')
       call ql_myra_write(bqlavg_i5, cqlavg_i5, eqlavg_i5, fqlavg_i5,
      &   wdoti5, fx0i5, fy0i5, fz0i5, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
@@ -8455,12 +8478,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
      &   nmax, mmax)
       end if
 
-      tmin = (second1(dummy) - t1i5) / 60.
-      if (myid.eq.0) then
-         write(6 , 2875) tmin
-         write(15, 2875) tmin
-      endif
- 2875 format('time for 5th ion species QL operator =', f9.3, ' min')
+      call profend('QL 5', .true.)
 
       end if
 
@@ -8470,7 +8488,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       ! --------------------- !
 
       if(eta6 >= 100.*epsilon(eta1))then
-      t1i6 = second1(dummy)
+      call profstart('QL 6')
       call ql_myra_write(bqlavg_i6, cqlavg_i6, eqlavg_i6, fqlavg_i6,
      &   wdoti6, fx0i6, fy0i6, fz0i6, dvol, nrhomax, nnoderho, drho,
      &   dx, dy, rt, nxmx, nymx, nnodex, nnodey,
@@ -8524,31 +8542,22 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
       end if
 
 
-      tmin = (second1(dummy) - t1i6) / 60.
-      if (myid.eq.0) then
-         write(6 , 2876) tmin
-         write(15, 2876) tmin
-      endif
- 2876 format('time for 6th ion species QL operator =', f9.3, ' min')
+      call profend('QL 6', .true.)
 
       end if
 
       end if
 
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2838) tmin
-         write(15, 2838) tmin
-      endif
-
- 2838 format('time to calculate quasilinear operator =', f9.3, ' min')
+      call profend('QL operator', .true.)
 
 
 
 
 
-      t1 = second1(dummy)
+#include "dump_ql.inc"
+
+      call profstart('QL check')
 
       ! ------------------ !
       ! --  Electrons   -- !
@@ -8671,15 +8680,9 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 c      end if
 
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2839) tmin
-         write(15, 2839) tmin
-      endif
+      call profend('QL check', .true.)
 
- 2839 format('time to check the quasilinear operator =', f9.3, ' min')
-
-      t1 = second1(dummy)
+      call profstart('E* dot J and Poynting flux')
 
 !*     -------------------------------------------------------
 !*     Calculate E* dot J, Poynting flux (sp), and zero order
@@ -8902,17 +8905,9 @@ c                 c_ehst = 1.0
          end do !nnodey
       end do    !nnodex
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2840) tmin
-         write(15, 2840) tmin
-      endif
+      call profend('E* dot J and Poynting flux', .true.)
 
- 2840 format('time to calculate E* dot J and Poynting flux =', f9.3,
-     & ' min')
-
-
-      t1 = second1(dummy)
+      call profstart('power scaling')
 
 
 !*     -------------------------
@@ -9247,17 +9242,9 @@ c                 c_ehst = 1.0
 
       end do
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2841) tmin
-         write(15, 2841) tmin
-      endif
+      call profend('power scaling', .true.)
 
- 2841 format('time to do power scaling =', f9.3, ' min')
-
-
-
-      t1 = second1(dummy)
+      call profstart('QL operator in cgs units')
 
 
 
@@ -9702,18 +9689,9 @@ c                 c_ehst = 1.0
       end if
 
 
-      tmin = (second1(dummy) - t1) / 60.
+      call profend('QL operator in cgs units', .true.)
 
-      if (myid.eq.0) then
-         write(6 , 2842) tmin
-         write(15, 2842) tmin
-      endif
-
- 2842 format('time to write quasilinear operator in cgs units =', f9.3,
-     &    ' min')
-
-
-      t1 = second1(dummy)
+      call profstart('flux averages')
 *     ------------------------------------------------------------------------
 *     calculate individual species edotjs and driven current on solution mesh
 *     ------------------------------------------------------------------------
@@ -10064,13 +10042,7 @@ c      end if
 
 c      write(6, 300) (xjprl_int(n), n = 1, nnoderho)
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2843) tmin
-         write(15, 2843) tmin
-      endif
-
- 2843 format('time to do flux averages =', f9.3, ' min')
+      call profend('flux averages', .true.)
 
 
       if(muhat_avg(1) .eq. 0.0) go to 9945
@@ -10080,7 +10052,7 @@ c      go to 9945
 *     ----------------------------------------
 *     Calculate force and flow velocities:
 *     ----------------------------------------
-      t1 = second1(dummy)
+      call profstart('omg_ExB')
 
 
 *     ----------------------------------------
@@ -10298,16 +10270,11 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
       end do
 
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2844) tmin
-         write(15, 2844) tmin
-      endif
-
- 2844 format('time to calculate omg_ExB =', f9.3, ' min')
+      call profend('omg_ExB', .true.)
 
  9945 continue
 
+      call profstart('output')
       if (myid==0) then
          write(6,  1309) ptot
          write(15, 1309) ptot
@@ -10897,7 +10864,9 @@ c--      Calculate species fractions from Wdot:
       endif
 
 
-      t1 = second1(dummy)
+      call profend('output')
+
+      call profstart('run_rf2x')
 
       nxdim = nxmx
       nydim = nymx
@@ -10914,6 +10883,9 @@ c--      Calculate species fractions from Wdot:
      &   wdoti3, wdoti4,
      &   wdoti5, wdoti6, rhomax)
 
+      call profend('run_rf2x', .true.)
+
+      call profstart('output')
       if (myid.eq.0) then
 
          write(38, 310) (wdote_ql(n),  n = 1, nnoderho)
@@ -10987,16 +10959,17 @@ c--      Calculate species fractions from Wdot:
       end if
 
 
-      tmin = (second1(dummy) - t1) / 60.
-      if (myid.eq.0) then
-         write(6 , 2845) tmin
-         write(15, 2845) tmin
-      endif
+      call profend('output')
 
- 2845 format('time to call run_rf2x =', f9.3, ' min')
+      call profstart('wait at barriers')
 
       call blacs_barrier(icontxt, 'All')
 
+      call profend('wait at barriers')
+
+#include "dump_results.inc"
+
+      call profstart('output')
 *     -------------------
 *     write fpm (34) file
 *     -------------------
@@ -11144,6 +11117,9 @@ c--      Calculate species fractions from Wdot:
 
       end if
 
+      call profend('output')
+
+      call profstart('cleanup')
 !     -----------------
 !     deallocate arrays
 !     -----------------
@@ -11277,32 +11253,40 @@ c--      Calculate species fractions from Wdot:
 
       end if
 
+      call profend('cleanup')
+
  9002 continue
 
 
+      call profstart('wait at barriers')
       call blacs_barrier(icontxt, 'All')
 
+      call profend('wait at barriers')
+
+      call profstart('plots')
 !     -----------------------
 !     do plotting with pgplot
 !     -----------------------
       if (myid.eq.0) then
-         t1 = second1(dummy)
 
+         call profstart('fieldws')
          call fieldws( REAL(dfquotient, real32),REAL(rmin_zoom, real32),
      &                 REAL(rmax_zoom, real32) )
 
+         call profend('fieldws')
+         call profstart('disp_ono')
          call disp_ono( REAL(yplot, real32) )
+         call profend('disp_ono')
 
-         tmin = (second1(dummy) - t1) / 60.
-         write(6 , 2846) tmin
-         if (.not. plot_only) write(15, 2846) tmin
       end if
+      call profend('plots', .true.)
 
- 2846 format('time to do plots =', f9.3, ' min')
- 2847 format('time to sum modes =', f9.3, ' min')
 
 c      write(6,*) "finished plots; starting deallocation"
+      call profstart('wait at barriers')
       call blacs_barrier(icontxt, 'All')
+      call profend('wait at barriers')
+      call profstart('cleanup')
 
 
   310 format(1p,6e12.4)
@@ -11551,20 +11535,6 @@ c      write(6,*) "finished plots; starting deallocation"
  1119 format(2x,"ellipticity = ",1p,e12.4,"      ")
 
 
-      call blacs_barrier(icontxt, 'All')
-
-      time=second1(dummy)-time0
-
-      ttotal = time/60.
-
-      if (myid==0) then
-         if (.not. plot_only) write(15,162)
-         write(6, 162)
-         if (.not. plot_only) write(15,899) ttotal
-         write(6, 899) ttotal
-      endif
-
-  899 format('total cpu time used =',f9.3," min")
 
 
 
@@ -11590,7 +11560,11 @@ c      write(6,*) "finished plots; starting deallocation"
 
 
 
+      call profend('cleanup')
+      call profstart('wait at barriers')
       call blacs_barrier(icontxt, 'All')
+      call profend('wait at barriers')
+      call profstart('cleanup')
 
 
       if (myid.eq.0) then
@@ -11613,6 +11587,7 @@ c      write(6,*) "finished plots; starting deallocation"
 
       endif
 
+      call profend('cleanup')
 
       end do nsum_loop
 
@@ -11625,6 +11600,7 @@ c      write(6,*) "finished plots; starting deallocation"
 
       ! cleanup and shutdown
 
+      call profstart('cleanup')
       deallocate (xx, yy)
 
       deallocate ( uxxk, uxyk,
@@ -11747,16 +11723,18 @@ c      write(6,*) "finished plots; starting deallocation"
 
       close (63)
 
+      call profend('cleanup')
+
       if(myid==0 .and. nphi_number .gt. 1)then
-         t1 = second1(dummy)
+         call profstart('sum over toroidal modes')
 
          call aorsa2dSum(myid)
 
-         tmin = (second1(dummy) - t1) / 60.
-         write(6 , 2847) tmin
-         if (.not. plot_only) write(15, 2847) tmin
+         call profend('sum over toroidal modes', .true.)
 
       end if
+
+      call profstat
 
       if (myid==0 .and. .not. plot_only) then
          close (15)

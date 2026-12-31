@@ -11,6 +11,7 @@ c
      
       use size_mod
       use aorsa2din_mod, only:eqtype
+      use prof_mod, only: profstart, profend
       
       implicit none
 
@@ -95,7 +96,6 @@ c
 
       integer nxeqdmax, nyeqdmax
 
-      real tmem, tsys, tio, ttotal, time0, time, cpu, dummy, second1
       real tmin, gflops, gflopsp, ops, teev, dum
       real sqx, gausspsi, dpsiant
       real dthetant0, dpsiant0, psiant, psipne, psipte,
@@ -557,7 +557,6 @@ c--set default values of input data:
 
 
 
-      time0=second1(dummy)
 
       if (myid .eq. 0) then
         open(unit=138,file='out138',status='unknown',form='formatted')
@@ -1172,6 +1171,7 @@ c     default: if the midplane scan never crosses psilim_ (grid ends
 c     inside the separatrix), use the last scanned point.
       i_max = nnodex - 1
 
+      call profstart('field line traces')
       do i = i0, nnodex - 1     !i0 is location of smallest diff
          do j = j0, j0          !search only midplane
 
@@ -1653,6 +1653,7 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
 
          end do  ! end do for y big loop
       end do     ! end do for x  big loop
+      call profend('field line traces')
       
       !JCW nrho is 0 here . FIXME
       nrho = i_max - i0 + 1
@@ -1691,6 +1692,7 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
  
       if(myid .eq. 0)then
 
+      call profstart('out138')
       write(138, 309) nnodex, nnodey, nxeqd
       write(138, 310) rholim, rhowall
       write(138, 310) (x(i), i = 1, nnodex)
@@ -1761,21 +1763,18 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       write(138, 310) ((bz(i, j), i = 1, nnodex), j = 1, nnodey)
 
       close (138)
+      call profend('out138')
       
       end if
       
 *     -----------------------
 *     do plotting with pgplot
 *     ----------------------- 
-      t1 = second1(dummy)
+      call profstart('eqdsk_plot')
    
       if(myid .eq. 0)call eqdsk_plot
          
-      tmin = (second1(dummy) - t1) / 60.
-c      write(6 , 2846) tmin
-c      write(115, 2846) tmin    
-     
- 2846 format('time to do plots =', f9.3, ' min') 
+      call profend('eqdsk_plot')
  
       if(myid .eq. 0) close (115)
     
@@ -1880,12 +1879,6 @@ c      write(115, 2846) tmin
       deallocate (rho_ij)
       deallocate (rho_in, profile_in, profile_out)
        
-      time=second1(dummy)-time0
-
-      ttotal = time/60.
-
-
-  899 format('total cpu time used =',f9.3," min")
 
 
       return
@@ -2533,6 +2526,7 @@ c
      &   i_psi, dldb_tot12, dldbavg, n_prof_flux, rhomax)
      
       use size_mod
+      use prof_mod, only: profstart, profend
       
       implicit none
 
@@ -2617,7 +2611,6 @@ c
 
       integer nxeqdmax, nyeqdmax
 
-      real tmem, tsys, tio, ttotal, time0, time, cpu, dummy, second1
       real tmin, gflops, gflopsp, ops, teev, dum
       real sqx, gausspsi, dpsiant
       real dthetant0, dpsiant0, psiant, psipne, psipte,
@@ -3140,7 +3133,6 @@ c--set default values of input data:
 
 
 
-      time0=second1(dummy)
 
       if (myid .eq. 0) then
         open(unit=138,file='out138',status='unknown',form='formatted')
@@ -3726,6 +3718,7 @@ c     inside the separatrix), use the last scanned point.
       i_max = nnodex - 1
 
 c      do i = 2, nnodex - 1
+      call profstart('field line traces')
         do i = i0, nnodex - 1
       
 c        do j = 1, nnodey - 1
@@ -4208,6 +4201,7 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
 
          end do  ! end do for y big loop
       end do     ! end do for x  big loop
+      call profend('field line traces')
       
       
       nrho = i_max - i0 + 1
@@ -4246,6 +4240,7 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
  
       if(myid .eq. 0)then
 
+      call profstart('out138')
       write(138, 309) nnodex, nnodey, nxeqd
       write(138, 310) rholim, rhowall
       write(138, 310) (x(i), i = 1, nnodex)
@@ -4316,24 +4311,21 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       write(138, 310) ((bz(i, j), i = 1, nnodex), j = 1, nnodey)
 
       close (138)
+      call profend('out138')
       
       end if
       
 *     -----------------------
 *     do plotting with pgplot
 *     ----------------------- 
-      t1 = second1(dummy)
+      call profstart('eqdsk_plot')
       
       if(myid .eq. 0) then
          call eqdsk_plot
          write(*,*) 'calling eqdsk_plot in eqdsk_setup'
       end if
          
-      tmin = (second1(dummy) - t1) / 60.
-c      write(6 , 2846) tmin
-c      write(115, 2846) tmin    
-     
- 2846 format('time to do plots =', f9.3, ' min') 
+      call profend('eqdsk_plot')
  
       if(myid .eq. 0) close (115)
     
@@ -4427,12 +4419,6 @@ c      write(115, 2846) tmin
       deallocate (rho_ij)
       deallocate (rho_in, profile_in, profile_out)
 
-      time=second1(dummy)-time0
-
-      ttotal = time/60.
-
-
-  899 format('total cpu time used =',f9.3," min")
 
 
       return

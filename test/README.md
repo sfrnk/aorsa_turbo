@@ -57,6 +57,34 @@ test/DIIID-whistler/test.sh
 cmp test/DIIID-whistler/run_old/out38 test/DIIID-whistler/run/out38
 ```
 
+`out38` has only 5 digits. For changes that alter rounding, compare full-precision dumps instead:
+
+```
+AORSA_DUMP=dump mpirun -n 4 /path/to/xaorsa2d           # or test/bench.py --dump
+test/compare_dump.py new/dump old/dump
+```
+
+It prints the largest difference of each array relative to its maximum. Compiler flags alone give up to 7e-9 (parallel
+electric field in the JET cases), so the default limit is 1e-8. Add new quantities to `src/dump_results.inc`.
+
+## Timing
+
+Every run ends with a table of the time in each part of the code, also written to `profstat.dat`. The self time of a
+timer excludes the timers inside it; "total (untimed)" is what no timer covers. Timers are in `src/prof_mod.f90`: add
+`call profstart('name')` and `call profend('name')` around new code.
+
+`bench.py` runs cases one after the other in `test/work/` and keeps the results:
+
+```
+test/bench.py 529-JET-ql 529-JET --ref /path/to/old/xaorsa2d --repeat 3
+test/bench.py --show ref new --top 10
+test/bench.py 529-JET-ql --set nmodesx=128 --set nmodesy=128 --set nuper=65 --set nupar=129 --label large
+```
+
+The last line is the large JET case, close to production size. `limits.f90` measures what the machine can do (matrix
+product, LU, memory, exp, text output), to judge how far a part of the code is from its limit. Run nothing else at the
+same time, and use at most one thread per core.
+
 ## Updating the gold files
 
 Only for an intended change in results: copy the file from `<case>/run/` over `<case>/gold-<file>` and explain the

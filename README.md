@@ -81,6 +81,8 @@ Takes 5 to 10 minutes with OpenBLAS (`libopenblas-dev` on Ubuntu). The cases and
 
 # Outputs
   - `out15` - run time logging messages
+  - `profstat.dat` - time in every part of the code (min, mean and max over the ranks); the same table is printed at the
+    end of the standard output
   - `bharvey, bharvey_3d` - also aorsa\_flds\_xyz.dat in mcgo for nphi=2,nphi>1
   - `log_aorsa2d` - run time logging messages
   - `out237` - f(v) in polar and cartesian mesh for plotting

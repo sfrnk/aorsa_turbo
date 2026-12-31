@@ -30,6 +30,8 @@ ORBIT_F_WARNING_FLAGS =
 OBJ_FILES = \
  $(OBJ_DIR)/size_mod.o \
  $(OBJ_DIR)/git_version.o \
+ $(OBJ_DIR)/prof_mod.o \
+ $(OBJ_DIR)/dump_mod.o \
  $(OBJ_DIR)/cbessel_mod.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/swim_global_data_mod.o \
@@ -201,8 +203,12 @@ $(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/cbessel_mod
 $(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
 
+$(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
+
 # main program
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod.o \
+                               $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
+                               $(SRC_DIR)/dump_results.inc $(SRC_DIR)/dump_ql.inc \
                                $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \
                                $(OBJ_DIR)/wdot_test.o
 
