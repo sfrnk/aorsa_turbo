@@ -2040,7 +2040,8 @@ c           calculate fields:
      &              zpz, sigma)
                !r=0 not on mesh , capr(1)=delta r. dpsi/dr(0)=0
 !     br =  1./r * psz
-               br =  1./2.e-2 * psz2
+!     br goes to zero linearly at R=0
+               br =  1./2.e-2 * psz2 * r / 2.e-2
                !bz = -(psr2-psr)/(capr(2)-capr(1))
                bz = -1./2.e-2 * psr2
 
