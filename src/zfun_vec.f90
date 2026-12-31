@@ -20,7 +20,11 @@ module zfun_vec
   real(r8), parameter :: tpid = 6.28318530718_r8/0.5_r8, sqrtpi2 = 3.5449077018_r8, sqrtpi = 1.7724538509_r8
   real(r8), parameter :: cc(0:8) = [1._r8, 0.5_r8, 0.75_r8, 1.875_r8, 6.5625_r8, 29.53125_r8, &
        162.421875_r8, 1055.7421875_r8, 7918.06640625_r8]
-  real(r8), save :: tab(0:ncell-1, 0:ndeg, 2)
+  real(r8), parameter :: exmax = 700                         ! exp(-exmax) = 1e-304. Beyond 708 the vector
+                                                             ! exp calls the scalar one, 10 times slower
+  ! polynomials of Z(g) in d = g - center: tab(1:2, j) are the real and imaginary parts of
+  ! the coefficient of d**(2j), tab(3:4, j) those of d**(2j+1)
+  real(r8), save :: tab(4, 0:ndeg/2, 0:ncell-1)
   real(r8), save :: e(nz), cw(nz), dw(nz)                    ! abscissae and weights of zfun_mod
   logical, save :: ready = .false.
 
@@ -66,7 +70,8 @@ contains
           end do
        end do
        do n = 0, ndeg                                        ! polynomial in g - xc
-          tab(i, n, :) = real(c(:, n)*(2*cells_per_unit)**n, r8)
+          k = 2*mod(n, 2)
+          tab(k+1:k+2, n/2, i) = real(c(:, n)*(2*cells_per_unit)**n, r8)
        end do
     end do
     ready = .true.
@@ -95,17 +100,18 @@ contains
     logical, intent(in) :: has_im
     real(r8), intent(in), dimension(n) :: kpar, zr, zi, gam
     real(r8), intent(out), dimension(n) :: z0r, z0i, z1r, z1i, z2r, z2i
-    real(r8), dimension(nblock) :: fs, s1, g, h, fr, fi, wr, wi
+    real(r8), dimension(nblock) :: fs, s1, fsi, g, gi, h, fr, fi, wr, wi
     integer :: i1, m, i, k
     do i1 = 0, n - 1, nblock
        m = min(nblock, n - i1)
-       call broadening(m, kpar(i1+1), gam(i1+1), fs, s1)
+       call broadening(m, kpar(i1+1), gam(i1+1), fs, s1, fsi)
        !$omp simd
        do i = 1, m
           g(i) = fs(i)*zr(i1+i)
+          gi(i) = fsi(i)/sign(max(abs(zr(i1+i)), tiny(1._r8)), zr(i1+i))
        end do
        if (has_im) h(1:m) = fs(1:m)*zi(i1+1:i1+m)
-       call zw_vec(m, has_im, g, h, fr, fi, wr, wi)
+       call zw_vec(m, has_im, g, gi, h, fr, fi, wr, wi)
        !$omp simd private(k)
        do i = 1, m
           k = i1 + i
@@ -123,85 +129,98 @@ contains
     end do
   end subroutine z_approx_vec
 
-  ! Z(z) and w = 1 + z Z(z) for z = g + i h, n <= nblock. h is not used if .not. has_im.
-  subroutine zw_vec(n, has_im, g, h, fr, fi, wr, wi)
+  ! Z(z) and w = 1 + z Z(z) for z = g + i h, n <= nblock. gi = 1/g (any value for g = 0)
+  ! is only used if .not. has_im, h only if has_im.
+  subroutine zw_vec(n, has_im, g, gi, h, fr, fi, wr, wi)
     integer, intent(in) :: n
     logical, intent(in) :: has_im
-    real(r8), intent(in) :: g(n), h(n)
+    real(r8), intent(in) :: g(n), gi(n), h(n)
     real(r8), intent(out), dimension(n) :: fr, fi, wr, wi
     if (has_im) then
        call zw_complex(n, g, h, fr, fi, wr, wi)
     else
-       call zw_real(n, g, fr, fi, wr, wi)
+       call zw_real(n, g, gi, fr, fi, wr, wi)
     end if
   end subroutine zw_vec
 
   ! fs: fgam with the sign of k_par, so that z = fs*zeta. s1: |fs| with the sign of z1.
-  subroutine broadening(n, kpar, gam, fs, s1)
+  ! fsi: 1/fs
+  subroutine broadening(n, kpar, gam, fs, s1, fsi)
     integer, intent(in) :: n
     real(r8), intent(in) :: kpar(n), gam(n)
-    real(r8), intent(out) :: fs(n), s1(n)
+    real(r8), intent(out) :: fs(n), s1(n), fsi(n)
     real(r8), parameter :: y0 = 1.5_r8
-    real(r8) :: g, y, fp, fm
+    real(r8) :: c, d, f, fi, sg, sp
     integer :: i
-    !$omp simd private(g, y, fp, fm)
+    ! k_par > 0:  f = (sqrt(1 + 4 g y0) - 1)/(2 g y0) = 2/(1 + sqrt(1 + 4 g y0))
+    ! k_par < 0:  the same with y0 -> -y0 if that has a real square root (then s1 = f)
+    ! (gfortran does not vectorize conditions joined by .or.)
+    !$omp simd private(c, d, f, fi, sg, sp)
     do i = 1, n
-       g = max(gam(i), 1e-5_r8)
-       fp = (sqrt(1 + 4*g*y0) - 1)/(2*g*y0)
-       y = merge(y0, -y0, 1 - 4*g*y0 >= 0)
-       fm = (1 - sqrt(max(1 - 4*g*y, 0._r8)))/(2*g*y)
-       fp = merge(fp, 1._r8, gam(i) > 1e-5_r8)
-       fm = merge(fm, 1._r8, gam(i) > 1e-5_r8)
-       y = merge(y, y0, gam(i) > 1e-5_r8)
-       fs(i) = merge(fp, -fm, kpar(i) >= 0)
-       s1(i) = merge(fp, merge(fm, -fm, y > 0), kpar(i) >= 0)
+       c = 4*y0*merge(gam(i), 0._r8, gam(i) > 1e-5_r8)
+       sp = merge(1._r8, -1._r8, c <= 1)
+       sg = merge(1._r8, -1._r8, kpar(i) >= 0)
+       d = -c*sp
+       d = merge(c, d, kpar(i) >= 0)
+       sp = merge(1._r8, sp, kpar(i) >= 0)
+       fi = 0.5_r8 + 0.5_r8*sqrt(1 + d)
+       f = 1/fi
+       fs(i) = sg*f
+       s1(i) = sp*f
+       fsi(i) = sg*fi
     end do
   end subroutine broadening
 
-  subroutine zw_real(n, g, fr, fi, wr, wi)
+  subroutine zw_real(n, g, gi, fr, fi, wr, wi)
     integer, intent(in) :: n
-    real(r8), intent(in) :: g(n)
+    real(r8), intent(in) :: g(n), gi(n)
     real(r8), intent(out), dimension(n) :: fr, fi, wr, wi
-    real(r8), dimension(nblock) :: gn, sr, si
-    real(r8) :: o, ex, d, pr, pi
+    real(r8), dimension(nblock) :: gn, sr
+    real(r8) :: o, d, v(4)
     integer :: i, j, k, ic, m, near(nblock+1)
 
-    !$omp simd private(o, ex)
+    ! |z| >= 5: asymptotic series, and an exponential that only matters below |z| = 26.5
+    !$omp simd private(o)
     do i = 1, n
-       ! |z| >= 5: asymptotic series
-       ex = max(g(i)*g(i), 25._r8)
-       o = 1/ex
-       ex = sqrtpi*exp(-ex)
+       o = min(gi(i)*gi(i), 1/25._r8)
        wr(i) = -o*(cc(1) + o*(cc(2) + o*(cc(3) + o*(cc(4) + o*(cc(5) + o*(cc(6) + o*(cc(7) + o*cc(8))))))))
-       fr(i) = -(1 - wr(i))*o*g(i)
-       fi(i) = ex
-       wi(i) = g(i)*ex
+       fr(i) = -(1 - wr(i))*gi(i)
+       fi(i) = 0
+       wi(i) = 0
     end do
-
     m = 0
     do i = 1, n
        near(m+1) = i
-       m = m + merge(1, 0, g(i)*g(i) < 25)
+       m = m + merge(1, 0, g(i)*g(i) < exmax)
     end do
+    if (m == 0) return
     do k = 1, m
        gn(k) = g(near(k))
     end do
-    !$omp simd private(d, ic, pr, pi, j)
+    !$omp simd
     do k = 1, m
-       d = (gn(k) + 5)*cells_per_unit
-       ic = min(int(d), ncell - 1)
-       d = (d - (ic + 0.5_r8))/cells_per_unit
-       pr = tab(ic, ndeg, 1); pi = tab(ic, ndeg, 2)
-       !GCC$ unroll 16
-       do j = ndeg - 1, 0, -1
-          pr = pr*d + tab(ic, j, 1); pi = pi*d + tab(ic, j, 2)
-       end do
-       sr(k) = pr; si(k) = pi
+       sr(k) = sqrtpi*exp(-gn(k)*gn(k))
     end do
+
     do k = 1, m
        i = near(k)
-       fr(i) = sr(k); fi(i) = si(k)
-       wr(i) = 1 + g(i)*fr(i); wi(i) = g(i)*fi(i)
+       if (gn(k)*gn(k) >= 25) then
+          fi(i) = sr(k)
+          wi(i) = gn(k)*sr(k)
+       else
+          d = (gn(k) + 5)*cells_per_unit
+          ic = min(int(d), ncell - 1)
+          d = (d - (ic + 0.5_r8))/cells_per_unit
+          v = tab(:, ndeg/2, ic)
+          !GCC$ unroll 8
+          do j = ndeg/2 - 1, 0, -1
+             v = v*(d*d) + tab(:, j, ic)
+          end do
+          fr(i) = v(1) + v(3)*d
+          fi(i) = v(2) + v(4)*d
+          wr(i) = 1 + gn(k)*fr(i)
+          wi(i) = gn(k)*fi(i)
+       end if
     end do
   end subroutine zw_real
 
