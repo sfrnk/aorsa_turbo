@@ -3,7 +3,7 @@ c*******************************************************************
 c
 
       subroutine sftinv_filter(root, x, y, xkx, xky,  
-     &   f, fx, fy,
+     &   f,
      &   a, nxdim, nydim,
      &   nkdim1, nkdim2, mkdim1, mkdim2, 
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy, 
@@ -56,7 +56,7 @@ c
       complex zi, z0, z1, z2, zfunct, zetae, zetat, Kzz_e
            
       complex
-     &   f(nxdim, nydim), fx(nxdim, nydim), fy(nxdim, nydim),
+     &   f(nxdim, nydim),
      &   a(nkdim1 : nkdim2, mkdim1 : mkdim2)
       complex cexpkxky
 
@@ -232,8 +232,6 @@ c                    cq =   P * (S - xnprl**2)**2 - D**2 * P
 *                       ----------------------------------------------------
                         cexpkxky = xx(n, i) * yy(m, j)
                         f(i,j) = f(i,j) + a(n,m) * cexpkxky
-                        fx(i,j) = f(i,j) + xkx(n) * a(n,m) * cexpkxky
-                        fy(i,j) = f(i,j) + xky(n) * a(n,m) * cexpkxky
                      end if
                      
                   end do
@@ -245,10 +243,6 @@ c                    cq =   P * (S - xnprl**2)**2 - D**2 * P
       call blacs_barrier(icontxt, 'All')
 
       call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, f,
-     &   nxdim, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fx,
-     &   nxdim, -1, -1)
-      call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, fy,
      &   nxdim, -1, -1)
      
       call zgsum2d(icontxt, 'All', ' ', nnodex, nnodey, xkperp2_slow_a,

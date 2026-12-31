@@ -618,8 +618,8 @@
       complex, dimension(:,:), allocatable :: acold, bcold, ccold,
      &   xkperp_cold, xkperp_cold2, ex, ey, ez, bxwave, bywave, bzwave,
      &   eplus_flux_plot, eminus_flux_plot, xkperp_flux_plot,
-     &   ealpha, ebeta, eb, eplus, eminus, ealphakx, ebetakx,
-     &   ealphaky, ebetaky, ebkx, ebky, rho_ant, rho_pla, ntilda_e,
+     &   ealpha, ebeta, eb, eplus, eminus,
+     &   rho_ant, rho_pla, ntilda_e,
      &   xb, xc, xd, xjx, xjy, xjz
 
       complex, dimension(:,:), allocatable :: xkperp2_slow,
@@ -679,8 +679,7 @@ c     &        uzzk(nkdim1 : nkdim2, mkdim1 : mkdim2)
      &   dfpol1i1, dfpol1i2, dfpol1i3, dfpol1i4, dfpol1i5, dfpol1i6,
      &   redotj, divq,
      &   pcre, pcim, fx_ant, fy_ant, fz_ant, fx_pla, fy_pla, fz_pla,
-     &   rekxdotj, rekydotj,
-     &   rekzdotj, xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
+     &   xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
      &   redotj6, redotje, redotjt, redotji, redotjs, redotj_ehst
 
 
@@ -938,9 +937,6 @@ c     &         itable,jtable,ntable,mtable
      &   xkperp_flux_plot(nxmx, nymx),
      &   ealpha(nxmx, nymx), ebeta(nxmx, nymx), eb(nxmx, nymx),
      &   eplus(nxmx, nymx), eminus(nxmx, nymx),
-     &   ealphakx(nxmx, nymx), ebetakx(nxmx, nymx),
-     &   ealphaky(nxmx, nymx), ebetaky(nxmx, nymx),
-     &   ebkx(nxmx, nymx), ebky(nxmx, nymx),
      &   rho_ant(nxmx, nymx), rho_pla(nxmx, nymx), ntilda_e(nxmx,nymx),
      &   xb(nxmx, nymx), xc(nxmx, nymx), xd(nxmx, nymx),
      &   ntilda_e_real(nxmx, nymx)  )
@@ -1027,8 +1023,6 @@ c     &         itable,jtable,ntable,mtable
      &   divq(nxmx, nymx),
      &   fx_ant(nxmx, nymx), fy_ant(nxmx, nymx), fz_ant(nxmx, nymx),
      &   fx_pla(nxmx, nymx), fy_pla(nxmx, nymx), fz_pla(nxmx, nymx),
-     &   rekxdotj(nxmx, nymx), rekydotj(nxmx, nymx),
-     &   rekzdotj(nxmx, nymx),
      &   xjprl(nxmx, nymx),
      &   redotj1(nxmx, nymx), redotj2(nxmx, nymx), redotj3(nxmx, nymx),
      &   redotj4(nxmx, nymx), redotj5(nxmx, nymx), redotj6(nxmx, nymx),
@@ -7186,7 +7180,7 @@ c              if (nperp .gt. 1.0) then
 *     ------------------------------------------
 
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   ealpha, ealphakx, ealphaky,
+     &   ealpha,
      &   ealphak, nxmx, nymx,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
@@ -7198,7 +7192,7 @@ c              if (nperp .gt. 1.0) then
      &   xk_cutoff)
 
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   ebeta, ebetakx, ebetaky,
+     &   ebeta,
      &   ebetak, nxmx, nymx,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
@@ -7210,7 +7204,7 @@ c              if (nperp .gt. 1.0) then
      &   xk_cutoff)
 
       call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   eb, ebkx, ebky,
+     &   eb,
      &   ebk, nxmx, nymx,
      &   nkdim1, nkdim2, mkdim1, mkdim2,
      &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
@@ -8721,20 +8715,6 @@ c      end if
      &                              + conjg(eb(i, j)) * xjpz(i, j) )
 
             divq(i, j) = redotj(i,j) - wdot(i,j)
-
-            rekxdotj(i, j) = 0.5 / omgrf *
-     &                         real(conjg(ealphakx(i, j)) * xjpx(i, j)
-     &                             + conjg(ebetakx(i, j)) * xjpy(i, j)
-     &                                + conjg(ebkx(i, j)) * xjpz(i, j) )
-
-            rekydotj(i, j) = 0.5 / omgrf *
-     &                         real(conjg(ealphaky(i, j)) * xjpx(i,j)
-     &                             + conjg(ebetaky(i, j)) * xjpy(i, j)
-     &                                + conjg(ebky(i, j)) * xjpz(i, j) )
-
-            rekzdotj(i, j) = xkphi(i) / omgrf * redotj(i, j)
-
-
 
             pc(i, j) = -0.5 * (conjg(ex(i, j)) * xjx(i, j)
      &                       + conjg(ey(i, j)) * xjy(i, j)
@@ -11670,8 +11650,8 @@ c      write(6,*) "finished plots; starting deallocation"
       deallocate ( acold, bcold, ccold,
      &   xkperp_cold, xkperp_cold2, ex, ey, ez, bxwave, bywave, bzwave,
      &   eplus_flux_plot, eminus_flux_plot, xkperp_flux_plot,
-     &   ealpha, ebeta, eb, eplus, eminus, ealphakx, ebetakx,
-     &   ealphaky, ebetaky, ebkx, ebky, rho_ant, rho_pla, ntilda_e,
+     &   ealpha, ebeta, eb, eplus, eminus,
+     &   rho_ant, rho_pla, ntilda_e,
      &   xb, xc, xd )
 
 
@@ -11694,8 +11674,7 @@ c      write(6,*) "finished plots; starting deallocation"
      &     dfpol1i1,
      &     dfpol1i2, dfpol1i3, dfpol1i4, dfpol1i5, dfpol1i6, redotj,
      &     pcre, pcim, fx_ant, fy_ant, fz_ant, fx_pla, fy_pla, fz_pla,
-     &     rekxdotj, rekydotj,
-     &     rekzdotj, xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
+     &     xjprl, redotj1, redotj2, redotj3, redotj4, redotj5,
      &     redotj6, redotje, redotjt, redotji, redotjs, redotj_ehst,
      &     divq)
 
