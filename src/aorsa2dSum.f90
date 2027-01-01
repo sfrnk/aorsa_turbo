@@ -288,7 +288,6 @@ contains
             end if
          end do
       end do
-      dvol(1) = 0.0
       call integrate(edotj, dvol, edotj_int)
       call integrate(wdot, dvol, wdot_int)
       call integrate(wdot_ql, dvol, wdot_ql_int)

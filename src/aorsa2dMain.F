@@ -6135,7 +6135,9 @@ c      write(6,*) "finished plots; starting deallocation"
 !***************************************************************************
 
       subroutine rhograte(x, f, nx1, nx2, ans, nxdim, dvol)
-!     Integrate with trapezoidal rule on non-uniform mesh
+!     Integral of f from x(nx1) to x(n). f(n) and dvol(n) are the average and
+!     the volume of the bin from x(n) to x(n+1), so this is a sum over bins.
+!     Bin nx2 is outside of the interval (in most cases outside of the plasma)
       implicit none
 
       integer :: n, nx1, nx2, nxdim
@@ -6145,8 +6147,7 @@ c      write(6,*) "finished plots; starting deallocation"
 !jcw assumes nx2<nxdim
       do n = nx1, nx2 - 1
 
-         ans(n+1) = ans(n) + (f(n) * dvol(n) + f(n+1) * dvol(n+1)) / 2.
-!        ans(n+1) = ans(n) + f(n) * dvol(n)  ! simple gaussian nt
+         ans(n+1) = ans(n) + f(n) * dvol(n)
       end do
 
       return

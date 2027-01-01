@@ -16,12 +16,24 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 | 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
 | 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
 | 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
-| 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | open |
+| 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | **corrected** |
 | 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M | open |
 
 ### Error 6
 
-With the factor removed, DIIID-whistler absorbs 0.97 MW (sum over the torus, `total_3d`) for `prfin` = 1 MW, before 0.57 MW. In a mirror R₀ = 0, so the sum was not scaled at all: WHAM-mirror-sym had 0.6 kW instead of 100 kW, now 99.6 kW. (The sum of the species powers in `out16` and `out_swim` has error 7 as well.) The remaining difference is partly the missing toroidal interval in `total_3d` (`CLAUDE.md`).
+With the factor removed, DIIID-whistler absorbs 0.97 MW (sum over the torus, `total_3d`) for `prfin` = 1 MW, before 0.57 MW. In a mirror R₀ = 0, so the sum was not scaled at all: WHAM-mirror-sym had 0.6 kW instead of 100 kW, now 99.6 kW. The remaining difference is partly the missing toroidal interval in `total_3d` (`CLAUDE.md`).
+
+### Error 7
+
+The flux average of a bin and its volume belong to the interval from `rhon(n)` to `rhon(n+1)`, so the integral is the sum over the bins before. The trapezoidal rule left out half of the first bin and added half of the one beyond the last surface. That one is mostly outside of the plasma, and its average is a copy of the last one inside. The error was larger than estimated above: E\*·J integrated over ρ, relative to the sum over the grid points with ρ < 1:
+
+| | e | D | He3 or second ion |
+|---|---:|---:|---:|
+| 529-JET | 1.12 | 1.09 | 1.00 |
+| 529-JET-ql | 1.09 | 1.11 | 1.02 |
+| DIIID-whistler | 2.56 | 1.87 | 1.86 |
+| WHAM-mirror | 0.94 | 0.98 | |
+| All, corrected | 1.00 | 1.00 | 1.00 |
 
 ### Error 2
 
