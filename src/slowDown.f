@@ -174,6 +174,12 @@ c if u is too big there are no resonant particles, u-parallel integral is 0
 
       end if  ! rz/=0
       
+c v-parallel at the resonance has the sign of k-parallel. above, u is
+c calculated with abs(k-parallel), and the elements 3 and 5 are odd in u
+
+      sv(3)=sign(1.0,rdz)*sv(3)
+      sv(5)=sign(1.0,rdz)*sv(5)
+
       sig(1,1)=sv(1)
       sig(1,2)=sv(2)
       sig(1,3)=sv(3)
