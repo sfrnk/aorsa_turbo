@@ -14,7 +14,7 @@ make clean      # exits with an error if nothing has been built yet
 ```
 
 - The makefile picks a `machines/makeopts.<system>` file from `lsb_release`, `uname`, `LMOD_SYSHOST`/`PE_ENV` or the
-  hostname, and stops if none matches. Ubuntu 20.04 and 22.04 both use `makeopts.ubuntu20.04`. Flags common to a
+  hostname, and stops if none matches. Ubuntu 20.04, 22.04 and 24.04 use `makeopts.ubuntu20.04`. Flags common to a
   compiler family are in `machines/compileropts.{gnu,intel,aocc}`. make runs in the top directory, so these files
   include each other with `$(MACHINE_DIR)/`.
 - On Ubuntu, PGPLOT is looked for in `$PGPLOT_DIR` (if set) and then `/usr/lib`.

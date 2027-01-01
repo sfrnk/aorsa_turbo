@@ -127,6 +127,13 @@ ifeq ($(LSB_IS),Ubuntu)
     SYSTEM_IDENTIFIED = 1
   endif
 endif
+ifeq ($(LSB_IS),Ubuntu)
+  ifeq ($(LSB_RS),24.04)
+    include $(MACHINE_DIR)/makeopts.ubuntu20.04
+    $(info System identified as Ubuntu20.04)
+    SYSTEM_IDENTIFIED = 1
+  endif
+endif
 
 ifeq ($(SLURM_CLUSTER_NAME),eofe7) #building on node
 ifneq ($(LSB_IS),Rocky) # these files are for CentOS 7
