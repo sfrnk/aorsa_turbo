@@ -157,7 +157,7 @@ The second derivative of B did not help. Level C with σ at the midpoint of both
 
 **Implementation.** `gradient_z.f90` tabulates the integral over t for each point, species and harmonic as a function of k_par, including the collisions. The error is about 3e-4 (`test/gradient_z_check.f90`). One table serves both halves, because the source point has the values at -k_par (with the opposite sign for odd powers of v_par). Electrons: with `z2_electron = 1` the table with dk_par/dl, which also changes sign. The same term of the ions is not included, and species with a CQL3D distribution have no gradient terms.
 
-The broadening in the code is a further problem: it uses |Ω′| and |l|, so its direction is right in only half of the plane (`audit.md`).
+For the tables above, the broadening in the code used |Ω′| and |l|, so its direction was right in only half of the plane. This is corrected since January 2027 (`audit.md`, error 4).
 
 ## Curl term
 

@@ -99,7 +99,7 @@ contains
     end function zfun_real
   end subroutine zfun_vec_init
 
-  ! z0, z1, z2 for n arguments zeta = zr + i zi. Only the sign of kpar is used.
+  ! z0, z1, z2 for n arguments zeta = zr + i zi. Only the sign of kpar is used. gam: see broadening.
   ! has_im = .false.: zi is zero for all of them and not used.
   subroutine z_approx_vec(n, has_im, kpar, zr, zi, gam, z0r, z0i, z1r, z1i, z2r, z2i)
     integer, intent(in) :: n
@@ -149,27 +149,27 @@ contains
     end if
   end subroutine zw_vec
 
+  ! Brambilla's broadening by the gradient of B, gam = -l (domega_c/ds)/(2 v_th k_par**2) with s
+  ! along b. On the way to a point where the particle is now, k_par - l (domega_c/ds) t/2 takes the
+  ! place of k_par, so for harmonic l the resonance is wider for gam*k_par > 0 and narrower for
+  ! gam*k_par < 0. If that gradient is strong, the effective k_par has the other sign.
   ! fs: fgam with the sign of k_par, so that z = fs*zeta. s1: |fs| with the sign of z1.
-  ! fsi: 1/fs
+  ! fsi: 1/fs. The effective k_par is |k_par| fsi with the sign of s1.
   subroutine broadening(n, kpar, gam, fs, s1, fsi)
     integer, intent(in) :: n
     real(r8), intent(in) :: kpar(n), gam(n)
     real(r8), intent(out) :: fs(n), s1(n), fsi(n)
     real(r8), parameter :: y0 = 1.5_r8
-    real(r8) :: c, d, f, fi, sg, sp
+    real(r8) :: c, f, fi, sg, sp
     integer :: i
-    ! k_par > 0:  f = (sqrt(1 + 4 g y0) - 1)/(2 g y0) = 2/(1 + sqrt(1 + 4 g y0))
-    ! k_par < 0:  the same with y0 -> -y0 if that has a real square root (then s1 = f)
-    ! (gfortran does not vectorize conditions joined by .or.)
-    !$omp simd private(c, d, f, fi, sg, sp)
+    ! f = (sqrt(1 + 4 g y0) - 1)/(2 g y0) = 2/(1 + sqrt(1 + 4 g y0)) with g = gam*sign(k_par), and
+    ! y0 -> -y0 if that has no real square root (then s1 = -f)
+    !$omp simd private(c, f, fi, sg, sp)
     do i = 1, n
-       c = 4*y0*merge(gam(i), 0._r8, gam(i) > 1e-5_r8)
-       sp = merge(1._r8, -1._r8, c <= 1)
        sg = merge(1._r8, -1._r8, kpar(i) >= 0)
-       d = -c*sp
-       d = merge(c, d, kpar(i) >= 0)
-       sp = merge(1._r8, sp, kpar(i) >= 0)
-       fi = 0.5_r8 + 0.5_r8*sqrt(1 + d)
+       c = 4*y0*sg*merge(gam(i), 0._r8, abs(gam(i)) > 1e-5_r8)
+       sp = merge(1._r8, -1._r8, c >= -1)
+       fi = 0.5_r8 + 0.5_r8*sqrt(1 + sp*c)
        f = 1/fi
        fs(i) = sg*f
        s1(i) = sp*f

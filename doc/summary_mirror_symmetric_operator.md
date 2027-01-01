@@ -12,7 +12,7 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 
 | What you remembered | What the code does now | Active by default? |
 |---|---|---|
-| Broadening of the resonances by the variation of B along the orbits was added for mirrors | Two separate steps. **(a)** The broadening that the code always had (Brambilla's effective k_par) used a tokamak formula for the gradient of B, which was about 10 times too large in WHAM. Since 9eb62d3 it uses the true abs(b·∇B) in a mirror. **(b)** With the new symmetric operator, the broadening of the Maxwellian ions is replaced by the resonance integral itself, with the sign of the gradient and with the mirror force (`gradient_z.f90`). Section 3 | (a) yes, for `eqtype = 'mirror'` with `nzfun = 1` and the old operator. (b) no |
+| Broadening of the resonances by the variation of B along the orbits was added for mirrors | Two separate steps. **(a)** The broadening that the code always had (Brambilla's effective k_par) used a tokamak formula for the gradient of B, which was about 10 times too large in WHAM. Since 9eb62d3 it uses the true b·∇B in a mirror, and since January 2027 also in a tokamak, with its sign. **(b)** With the new symmetric operator, the broadening of the Maxwellian ions is replaced by the resonance integral itself, with the sign of the gradient and with the mirror force (`gradient_z.f90`). Section 3 | (a) yes, with `nzfun = 1` and the old operator. (b) no |
 | The dielectric operator was symmetrized | New input `symmetric_op`. With 1 (until January 2027: 2) the plasma current uses the average of the conductivity at the two points that it connects, so its reactive part absorbs no power, and the curl-curl term and the artificial terms conserve power exactly. The operator is not Hermitian: the damping stays. Section 4 | No. `symmetric_op = 0` is the old operator, with unchanged results |
 | The boundary condition at the axis was changed to E_perp = 0 in a mirror | Only for `nphi = 0`, only with `symmetric_op = 1`, and at the first radial grid point (R = Δx/2), not at R = 0. Other toroidal modes have no condition. Section 5 | No |
 | The antenna boundary conditions were changed so that the grid resolves them | The antenna is not a boundary condition. It is a given current on the right-hand side of the wave equation. Its profile is now averaged over each grid cell instead of sampled at the grid points, so a layer thinner than a cell no longer has a different current on every grid. A second change: the antenna term uses the real frequency. Section 6 | Yes, for every run. All gold files changed |
@@ -201,9 +201,9 @@ How large is this? It matters for modes with abs(k_par) below a few κ. In a tok
 
 **A remark on Frank 2022, Eq. 4.** The code uses the signs and factors that follow from the orbit above: +½ v_par lΩ′ for l > 0, and -¼ k_par v_perp² W for the mirror force. The preprint has -½ and +½. The list of corrections, checked against exact orbits, is in the TORIC repository (`doc/Frank_2022_corrections.md`, for arXiv version 1; the published version was not compared). The derivation above was done again for this note and gives the same signs.
 
-### 3.2 What the code did, and still does with `symmetric_op = 0`
+### 3.2 What the code did, and what it does now with `symmetric_op = 0`
 
-`nzfun = 1` (the default) selects the approximation of Brambilla 1994, Eq. 11 and 12: keep the ordinary Z function, but with a larger effective k_par. In the code (`broadening` in `zfun_vec.f90`):
+`nzfun = 1` (the default) selects the approximation of Brambilla 1994, Eq. 11 and 12: keep the ordinary Z function, but with another effective k_par. In the code until January 2027 (`broadening` in `zfun_vec.f90`):
 
 ```math
 (k_\parallel)_{eff}=k_\parallel\,\frac{1+\sqrt{1+4y_0\gamma}}{2},\qquad\gamma=\max\!\Big(\frac{|l\,\Omega'|}{2\alpha k_\parallel^2},\,0.01\Big),\qquad y_0=1.5
@@ -212,10 +212,10 @@ How large is this? It matters for modes with abs(k_par) below a few κ. In a tok
 Notes:
 
 - Eq. 12 of Brambilla 1994 is printed as the inverse of this. The form above is the one that gives his Eq. 13 for k_par → 0.
-- y₀ = 1.5 and the lower limit 0.01 are in no paper.
-- **The formula uses the absolute values of Ω′ and l.** The true effect depends on the sign of lΩ′ relative to k_par: it shifts the response to one side of the resonance. The code distinguishes only the sign of k_par (for k_par < 0 and 4y₀γ ≤ 1 it uses √(1 - 4y₀γ), which narrows the resonance). That fits where lΩ′ has one sign and not where it has the other: in half of the poloidal plane of a tokamak, and on one side of the midplane of a mirror. This is **error 4** of `audit.md`.
-- In a tokamak the gradient is taken from the formula abs(Ω′) = Ω/R · abs(b_pol sin θ), where b_pol is the poloidal part of **b** and θ the poloidal angle. θ is measured from the point (R₀, Z = 0), not from the magnetic axis. This is **error 5**.
-- `wdot` and the quasilinear operator use the same effective k_par, but as if l = 1 for all harmonics (`parallel_index` in `ql_kernel.f90`).
+- y₀ = 1.5 and the lower limit 0.01 are in no paper. The limit is removed.
+- **The formula uses the absolute values of Ω′ and l.** The true effect depends on the sign of lΩ′ relative to k_par: it shifts the response to one side of the resonance. The code distinguishes only the sign of k_par (for k_par < 0 and 4y₀γ ≤ 1 it uses √(1 - 4y₀γ), which narrows the resonance). That fits where lΩ′ has one sign and not where it has the other: in half of the poloidal plane of a tokamak, and on one side of the midplane of a mirror. This is **error 4** of `audit.md`. Corrected in January 2027: γ = -lΩ′/(2αk_par²), and (k_par)_eff = k_par s(1 + √(1 + 4s y₀γ sign(k_par)))/2 with s = -1 if 4y₀γ sign(k_par) < -1, else 1. Each harmonic has its own value. The formula is good where the resonance widens, and where it narrows only for abs(γ) < 0.05.
+- In a tokamak the gradient is taken from the formula abs(Ω′) = Ω/R · abs(b_pol sin θ), where b_pol is the poloidal part of **b** and θ the poloidal angle. θ is measured from the point (R₀, Z = 0), not from the magnetic axis. This was **error 5**, corrected in January 2027: **b**·∇B from the derivatives on the grid, as in a mirror.
+- `wdot` and the quasilinear operator used the same effective k_par, but as if l = 1 for all harmonics (`parallel_index` in `ql_kernel.f90`). Now each harmonic has its own.
 
 ### 3.3 Step 1 (9eb62d3): the true gradient in a mirror
 
@@ -229,7 +229,7 @@ from centred differences of B on the grid (`gradprlb` in `aorsa2dMain.F`). Tokam
 
 Effect in WHAM-mirror at that time: emitted over absorbed power went from 0.08 to 0.44, and the quasilinear power of D from 0.43 to 0.92 of `wdot`. The next commit (8df5880, B_R linear at the axis) brought them to 0.64 and 0.99.
 
-This step keeps the absolute value, so error 4 remains in it.
+This step kept the absolute value, so error 4 remained in it until January 2027.
 
 ### 3.4 Step 2 (b846480): the resonance integral itself, with its signs and the mirror force
 
@@ -272,8 +272,8 @@ The programs of the 1D tests are not in the repository (section 10, item 10).
 
 ### 3.7 What this does not cover
 
-- **`symmetric_op = 0`:** nothing changed. Errors 4 and 5 are still there.
-- **`wdot` and the quasilinear coefficients:** no gradient terms. With `symmetric_op` they have no broadening either (only the lower limit γ = 0.01, which changes k_par by 1.5 %).
+- **`symmetric_op = 0`:** it has Brambilla's approximation, since January 2027 with the right sign and gradient (errors 4 and 5).
+- **`wdot` and the quasilinear coefficients:** no gradient terms. With `symmetric_op` they have no broadening either.
 - **Species with a CQL3D distribution:** no gradient terms.
 - **Ions, l = 0, and dk_par/dl of the ions:** not included.
 - **Electrons:** no mirror force. With `z2_electron = 0` (as in the WHAM cases) not even dk_par/dl.
@@ -556,8 +556,8 @@ Since January 2027 the errors of the audit are corrected one by one, each in its
 | 1 | One-point conductivity | Corrected only with `symmetric_op` | `symmetric_op = 1` |
 | 2 | Factor √ψ missing in the mapping of B, C, E, F to the midplane (Jaeger 2006, Eq. 23; ψ = B/B₀) | Quasilinear power too small: D 22 % in 529-JET-ql; WHAM e 47 %, D 29 % | corrected |
 | 3 | The sign of F = R B_φ is dropped | For F > 0 the toroidal field is reversed. Of the test cases only DIIID-helicon | corrected |
-| 4 | Broadening with abs(Ω′) and abs(l) | Section 3.2. Corrected for matrix and currents with `symmetric_op` and `nzfun = 1` | open |
-| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1. Corrected as error 4 | corrected |
+| 4 | Broadening with abs(Ω′) and abs(l) | Section 3.2. D in 529-JET-ql: 17 % more power in the same field | corrected |
+| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1 | corrected |
 | 6 | Sum over toroidal modes scaled to `prfin`/R₀ | DIIID-whistler: 0.60 MW for `prfin` = 1 MW | corrected |
 | 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | corrected |
 | 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | corrected |
@@ -568,7 +568,7 @@ Plus 14 smaller errors in `audit.md`, of which one is corrected (section 7.1). O
 
 - The sum over toroidal modes stops if `nphi_array` contains 0 but not as its first mode (`1, 0` fails, `0, 1` works).
 - `ql_operator.f90` sets the ratio of midplane B to local B to 1 where B is below its midplane value. In a mirror with ripples this can be half of the volume, and B, C, E, F are wrong there.
-- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`dist_kz`). Section 8.3 shows a new consequence.
+- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at`). Section 8.3 shows a new consequence.
 - The position of the antenna (section 6.3).
 - `delta0` acts once per species (open question).
 

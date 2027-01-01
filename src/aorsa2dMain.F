@@ -318,7 +318,7 @@
      &   psi_lim, psi1
       real  :: xkphi(nxmx), xkphi0, xkphia, xnphi, rlim
       real  :: xkthrho, wphase, vsound, xkthdx, vthe, vphase, rnz, xk0,
-     &   xn1, xmh, xme, teedge, omgrf, xmax, xlnlam, sinth
+     &   xn1, xmh, xme, teedge, omgrf, xmax, xlnlam
       complex ::  omgrfc
       real :: xjantx, xjanty, xjantz, xjant
       complex :: djxdx, djydy
@@ -1380,24 +1380,10 @@ c     1             bzeta(i,j)
                durot(i,j,:,:,:) = rotation_derivatives(
      &            [bx(i,j), by(i,j), bz(i,j)], db)
 
-*              -----
-*              Exact:
-*              -----
-c               gradprlb(i,j) = b_x dB/dx + b_y dB/dy
-
-*              -----------------------
-*              Brambilla approximation:
-*              -----------------------
-               sinth = y(j) / sqrt(x(i)**2 + y(j)**2)
-               gradprlb(i,j) = bmod(i,j) / capr(i)
-     &                                       * abs(btau(i,j) * sinth)
-
-*              -------------------------------
-*              Constant gradient scale length:
-*              -------------------------------
-c               gradprlb(i,j) = bmod(i,j) / capr(i)
-
-               if (nzfun .eq. 0)gradprlb(i,j) = 1.0e-10
+*              Gradient of B along B
+               gradprlb(i,j) = (bxn(i,j) * sum(db(:,1) * urot(i,j,3,:))
+     &                        + byn(i,j) * sum(db(:,2) * urot(i,j,3,:)))
+               if (nzfun .eq. 0) gradprlb(i,j) = 0.0
 
                drhodx = 0.5 / sqrt(psi(i,j)) * dxpsi
                drhody = 0.5 / sqrt(psi(i,j)) * dypsi
@@ -2571,9 +2557,9 @@ c     ---------------------------
      &         dbdy, d2bdy2)
 
 *           Gradient of B along B
-            gradprlb(i,j) = abs(urot(i,j,3,1) * dbdx
-     &                        + urot(i,j,3,2) * dbdy)
-            if (nzfun .eq. 0)gradprlb(i,j) = 1.0e-10
+            gradprlb(i,j) = urot(i,j,3,1) * dbdx
+     &                    + urot(i,j,3,2) * dbdy
+            if (nzfun .eq. 0) gradprlb(i,j) = 0.0
 
 c            if (myid==0 .and. i .eq. 34) then
 c                  write(6,*) "j = ", j,

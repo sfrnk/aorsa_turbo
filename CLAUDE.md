@@ -49,8 +49,8 @@ test/WHAM-mirror-sym/test.sh        # 1 rank, 6 seconds: symmetric_op = 1 and nz
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
 - WHAM-mirror splits its deuterium over ions 1-6: `wdot` of each must be proportional to its density. 529-JET-ql,
   529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
-  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.8 (e), 1.0-1.1 (D), 1.2-1.3 (He3); WHAM
-  0.22 (e), 0.69 (D), because much of its power is at rho > 1. Do not tune the code to close these gaps.
+  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.8 (e), 1.1-1.2 (D), 1.2-1.3 (He3); WHAM
+  0.23 (e), 0.58 (D), because much of its power is at rho > 1. Do not tune the code to close these gaps.
 - WHAM-mirror is a cavity on the side of a sharp resonance (`doc/symmetric_operator.md`). Small changes of the grid,
   the density or the operator move its powers a lot. Do not use it to study convergence.
 - For a change that should not alter results, compare all output files with those of the old binary: `test/bench.py CASE
@@ -103,7 +103,7 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   to `bharvey_3d`.
 - The currents of electrons are always those of a Maxwellian, also with `ndiste = 1`.
 - After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next
-  ion species. Reproduced on purpose, see `dist_kz` in `wave_solver.f90`.
+  ion species. Reproduced on purpose, see `operator_at` in `wave_solver.f90`.
 - With a CQL3D distribution, sigma_xz and sigma_yz have the wrong sign for a negative charge (`mets2aorsa.f90` and
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
@@ -142,8 +142,6 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 
 `doc/audit.md` compares the code with the papers. They are corrected one by one; the column "State" shows which are
 still open.
-Errors 4 and 5 are corrected for the matrix and the currents with `symmetric_op` and `nzfun = 1`, not for `wdot` and the
-quasilinear coefficients.
 
 ### Symmetric operator and mirrors (to do)
 

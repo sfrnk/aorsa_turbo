@@ -63,14 +63,13 @@
 *     Functions Z0, Z1, Z2 of all harmonics, with the sign changes for
 *     k_par < 0.
 *     collisions: use the collision frequency xnuomg * omgrf
-*     gamma_min: lower limit of the broadening by the gradient of B
 *     ==================================================================
       subroutine z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
-     &   omgrf, xkprl, gradprlb, bmod, collisions, gamma_min,
+     &   omgrf, xkprl, gradprlb, bmod, collisions,
      &   zetal, gammab, z0, z1, z2)
       integer, intent(in) :: lmax, nzfun
       real, intent(in) :: xm, xnuomg, alpha, omgc, omgrf, xkprl,
-     &   gradprlb, bmod, gamma_min
+     &   gradprlb, bmod
       logical, intent(in) :: collisions
       complex, intent(out), dimension(-lmax:lmax) :: zetal, z0, z1, z2
       real, intent(out) :: gammab(-lmax:lmax)
@@ -90,7 +89,7 @@
          end if
 
          gammab(l) = broadening(l, xm, alpha, omgc, xkprl,
-     &                          gradprlb, bmod, gamma_min)
+     &                          gradprlb, bmod)
          gamma_coll = nu_coll / (abs(xkprl) * alpha)
 
          select case (nzfun)
@@ -111,57 +110,47 @@
       end subroutine z_functions
 
 *     ==================================================================
-*     Broadening of harmonic l by the gradient of B; none for electrons
+*     Broadening of harmonic l by the gradient of B; none for electrons.
+*     See broadening in zfun_vec.f90 for the sign
 *     ==================================================================
       real function broadening(l, xm, alpha, omgc, xkprl, gradprlb,
-     &   bmod, gamma_min)
+     &   bmod)
       integer, intent(in) :: l
-      real, intent(in) :: xm, alpha, omgc, xkprl, gradprlb, bmod,
-     &   gamma_min
-      broadening = abs(l * omgc / (2.0 * alpha * xkprl**2)
-     &                                           * gradprlb / bmod)
+      real, intent(in) :: xm, alpha, omgc, xkprl, gradprlb, bmod
+      broadening = -l * omgc / (2.0 * alpha * xkprl**2)
+     &                                           * gradprlb / bmod
       if (xm .eq. xme) broadening = 0.0
-      if (broadening .lt. gamma_min) broadening = gamma_min
       end function broadening
 
 *     ==================================================================
-*     k_par with Brambilla's broadening by the gradient of B, gamma is
-*     that of l = 1
+*     k_par with Brambilla's broadening by the gradient of B
 *     ==================================================================
       real function broadened_kprl(xkprl, gamma)
       real, intent(in) :: xkprl, gamma
-      real :: fgam, y
+      real :: c, sp
       real, parameter :: y0 = 1.5
 
-      fgam = 1.0
-      if (gamma .gt. 1.0e-05) then
-         if (xkprl .ge. 0.0) then
-            y = y0
-            fgam = (sqrt(1. +  4. * gamma * y) - 1.)
-     &         / (2. * gamma * y)
-         else
-            y = y0
-            if (1. - 4. * gamma * y0 .lt. 0.0) y = - y0
-            fgam = (1. - sqrt(1. -  4. * gamma * y) )
-     &         / (2. * gamma * y)
-         end if
-      end if
-      broadened_kprl = xkprl / fgam
+      c = 0.0
+      if (abs(gamma) .gt. 1.0e-05) c = 4. * y0 * gamma
+     &                                         * sign(1.0, xkprl)
+      sp = 1.0
+      if (c .lt. -1.0) sp = -1.0
+      broadened_kprl = xkprl * sp * 0.5 * (1. + sqrt(1. + sp * c))
       end function broadened_kprl
 
 *     ==================================================================
 *     Conductivity of electrons (if the tables are present) or ions, for a
 *     Maxwellian (ndist = 0) or a CQL3D distribution (ndist = 1).
 *
-*     Electrons differ from ions in four ways:
+*     Electrons differ from ions in three ways:
 *     - collisions count only for rho > 1, except in a mirror
-*     - no lower limit of the broadening by the gradient of B
 *     - with use_new_z2 the functions Z of l = 0 come from the tables
 *     - sige3_new, if not 0, replaces the term l = 0 of s(3,3)
 *
 *     first: first mode for this species and grid point. The integrals over
 *     the CQL3D distribution are then calculated and kept.
-*     xkprl: with a CQL3D distribution, the broadened k_par on return
+*     xkprl: with a CQL3D distribution, k_par broadened as for l = 1 on
+*     return
 *     ==================================================================
       subroutine sigmad_cql3d(first, rho, rho_a, gradprlb, bmod, bmod0,
      &   xm, q, xn, xnuomg, xkt, omgc, omgp2, lmax, nzfun, nphi, capr,
@@ -194,21 +183,20 @@
       complex, intent(in), optional :: sige3_new
 
       complex, dimension(-lmax:lmax) :: zetal, z0, z1, z2
-      real :: gammab(-lmax:lmax), alpha, gamma_min, kr, step
+      real :: gammab(-lmax:lmax), kprl_l(-lmax:lmax), alpha, kr, step
       complex :: sig(0:5), sig3_l0
       logical :: electrons, collisions
+      integer :: l
 
       electrons = present(z0_table)
       collisions = .true.
       if (electrons) collisions = eqtype .eq. 'mirror' .or. rho .gt. 1.0
-      gamma_min = 0.01
-      if (electrons) gamma_min = 0.0
 
       alpha = sqrt(2. * xkt / xm)
 
       if (ndist .eq. 0) then
          call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
-     &      omgrf, xkprl, gradprlb, bmod, collisions, gamma_min,
+     &      omgrf, xkprl, gradprlb, bmod, collisions,
      &      zetal, gammab, z0, z1, z2)
          sig3_l0 = 0.0
          if (electrons) then
@@ -222,14 +210,19 @@
          call maxwellian_sigma(lmax, alpha, omgc, omgp2, eps0, xkprl,
      &      xkperp, z0, z1, z2, sig3_l0, sig)
       else
-         if (upshift .ne. 0) xkprl = broadened_kprl(xkprl,
-     &      broadening(1, xm, alpha, omgc, xkprl, gradprlb, bmod,
-     &                 gamma_min))
+         kprl_l = xkprl
+         if (upshift .ne. 0) then
+            do l = -lmax, lmax
+               kprl_l(l) = broadened_kprl(xkprl, broadening(l, xm,
+     &            alpha, omgc, xkprl, gradprlb, bmod))
+            end do
+         end if
          call cql3d_sigma(first, rho, rho_a, bmod0 / bmod,
      &      xm, q, xn, omgc, nphi / capr, nupar, nuper, n_psi,
      &      n_psi_dim, UminPara, UmaxPara, UPERP, UPARA, vc_mks,
      &      df_cql_uprp, df_cql_uprl, nbessj, nkperp, kperp_max,
-     &      eps0, omgrf, xkprl, xkperp, sig)
+     &      eps0, omgrf, xkprl, xkperp, kprl_l, sig)
+         xkprl = kprl_l(1)
       end if
 
 *     artificial absorption
@@ -318,7 +311,7 @@
      &   xm, q, xn, omgc, xkphi, nupar, nuper, n_psi,
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA, vc_mks,
      &   df_cql_uprp, df_cql_uprl, nbessj, nkperp, kperp_max,
-     &   eps0, omgrf, xkprl, xkperp, sig)
+     &   eps0, omgrf, xkprl, xkperp, kprl_l, sig)
       logical, intent(in) :: first
       real, intent(in) :: rho, bratio0, xm, q, xn, omgc, xkphi,
      &   UminPara, UmaxPara, vc_mks, kperp_max, eps0, omgrf,
@@ -328,6 +321,8 @@
       real, intent(in) :: rho_a(n_psi_dim), UPERP(nuper), UPARA(nupar)
       real, intent(in), dimension(nuper, nupar, n_psi_dim) ::
      &   df_cql_uprp, df_cql_uprl
+*     k_par in the resonance of each harmonic
+      real, intent(in) :: kprl_l(-(nbessj-2):nbessj-2)
       complex, intent(out) :: sig(0:5)
 
 *     derivatives of the distribution here, kept from the first mode on
@@ -370,7 +365,7 @@
      &                       Enorm, UminPara, UmaxPara,
      &                       NUPAR, NUPER, UPERP, UPARA,
      &                       DFDUPER, DFDUPAR,
-     &                       WSPEC, IFAIL)
+     &                       WSPEC, IFAIL, kprl_l)
       else
          call new_integrals(.false.)
       end if
@@ -401,7 +396,7 @@
      &                       DFDUPER, DFDUPAR,
      &                       WSPEC, IFAIL,
      &                       calculate, .true., kperp_max, nkperp,
-     &                       xkphi)
+     &                       xkphi, kprl_l)
       end subroutine new_integrals
 
 *     from the midplane to here, by conservation of energy and magnetic
@@ -482,7 +477,7 @@
       rhol = alpha / omgc
 
       call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
-     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0, 0.01,
+     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0,
      &   zetal, gammab, z0, z1, z2)
 
       gamma = 0.5 * xkperp**2 * rhol**2
@@ -562,7 +557,7 @@
       rhol = alpha / omgc
 
       call z_functions(lmax, nzfun, xm, xnuomg, alpha, omgc,
-     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0, 0.01,
+     &   omgrf, xkprl, gradprlb, bmod, rho .gt. 1.0,
      &   zetal, gammab, z0, z1, z2)
       if (nzfun .eq. 1 .and. use_new_z2) call z_approx_e(
      &   sign(1.0, xkprl), zetal(0), gammab(0),

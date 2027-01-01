@@ -395,39 +395,48 @@ contains
     end do
   end subroutine reorder
 
-  ! Parallel refractive index with the finite k_par correction
-  subroutine parallel_index(md, sp, pt, w)
+  ! Parallel refractive index with the broadening of harmonic l by the gradient of B
+  subroutine parallel_index(md, sp, pt, w, l)
     type(modes_t), intent(in) :: md
     type(species_t), intent(in) :: sp
     type(point_t), intent(in) :: pt
     type(work_t), intent(inout) :: w
+    integer, intent(in) :: l
     real(r8), parameter :: c = 2.99792458e8_r8, y0 = 1.5_r8
-    real(r8) :: kpar, sgn, g0, d, eps, k0
+    real(r8) :: kpar, g, g0, d, sgn, eps, k0
     integer :: k
     eps = merge(0._r8, 1e-8_r8, sp%nzeta == 1)
-    g0 = abs(pt%omgc/(2*pt%alpha)*pt%gradb)
-    if (sp%electron) g0 = 0
+    g0 = broadening_gradient(sp, pt, l)
     k0 = pt%uzz*pt%kphi
     associate (t => w%t(1:md%nk), kp => w%kpar(1:md%nk))
       t = kp
       if (sp%upshift == 0) t = k0
       if (sp%upshift == -1) t = merge(k0, kp, w%kperp(1:md%nk) - eps > sp%xk_cutoff)
       if (sp%upshift == -2) t = merge(sign(sp%akprl_min, kp), kp, abs(kp) < sp%akprl_min)
-      if (sp%upshift == 0) then
+      if (sp%upshift == 0 .or. g0 == 0) then
          w%npara(1:md%nk) = merge(1e-6_r8, t, t == 0)*c/sp%omega
          return
       end if
     end associate
-    ! k_par divided by the broadening factor, see broadening in zfun_vec.f90
-    !$omp simd private(kpar, sgn, d)
+    ! effective k_par, see broadening in zfun_vec.f90
+    !$omp simd private(kpar, g, sgn, d)
     do k = 1, md%nk
        kpar = merge(1e-6_r8, w%t(k), w%t(k) == 0)
-       d = 4*y0*max(g0/kpar**2, 0.01_r8)
-       sgn = merge(-1._r8, 1._r8, d <= 1)
-       sgn = merge(1._r8, sgn, w%t(k) >= 0)
-       w%npara(k) = kpar*(0.5_r8 + 0.5_r8*sqrt(1 + sgn*d))*c/sp%omega
+       g = g0/kpar**2
+       d = 4*y0*sign(1._r8, kpar)*merge(g, 0._r8, abs(g) > 1e-5_r8)
+       sgn = merge(1._r8, -1._r8, d >= -1)
+       w%npara(k) = kpar*sgn*(0.5_r8 + 0.5_r8*sqrt(1 + sgn*d))*c/sp%omega
     end do
   end subroutine parallel_index
+
+  ! gam*k_par**2 of harmonic l, with gam as in broadening in zfun_vec.f90
+  pure real(r8) function broadening_gradient(sp, pt, l)
+    type(species_t), intent(in) :: sp
+    type(point_t), intent(in) :: pt
+    integer, intent(in) :: l
+    broadening_gradient = 0
+    if (.not. sp%electron) broadening_gradient = -l*pt%omgc/(2*pt%alpha)*pt%gradb
+  end function broadening_gradient
 
   ! --- sums ---
 
@@ -585,7 +594,7 @@ contains
     lda = size(w%a, 1)
     if (want_s) w%c(:, 1:pt%nnode) = 0
     if (want_all) w%cw(:, 1:pt%nnode) = 0
-    g0 = abs(l*pt%omgc/(2*pt%alpha)*pt%gradb)
+    g0 = broadening_gradient(sp, pt, l)
     wr = (real(pt%omgrfc) - l*pt%omgc)/pt%alpha
     wi = aimag(pt%omgrfc)/pt%alpha
     do k0 = 0, md%nk - 1, nb
@@ -603,7 +612,7 @@ contains
              u = 1/u
              zr(i) = wr*u
              zi(i) = wi*u
-             g(i) = merge(0._r8, max(g0*u*u, 0.01_r8), sp%electron)
+             g(i) = g0*u*u
           end do
           call z_approx_vec(m, wi /= 0, kp, zr, zi, g, z(1, 1), z(1, 2), z(1, 3), z(1, 4), z(1, 5), z(1, 6))
           u = sp%omega/c
@@ -677,8 +686,6 @@ contains
     integer :: l, k, ir, nres, i, j, nu, npt, nn
     logical :: want
 
-    call parallel_index(md, sp, pt, w)
-    rmax = 1.000001_r8*maxval(abs(w%npara(1:md%nk)))*maxval(abs(sp%upar))/pt%sqmut0
     nu = sp%nuper; npt = pt%npt; nn = pt%nnode
     du = (sp%upar(sp%nupar) - sp%upar(1))/(sp%nupar - 1)
     w%used = .false.; wdot = 0; fx = 0; fy = 0; wdot_all = 0
@@ -690,6 +697,10 @@ contains
        sp1 = bessel_sign(l + 1, pt%sgnz); sm1 = bessel_sign(l - 1, pt%sgnz); s0 = bessel_sign(l, pt%sgnz)
 
        ! resonant modes
+       if (l == -sp%lmax .or. broadening_gradient(sp, pt, 1) /= 0) then
+          call parallel_index(md, sp, pt, w, l)
+          rmax = 1.000001_r8*maxval(abs(w%npara(1:md%nk)))*maxval(abs(sp%upar))/pt%sqmut0
+       end if
        nwcw = l*pt%wcw
        rr = 1 - nwcw
        nres = 0

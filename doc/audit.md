@@ -2,7 +2,7 @@
 
 Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave equation) and Jaeger 2006 (quasilinear operator), December 2026. The basic equations are implemented correctly. The errors are in how they are applied to an inhomogeneous plasma, in the mapping to the midplane, and in sums and averages.
 
-**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` also corrects error 4 for the matrix and the currents. Errors 2 to 8 and the smaller errors are being corrected since January 2027, each in its own commit: see the last column of the tables.
+**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` replaces the broadening of error 4 by the exact integral in the matrix and the currents. Errors 2 to 8 and the smaller errors are being corrected since January 2027, each in its own commit: see the last column of the tables.
 
 Line numbers are those of commit 484d4fc. Powers were measured before the antenna current was averaged over the grid cells (1aee202), which changed all cases, so they do not match the gold files exactly. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
 
@@ -13,7 +13,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 | 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M | `symmetric_op = 1` |
 | 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | **corrected** |
 | 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | **corrected** |
-| 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
+| 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | **corrected** |
 | 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | **corrected** |
 | 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
 | 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | **corrected** |
@@ -103,9 +103,40 @@ Tokamaks now use **b**·∇B from the derivatives of B on the grid, as mirrors d
 | Before | 76 % | 43 % | 32 % | 40 % |
 | Corrected | 21 % | 4 % | 2 % | 1 % |
 
-The rest near the axis comes from smoothing the absolute value, which is zero on a line through the axis.
+The rest near the axis comes from smoothing the absolute value, which is zero on a line through the axis. With the sign (error 4) it is 3 %, 3 %, 2 % and 1 %.
 
 The power of D changes from 17.3 to 16.8 % in 529-JET and from 22.2 to 21.1 % in 529-JET-ql, He3 the other way. DIIID-whistler changes by less than 1e-3.
+
+### Error 4
+
+Along the orbit, ω - lΩ changes by -lΩ′v_par t. With x = k_par α t, the exponent of the time integral is -¼ x²(1 + γx)² with
+
+γ = -lΩ′ / (2α k_par²),
+
+so the gradient widens the resonance where k_par and -lΩ′ have the same sign, and narrows it where they do not. Now γ has this sign, and every harmonic (+l and -l) has its own. This applies to the matrix, the currents, `wdot` and the quasilinear coefficients, also for species with a CQL3D distribution. Before, `wdot`, the coefficients and the CQL3D species used l = 1 for all harmonics. The lower limit γ = 0.01 had no direction and is removed, so without gradients (`nzfun = 0`, l = 0) there is no broadening at all.
+
+Checks:
+
+- Against the integral over t, for both signs of k_par: rms error of Z, 1 + ζZ and ζ(1 + ζZ) for ζ = -3 to 3, in this order. "Before" is for the half of the cases that had the wrong direction. The other half was as good as now.
+
+| \|γ\| | Widening, before | Widening, now | Narrowing, before | Narrowing, now |
+|---|---:|---:|---:|---:|
+| 0.01 | 3, 6, 7 % | 1, 2, 2 % | 3, 6, 7 % | 1, 2, 3 % |
+| 0.03 | 10, 17, 21 % | 2, 5, 6 % | 10, 17, 22 % | 3, 7, 10 % |
+| 0.1 | 37, 60, 71 % | 5, 13, 15 % | 64, 80, 75 % | 58, 72, 57 % |
+| 1 | 13, 223, 38 % | 13, 35, 38 % | 54, 174, 100 % | 54, 137, 100 % |
+
+- Brambilla's formula is good for widening, and for narrowing only up to \|γ\| of about 0.05. That is a limit of the approximation (`symmetric_op = 0`). `gradient_z.f90` does not have it.
+- All eight combinations of the signs of l, k_par and Ω′ against `gradient_z.f90` for a vanishing mirror force: the sign in the kernel is right in each.
+- The kernels and the routines in `sigma.f` and `mets2aorsa.f90` agree to 1.4e-9 in four cases.
+
+Effect for the same field (`read_solution`, `wdot` in units of the value before):
+
+| | D, without broadening | D, now | He3, without broadening | He3, now |
+|---|---:|---:|---:|---:|
+| 529-JET-ql | 1.32 | 1.17 | 0.89 | 1.05 |
+
+This is less than the estimate in the table above (704 to 985 kW), which was made before error 5 was corrected. With the new fields the share of D in E\*·J goes from 21.1 to 21.5 % in 529-JET-ql and from 16.8 to 17.1 % in 529-JET, and that of the electrons in WHAM-mirror from 16.7 to 18.8 %. Quasilinear power over `wdot`: D 1.19 to 1.20 and He3 1.28 to 1.30 in 529-JET-ql, D 0.69 to 0.58 in WHAM-mirror.
 
 ## Smaller errors
 
@@ -144,7 +175,7 @@ Each part may be justified, but together they prevent E\*·J, `wdot` and the qua
 |---|---|
 | Frank 2022, Eq. 4: mirror force in the parallel motion | Only with `symmetric_op` and `nzfun = 1`, with the coefficient -1/4 (printed: +1/2) |
 | Berry 2016: dk_par/dl for all harmonics | Electron table for l = 0 only, with limited range |
-| Brambilla 1994, Smithe: broadening of k_par | Cut off with y₀ = 1.5 and a lower limit of 0.01, which are in no paper |
+| Brambilla 1994, Smithe: broadening of k_par | Cut off with y₀ = 1.5, which is in no paper |
 | Jaeger 2001: collocation with all modes | One Nyquist mode (+k only). E = 0 at the plasma boundary for all three components |
 | Lau 2018: setup for helicon and whistler waves | Other defaults: `z2_electron = 0`, `use_new_wdot = .false.`, `lmax = 5`, `n_prof_flux = 0`, `nboundary = 1`, `scrape = 100` |
 | Not in any paper | `damping` at high k_perp (multiplies all of σ_zz of the electrons by up to 501), `delta0`, `upshift` |

@@ -142,7 +142,7 @@ contains
   end subroutine wave_setup
 
   ! Grid point (i, j). u: rotation from (x, y, phi) to (alpha, beta, b), du: its derivatives
-  ! d/dx, d/dy, d2/dx2, d2/dy2, d2/dxdy. gradb: grad_par(B)/B, dk: b.grad(b)
+  ! d/dx, d/dy, d2/dx2, d2/dy2, d2/dxdy. gradb: b.grad(B)/B, smoothed, dk: b.grad(b)
   subroutine wave_point(i, j, u, du, r, kphi, gradb, dlnb, dk, in_plasma, is_free)
     integer, intent(in) :: i, j
     real(r8), intent(in) :: u(3, 3), du(3, 3, 5), r, kphi, gradb, dlnb, dk(3)
@@ -257,13 +257,13 @@ contains
     end do
   end subroutine gradient_tables
 
-  ! k_par of an ion species with a distribution: broadened as for l = 1
-  subroutine dist_kz(is, ip, n, md)
-    integer, intent(in) :: is, ip, n
-    type(modes_t), intent(inout) :: md
+  ! Broadening of a species with a CQL3D distribution by the gradient of B, see broadened_kz
+  real(r8) function dist_g1(is, ip)
+    integer, intent(in) :: is, ip
+    dist_g1 = 0
     if (is > 0 .and. opt%upshift /= 0) &
-         call effective_kz(n, md, abs(sp(is)%omgc(ip)/(2*sp(is)%alpha(ip))*geom(ip)%gradb), 0.01_r8)
-  end subroutine dist_kz
+         dist_g1 = -sp(is)%omgc(ip)/(2*sp(is)%alpha(ip))*geom(ip)%gradb
+  end function dist_g1
 
   subroutine wave_table(n, m, x, y, ld, z0, z1, z2)
     integer, intent(in) :: n, m, ld
@@ -307,14 +307,14 @@ contains
        s = 0
        do is = 0, nspecies
           if (.not. on(is)) cycle
-          ! (sic) The old routine for CQL3D distributions overwrites k_par, so that the ion
-          ! species after it get its broadened value. Only here, not in the currents.
-          if (cql(is)) call dist_kz(is, ip, n, md)
           if (dist(is)) then
-             call dist_sums(n, md, opt, df(is), dp(is), s)
+             call dist_sums(n, md, opt, df(is), dp(is), dist_g1(is, ip), s)
           else if (.not. old(is)) then
              call species_sums(n, md, geom(ip), opt, sp(is), ztab, gz(gz(is)%as), ip, s)
           end if
+          ! (sic) The old routine for CQL3D distributions overwrites k_par, so that the ion
+          ! species after it get its value for l = 1. Only here, not in the currents.
+          if (cql(is)) call effective_kz(n, md, dist_g1(is, ip))
        end do
        if (has_sg) then
           do c = 1, 9
@@ -860,7 +860,7 @@ contains
   ! --- currents ---
 
   ! Range of the broadened k_par: largest, smallest positive, largest negative, smallest.
-  ! a(point): omgc/(2 v_th) of the ions
+  ! a(point): omgc/(2 v_th) of the ions. Broadening as for l = 1
   function wave_kz_range(a, myid, nproc) result(r)
     real(r8), intent(in) :: a(npoints)
     integer, intent(in) :: myid, nproc
@@ -875,7 +875,7 @@ contains
        do k0 = 0, nmodes - 1, nblock
           n = min(nblock, nmodes - k0)
           call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ips(q)), opt, md)
-          if (opt%upshift /= 0) call effective_kz(n, md, abs(a(ips(q))*geom(ips(q))%gradb), 0._r8)
+          if (opt%upshift /= 0) call effective_kz(n, md, -a(ips(q))*geom(ips(q))%gradb)
           !$omp simd reduction(max: hi, neg) reduction(min: pos, lo)
           do k = 1, n
              hi = max(hi, md%kz(k)); lo = min(lo, md%kz(k))
@@ -926,7 +926,7 @@ contains
     complex(r8), intent(out) :: cur(3, npoints, 0:nspecies), ntilda(npoints)
     complex(r8), allocatable :: e0(:, :), g(:, :, :, :), gs(:, :), e2(:, :)   ! sym_op > 0
     type(options_t) :: o, o2                                 ! at the point of the current, of the field
-    type(modes_t) :: md, md1
+    type(modes_t) :: md
     type(dist_point_t) :: dp(0:nspecies)
     type(gradz_t) :: gz(0:nspecies)
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
@@ -949,7 +949,7 @@ contains
     it = 0
     !$ it = omp_get_thread_num()
     ! (static, so that the sums over threads are always the same)
-    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, md1, dp, gz, e, s, none, v, is, k)
+    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, dp, gz, e, s, none, v, is, k)
     do l = 1, size(ips)
        ip = ips(l)
        call dist_tables(ip, 1, dp)
@@ -963,9 +963,7 @@ contains
              if (old(is) .or. .not. on(is)) cycle
              s = 0
              if (dist(is) .and. is > 0) then                 ! the electrons are always Maxwellian here
-                md1 = md
-                call dist_kz(is, ip, n, md1)
-                call dist_sums(n, md1, o, df(is), dp(is), s)
+                call dist_sums(n, md, o, df(is), dp(is), dist_g1(is, ip), s)
              else
                 call species_sums(n, md, geom(ip), o, sp(is), ztab, gz(gz(is)%as), ip, s)
              end if

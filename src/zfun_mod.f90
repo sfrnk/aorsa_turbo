@@ -150,42 +150,22 @@ contains
     complex, intent(in)  :: zeta
     complex, intent(out) :: z0, z1, z2
 
+    ! gamma: broadening by the gradient of B, see broadening in zfun_vec.f90
     real, parameter :: y0 = 1.5
-    real :: fgam, y, descrim
-    complex :: zetat, zfunct, w1
+    real :: fgam, c, sg, sp
+    complex :: zfunct, w1
 
-    y = y0
+    sg = sign(1.0, sgn_kprl)
+    c = 0.0
+    if (abs(gamma) .gt. 1.0e-05) c = 4. * y0 * gamma * sg
+    sp = 1.0
+    if (c .lt. -1.0) sp = -1.0
+    fgam = 2. / (1. + sqrt(1. + sp * c))
 
-    if (sgn_kprl .ge. 0.0) then
-       fgam = 1.0
-       if (gamma .gt. 1.0e-05) then
-          fgam = (sqrt(1. + 4. * gamma * y) - 1.) / (2. * gamma * y)
-       end if
-
-       zetat = fgam * zeta
-       call zfun_w(zetat, zfunct, w1)
-
-       z0 = fgam * zfunct
-       z1 = fgam * w1
-       z2 = fgam**2 * zeta * w1
-    end if
-
-    if (sgn_kprl .lt. 0.0) then
-       fgam = 1.0
-       if (gamma .gt. 1.0e-05) then
-          descrim = 1. - 4. * gamma * y0
-          if (descrim .ge. 0.0) y =   y0
-          if (descrim .lt. 0.0) y = - y0
-          fgam = (1. - sqrt(1. - 4. * gamma * y)) / (2. * gamma * y)
-       end if
-
-       zetat = - fgam * zeta
-       call zfun_w(zetat, zfunct, w1)
-
-       z0 = - fgam * zfunct
-       z1 = y / abs(y) * fgam * w1
-       z2 = fgam**2 * zeta * w1
-    end if
+    call zfun_w(sg * fgam * zeta, zfunct, w1)
+    z0 = sg * fgam * zfunct
+    z1 = sp * fgam * w1
+    z2 = fgam**2 * zeta * w1
   end subroutine z_approx
 
 end module zfun_mod

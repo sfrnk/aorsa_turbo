@@ -6,7 +6,7 @@
 
     subroutine GETNONMAX_SIGMA_AORSA_NEW(W,ZSPEC,ASPEC,DENS,BMAG, &
        & K1,XI1,JNXI1,K2,XI2,JNXI2,NBESSJ,ENORM,UPARMIN,UPARMAX, &
-       & NUPAR,NUPER,UPER,UPAR,DFDUPER,DFDUPAR,WSPEC,IFAIL)
+       & NUPAR,NUPER,UPER,UPAR,DFDUPER,DFDUPAR,WSPEC,IFAIL,KPARL)
 !    use iso_fortran_env, r8=>real64
     implicit none
       
@@ -16,6 +16,7 @@
     real, dimension(NUPER), intent(IN):: XI1,XI2
     real, dimension(NUPER, NBESSJ), intent(IN):: JNXI1,JNXI2
     real, intent(IN):: ENORM,UPARMIN,UPARMAX
+    real, intent(IN):: KPARL(-(NBESSJ-2):NBESSJ-2)  ! k_par in the resonance of each harmonic
     real, dimension(NUPER), intent(IN):: UPER
     real, dimension(NUPAR), intent(IN):: UPAR
     real, dimension(NUPER,NUPAR), intent(IN):: DFDUPER,DFDUPAR
@@ -321,6 +322,8 @@
 !         ------------------------              
 !         -- Resonance relation -- 
 !         ------------------------
+          DFACTPER = KPARL(IHARM)*C/W / SQMUT0
+          DFACTPERI = 1.0 / DFACTPER
           RRP=1. - NWCW - DFACTPER * UPARMAX
           RRM=1. - NWCW - DFACTPER * UPARMIN
                 
@@ -439,6 +442,8 @@
              nwcw = - nwcw
 
              ! -- Resonance relation -- !               
+             DFACTPER = KPARL(-IHARM)*C/W / SQMUT0
+             DFACTPERI = 1.0 / DFACTPER
              RRP = 1. - NWCW - DFACTPER * UPARMAX
              RRM = 1. - NWCW - DFACTPER * UPARMIN
         
@@ -594,7 +599,7 @@
     subroutine getnonmaxsigma_aorsa_newi(w,zspec,aspec,dens,bmag, &
        & k1,xi1,jnxi1,k2,xi2,jnxi2,nbessj,enorm,uparmin,uparmax, &
        & nupar,nuper,uper,upar,dfduper,dfdupar,wspec,ifail, &
-         & l_first, l_interp, kperp_max, nkperp, xkprl0)
+         & l_first, l_interp, kperp_max, nkperp, xkprl0, kparl)
 
 !   ---------------------------------------------------------
 !   lee's version: interpolates for l_interp = .true
@@ -623,6 +628,7 @@
     real, dimension(nuper) :: xi1,xi2
     real, dimension(nuper, nbessj), intent(inout) :: jnxi1,jnxi2
     real, intent(in) :: enorm,uparmin,uparmax
+    real, intent(in) :: kparl(-(nbessj-2):nbessj-2)  ! k_par in the resonance of each harmonic
     real, dimension(nuper), intent(in) :: uper
     real, dimension(nupar), intent(in):: upar
     real, dimension(nuper,nupar), intent(in) :: dfduper,dfdupar
@@ -642,7 +648,7 @@
     real :: ga_33(nupar)
     real :: w2,wp2,wpfact,wcw,rrp,rrm,rr,irr, du_3, g_33j, xkprl0
     real, save :: g_33, n_save=0., b_save=0.
-    real :: mut0,sqmut0,kpara1, kpara0, npara1, npara0, verp_norm
+    real :: mut0,sqmut0, kpara0, npara0, verp_norm
     real :: isq2,cupar,cuper,nwcw,dfactpar,dfactper, dfactper0, lf0,lnf0uper
     real :: dfactperi, a1, a2, a3, a4, a5,beta1,beta2
     real :: upar0, factor, kperp2, vperp_norm2
@@ -744,26 +750,20 @@
     beta1=atan2(k1(2),k1(1))  !angle of perp k1
     beta2=atan2(k2(2),k2(1))  !angle of perp k2
     
-    kpara1 = k1(3)  ! parallel wave vector
     kpara0 = xkprl0 ! no upshift version
     
-    npara1 = kpara1 * c/w  ! parallel index of refraction
     npara0 = kpara0 * c/w  ! no upshift version
     
     mut0=0.5*mpc2*aspec/enorm !a factor for converting
     sqmut0=sqrt(mut0)
     
-    dfactper  = npara1 / sqmut0   !puts in the velocity nomalization
     dfactper0 = npara0 / sqmut0   !puts in the velocity nomalization
     
-    dfactperi = 1.0 / dfactper
     isq2=sqrt(0.5)
     nharm=nbessj-2  !bessel routine starts with array index 1 == j0 
        !and one order higher than nharm is needed
     kperp2 = k1(1)*k1(1)+ k1(2)*k1(2)
     kperp = sqrt(kperp2)
-    r_fact = -dfactperi
-    i_fact = -pi * abs(dfactperi)
 
     vperp_norm2 = mut0*wcw*wcw*w2/c/c/kperp2  !used in bessel idendities for pependicular velocity integrals.
     vperp_norm = sqrt(vperp_norm2)  ! need to fix kperp = 0 bess argument normalization need to check.
@@ -1054,6 +1054,7 @@
 ! now have all the pieces, do the parallel integrals
 ! -- resonance relation -- !
 
+       call resonance(kparl(iharm))
        rrp=1. - nwcw - dfactper * uparmax
        rrm=1. - nwcw - dfactper * uparmin
         
@@ -1159,6 +1160,7 @@
           nwcw = - nwcw
  ! -- resonance relation -- !
 
+          call resonance(kparl(-iharm))
           rrp = 1. - nwcw - dfactper * uparmax
           rrm = 1. - nwcw - dfactper * uparmin
         
@@ -1297,6 +1299,16 @@
 
          call wrotate_aorsa(beta1,beta2,wspec)
     return  !finished with orgiginal non iteration version
+
+    contains
+
+    subroutine resonance(kpar)
+    real, intent(in) :: kpar
+    dfactper = kpar * c/w / sqmut0   !puts in the velocity nomalization
+    dfactperi = 1.0 / dfactper
+    r_fact = -dfactperi
+    i_fact = -pi * abs(dfactperi)
+    end subroutine resonance
     end subroutine getnonmaxsigma_aorsa_newi
 
 

@@ -24,7 +24,7 @@ module sigma_kernel
   private
   public :: r8, nblock, options_t, species_t, geometry_t, modes_t, ztable_t
   public :: make_bessel_table, make_ztable, mode_geometry, species_sums, density_sums
-  public :: dispersion_block, current_block, full_sigma, effective_kz, bessel_i, rx, gradz_t
+  public :: dispersion_block, current_block, full_sigma, effective_kz, broadened_kz, bessel_i, rx, gradz_t
 
   integer, parameter :: rx = selected_real_kind(18)          ! for the tables
 
@@ -66,7 +66,7 @@ module sigma_kernel
 
   type geometry_t
      real(r8) :: u(3, 3)                                     ! rotation: u(1,:) = uxx, uxy, uxz ...
-     real(r8) :: kphi, gradb                                 ! |grad_par(B)|/B, for the broadening
+     real(r8) :: kphi, gradb                                 ! b.grad(B)/B, smoothed, for the broadening
      real(r8) :: dlnb                                        ! b.grad(B)/B
      real(r8) :: dk(3)                                       ! b.grad(b): dk_par/dl = dk.k
   end type geometry_t
@@ -301,42 +301,50 @@ contains
     end if
   end subroutine zfunctions
 
-  ! Finite k_par broadening of harmonics l and -l
-  subroutine set_broadening(n, md, l, g1, floor, fs, s1, fsi)
+  ! Broadening of harmonic l by the gradient of B. g1: -omgc/(2 alpha) grad_par(B)/B
+  subroutine set_broadening(n, md, l, g1, fs, s1, fsi)
     integer, intent(in) :: n, l
     type(modes_t), intent(in) :: md
-    real(r8), intent(in) :: g1, floor
+    real(r8), intent(in) :: g1
     real(r8), intent(out), dimension(nblock) :: fs, s1, fsi
-    real(r8) :: gam(nblock), k1(2), f(2), s(2), fi(2)
+    real(r8) :: gam(nblock)
     integer :: k
     if (l == 0 .or. g1 == 0) then
-       k1 = [1._r8, -1._r8]
-       gam(1:2) = floor
-       call broadening(2, k1, gam, f, s, fi)
        !$omp simd
        do k = 1, n
-          fs(k) = merge(f(1), f(2), md%kz(k) >= 0)
-          s1(k) = merge(s(1), s(2), md%kz(k) >= 0)
-          fsi(k) = merge(fi(1), fi(2), md%kz(k) >= 0)
+          fs(k) = merge(1._r8, -1._r8, md%kz(k) >= 0)
+          s1(k) = 1
+          fsi(k) = fs(k)
        end do
     else
        !$omp simd
        do k = 1, n
-          gam(k) = max(l*g1*md%ki(k)**2, floor)
+          gam(k) = l*g1*md%ki(k)**2
        end do
        call broadening(n, md%kz, gam, fs, s1, fsi)
     end if
   end subroutine set_broadening
 
-  ! Replace k_par by its broadened value (l = 1). g1: abs(omgc/(2 alpha) grad_par(B)/B)
-  subroutine effective_kz(n, md, g1, floor)
+  ! Effective k_par in the resonance of harmonic l. g1 as in set_broadening
+  subroutine broadened_kz(n, md, l, g1, kz)
+    integer, intent(in) :: n, l
+    type(modes_t), intent(in) :: md
+    real(r8), intent(in) :: g1
+    real(r8), intent(out) :: kz(nblock)
+    real(r8), dimension(nblock) :: fs, s1, fsi
+    call set_broadening(n, md, l, g1, fs, s1, fsi)
+    kz(1:n) = md%kz(1:n)*abs(fsi(1:n))*sign(1._r8, s1(1:n))
+  end subroutine broadened_kz
+
+  ! Replace k_par by its value for l = 1
+  subroutine effective_kz(n, md, g1)
     integer, intent(in) :: n
     type(modes_t), intent(inout) :: md
-    real(r8), intent(in) :: g1, floor
-    real(r8), dimension(nblock) :: fs, s1, fsi
-    call set_broadening(n, md, 1, g1, floor, fs, s1, fsi)
-    md%kz(1:n) = md%kz(1:n)*abs(fsi(1:n))
-    md%ki(1:n) = 1/md%kz(1:n)
+    real(r8), intent(in) :: g1
+    real(r8) :: kz(nblock)
+    call broadened_kz(n, md, 1, g1, kz)
+    md%kz(1:n) = kz(1:n)
+    md%ki(1:n) = 1/kz(1:n)
   end subroutine effective_kz
 
   ! Add s0 ... s5 (real and imaginary part) of a species to s
@@ -351,7 +359,7 @@ contains
     real(r8), intent(inout) :: s(nblock, 0:11)
     real(r8) :: f(nblock, sp%b%nf), t(nblock, 0:11), zp(nblock, 6), zm(nblock, 6)
     real(r8), dimension(nblock) :: x, y, fs, s1, fsi
-    real(r8) :: rho, c, g1, floor, a, b, bc, d, kr, step, p0r, p0i, m0r, m0i, p1r, p1i, m1r, m1i, p2r, p2i
+    real(r8) :: rho, c, g1, a, b, bc, d, kr, step, p0r, p0i, m0r, m0i, p1r, p1i, m1r, m1i, p2r, p2i
     complex(r8) :: w, w1, w2, w3
     integer :: k, l
 
@@ -370,15 +378,11 @@ contains
     x(1:n) = md%kp(1:n)*abs(rho)
     call bessel_functions(sp%b, n, x, sp%b%nf, f)
 
-    g1 = abs(sp%omgc(ip)/(2*sp%alpha(ip))*g%gradb)
-    floor = 0.01_r8
-    if (sp%electron) g1 = 0
-    if (sp%electron) floor = 0
-    if (.not. opt%broaden) g1 = 0
-    if (.not. opt%broaden) floor = 0
+    g1 = -sp%omgc(ip)/(2*sp%alpha(ip))*g%gradb
+    if (sp%electron .or. .not. opt%broaden) g1 = 0
 
     ! l = 0
-    call set_broadening(n, md, 0, g1, floor, fs, s1, fsi)
+    call set_broadening(n, md, 0, g1, fs, s1, fsi)
     call zfunctions(n, md, sp, ip, 0, opt%omega, sp%nu(ip), fs, s1, fsi, zp)
     if (sp%use_table) then
        x(1:n) = md%kz(1:n)*sp%alpha(ip)/opt%omega
@@ -401,8 +405,9 @@ contains
           call gradz(gz, n, nblock, md%kz, l, opt%half, zp)
           call gradz(gz, n, nblock, md%kz, -l, opt%half, zm)
        else
-          if (l == 1 .or. g1 /= 0) call set_broadening(n, md, l, g1, floor, fs, s1, fsi)
+          if (g1 /= 0) call set_broadening(n, md, l, g1, fs, s1, fsi)
           call zfunctions(n, md, sp, ip, l, opt%omega, sp%nu(ip), fs, s1, fsi, zp)
+          if (g1 /= 0) call set_broadening(n, md, -l, g1, fs, s1, fsi)
           call zfunctions(n, md, sp, ip, -l, opt%omega, sp%nu(ip), fs, s1, fsi, zm)
        end if
        !$omp simd private(a, b, bc, p0r, p0i, m0r, m0i, p1r, p1i, m1r, m1i, p2r, p2i)
@@ -464,17 +469,16 @@ contains
     real(r8), intent(out) :: v(nblock, 6)
     real(r8) :: f(nblock, sp%b%nf), t(nblock, 6), zp(nblock, 6), zm(nblock, 6)
     real(r8), dimension(nblock) :: x, y, fs, s1, fsi
-    real(r8) :: g1, floor, a, b
+    real(r8) :: g1, a, b
     complex(r8) :: c, zeta, tx, ty, tz
     integer :: k, l
 
     x(1:n) = md%kp(1:n)*abs(sp%alpha(ip)/sp%omgc(ip))
     call bessel_functions(sp%b, n, x, sp%b%nf, f)
-    g1 = abs(sp%omgc(ip)/(2*sp%alpha(ip))*g%gradb)
+    g1 = -sp%omgc(ip)/(2*sp%alpha(ip))*g%gradb
     if (sp%electron .or. .not. opt%broaden) g1 = 0
-    floor = merge(0.01_r8, 0._r8, opt%broaden)               ! here also for electrons
     do l = 0, sp%lmax
-       if (l == 0 .or. g1 /= 0) call set_broadening(n, md, l, g1, floor, fs, s1, fsi)
+       if (l == 0 .or. g1 /= 0) call set_broadening(n, md, l, g1, fs, s1, fsi)
        call zfunctions(n, md, sp, ip, l, opt%omega, sp%nu_density(ip), fs, s1, fsi, zp)
        if (l == 0) then
           if (sp%use_table) then
@@ -489,6 +493,7 @@ contains
              t(k, 5) = f(k, 1)*zp(k, 3); t(k, 6) = f(k, 1)*zp(k, 4)
           end do
        else
+          if (g1 /= 0) call set_broadening(n, md, -l, g1, fs, s1, fsi)
           call zfunctions(n, md, sp, ip, -l, opt%omega, sp%nu_density(ip), fs, s1, fsi, zm)
           do k = 1, n
              a = 0.5_r8*(f(k, l) - f(k, l+2)); b = f(k, l+1) - 0.5_r8*(f(k, l) + f(k, l+2))

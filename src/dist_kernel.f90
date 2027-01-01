@@ -18,7 +18,7 @@
 
 module dist_kernel
 
-  use sigma_kernel, only: r8, nblock, options_t, modes_t
+  use sigma_kernel, only: r8, nblock, options_t, modes_t, broadened_kz
 
   implicit none
   private
@@ -382,14 +382,16 @@ contains
     end do
   end subroutine bessel
 
-  ! Adds to s0 ... s5 (see sigma_kernel), for the modes md with the k_par to be used
-  subroutine dist_sums(n, md, opt, d, w, s)
+  ! Adds to s0 ... s5 (see sigma_kernel). g1: -omgc/(2 alpha) grad_par(B)/B, for the broadening
+  subroutine dist_sums(n, md, opt, d, w, g1, s)
     integer, intent(in) :: n
     type(modes_t), intent(in) :: md
     type(options_t), intent(in) :: opt
     type(dist_t), intent(in) :: d
     type(dist_point_t), intent(in) :: w
+    real(r8), intent(in) :: g1
     real(r8), intent(inout) :: s(nblock, 0:11)
+    real(r8) :: kz(nblock, -d%lmax:d%lmax)                   ! effective k_par of each harmonic
     real(r8) :: c(w%nj, 2*d%lmax + 4), wp(w%nj), wm(w%nj), u2(w%nj)
     real(r8) :: e(w%nj, 0:d%lmax)                            ! sqrt(1/2) u_perp u_par J_l J_l+1
     real(r8) :: qp(3), qm(3), x, p, a1, a2, a3, a4, a5, vn, vn2, f, r2, dd, kr, step
@@ -400,6 +402,9 @@ contains
     dd = opt%delta0*eps0*opt%omega/opt%k0**2
     r2 = roothalf**2
     u2 = w%u(1:nj)**2
+    do l = -lm, lm
+       call broadened_kz(n, md, l, g1, kz(1, l))
+    end do
     do k = 1, n
        ! interpolation in k_perp, fourth order
        x = md%kp(k)/d%dk
@@ -416,7 +421,7 @@ contains
        vn2 = vn*vn
 
        ! l = 0
-       call weights(d, w, w%npar*md%kz(k), 0._r8, wp, jp, qp)
+       call weights(d, w, w%npar*kz(k, 0), 0._r8, wp, jp, qp)
        y1 = 0; y2 = 0; y3 = 0
        !$omp simd reduction(+: y1, y2, y3)
        do j = 1, nj
@@ -431,8 +436,8 @@ contains
        e(:, 0) = c(:, nf)
 
        do l = 1, lm
-          call weights(d, w, w%npar*md%kz(k), l*w%wcw, wp, jp, qp)
-          call weights(d, w, w%npar*md%kz(k), -l*w%wcw, wm, jm, qm)
+          call weights(d, w, w%npar*kz(k, l), l*w%wcw, wp, jp, qp)
+          call weights(d, w, w%npar*kz(k, -l), -l*w%wcw, wm, jm, qm)
           f = vn2*l*l
           a1 = sqrt(0.5_r8)/(l*vn)
           y1 = 0; y2 = 0; y3 = 0; y4 = 0; y5 = 0; y6 = 0
