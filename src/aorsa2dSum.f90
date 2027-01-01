@@ -20,10 +20,11 @@ module mode_sum_mod
   real, parameter :: pi = 3.141592654, xmu0 = 1.26e-06
   real, parameter :: xi0 = 57.385758                         ! antenna current (A)
   complex, parameter :: zi = (0.0, 1.0)
-  integer, parameter :: nphi1 = -50, nphi2 = 50              ! other modes have the weight 0
+  integer, parameter :: nmax = 1023                          ! largest |toroidal mode number|
   integer, parameter :: nphi3d = 200                         ! toroidal angles
   integer, parameter :: nplot = 1000                         ! points in x and in y of the toroidal cross-section
   integer, parameter :: units(2) = [6, 16]                   ! messages: standard output and out16
+  integer :: nphi1, nphi2                                    ! range of the modes in the tables
 
 contains
 
@@ -45,7 +46,7 @@ contains
 
     ! By toroidal mode
     complex :: cn(-1024:1024)                                ! Fourier coefficients of the antenna current
-    real, dimension(nphi1:nphi2) :: cnmod2, pabs, jdriven
+    real, allocatable, dimension(:) :: cnmod2, pabs, jdriven
 
     ! plane: in the midplane (R, phi), section: the same on a square grid (x, y). Last index:
     ! real and imaginary part of E alpha, E*.J, R
@@ -60,6 +61,10 @@ contains
     close(63)
     write(6, aorsa2din)
     nphi_array(nphi_number+1:) = 0
+    if (maxval(abs(nphi_array)) > nmax) error stop 'aorsa2dSum: toroidal mode number too large'
+    nphi1 = min(-50, minval(nphi_array))
+    nphi2 = max(50, maxval(nphi_array))
+    allocate(cnmod2(nphi1:nphi2), pabs(nphi1:nphi2), jdriven(nphi1:nphi2))
     open(unit=16, file='out16', status='unknown', form='formatted')
     do i = 1, 2
        write(units(i), *) 'AORSA2D: version_number = ', version_number
@@ -194,10 +199,8 @@ contains
          do i = 1, 2
             write(units(i), '(2i10, 1p, 9e12.4)') nphi, nphi - nphi1 + 1, real(nphi), w, power([1, 4, 5])
          end do
-         if (nphi >= nphi1 .and. nphi <= nphi2) then
-            pabs(nphi) = power(1)
-            jdriven(nphi) = power(4)
-         end if
+         pabs(nphi) = power(1)
+         jdriven(nphi) = power(4)
       end do
       call get_close
 
