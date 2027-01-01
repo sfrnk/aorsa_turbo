@@ -12,7 +12,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 |---|---|---|---|---|---|
 | 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M | `symmetric_op = 1` |
 | 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | **corrected** |
-| 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | open |
+| 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | **corrected** |
 | 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
 | 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
 | 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
@@ -74,22 +74,23 @@ This step is still in the code: a Fokker-Planck code may need B and F ≥ 0, so 
 
 ### Error 3
 
-AORSA's coordinates (R, Z, φ) are right-handed, so its φ is opposite to that of a g-file (R, φ, Z), and F should enter as -F. The code uses |F|:
+AORSA's coordinates (R, Z, φ) are right-handed, so its φ is opposite to that of a g-file (R, φ, Z), and F has to enter as -F. The code used |F|:
 
-- **F < 0** (JET, DIIID-whistler): right.
-- **F > 0** (DIIID-helicon): B_φ is reversed. This is the same as turning the plasma and the antenna upside down. Reversing F in the g-file changes nothing in the output.
+- **F < 0** (JET, DIIID-whistler): right, and unchanged to the last digit by the correction.
+- **F > 0** (DIIID-helicon): B_φ was reversed. This is the same as turning the plasma and the antenna upside down. Reversing F in the g-file changed nothing in the output.
 
-**Removing `abs` alone is not a correction.** `aorsa2dMain.F:2388` multiplies Ω by the sign of B₀, although **b** and the rotation matrix already have the direction of B. The two reversals cancel: the result is the old one for the opposite sign of `nphi`, apart from the signs of E_φ and E_β. Both lines have to change: F → -F, and `signb` = 1.
+Two lines had to change: F → -F in `eqdsk_setup.f`, and in `aorsa2dMain.F` Ω was multiplied by the sign of B₀, although **b** and the rotation matrix already have the direction of B. With only the first, the two reversals cancel: the result is the old one for the opposite sign of `nphi`, apart from the signs of E_φ and E_β.
 
-Test: 529-JET-ql with F reversed, against the mirrored equilibrium and antenna in the unchanged code. Geometry and B agree exactly. Difference of the fields (rms; `delta0 = 0.03` to suppress waves that the grid does not resolve):
+Test: 529-JET-ql with F reversed, against the mirrored equilibrium and antenna in the code before the correction. Geometry and B agree exactly. Difference of the fields (rms; `delta0 = 0.03` to suppress waves that the grid does not resolve):
 
-| | E_x | E_y | E_b |
+| | E_R | E_Z | E_φ |
 |---|---:|---:|---:|
-| Both lines changed | 5 % | 3 % | 9 % |
-| Only `abs` removed | 45 % | 24 % | 59 % |
-| Code now | 50 % | 26 % | 59 % |
+| Corrected | 7 % | 5 % | 5 % |
+| Before | 183 % | 53 % | 199 % |
 
-The remaining differences are not explained in detail. The Nyquist mode, which the code has for +k only, and the radial position of the antenna are not mirrored. With the `delta0` of the test case, the emitted power differs by 4 % (32x32) and 0.7 % (64x64).
+The power of e, D and He3 is 31.8, 31.8 and 36.5 %, in the mirror image 31.8, 31.8 and 36.4 %. The remaining differences are not explained in detail. The Nyquist mode, which the code has for +k only, and the radial position of the antenna are not mirrored, and errors 4 and 5 depend on the side of the midplane. With the `delta0` of the test case the fields are not resolved and differ by 40 to 50 %.
+
+The new test case 529-JET-reversed (16x16) has F > 0.
 
 The sign of psi in the g-file does not change the plasma, but it decides what the sign of `nphi` means: `nphi` > 0 is in the direction of the plasma current if psi increases outwards (all test cases), otherwise against it (D).
 

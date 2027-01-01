@@ -778,8 +778,10 @@ c      write(29,1000)nkzm
       if(myid==0) write(6, *) "ipsi,psis(ipsi),rho_tors(ipsi)"
       do ipsi = 1, ma
          psis(ipsi) = agrid(ipsi)
-         fs(ipsi) = abs(fpsi(ipsi))
-         fs1(ipsi) = abs(dfpsida(ipsi))
+*        phi of a g-file is opposite to that of AORSA, where (R, Z, phi) is
+*        right-handed
+         fs(ipsi) = -fpsi(ipsi)
+         fs1(ipsi) = -dfpsida(ipsi)
 
          qs(ipsi) = qpsi(ipsi)
          rho_tors(ipsi) = rhoeqdsk(ipsi)
@@ -2081,7 +2083,7 @@ c            bz = 1.0e-07
       if (r0>=1e-2) then !not mirror careful of magic number
          a = 1.e-03 !look close to magnetic axis
          f = curv2(a, ma, psis, fs, ypf, sigma)
-         b0 = f / r0
+         b0 = abs(f) / r0     ! B has its direction from fs
       else
          b0 = bmod(1,jequat)    ! get |B| at R=0, Z=0 assuming a mirror JCW review
 #ifdef DEBUG

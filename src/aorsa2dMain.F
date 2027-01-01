@@ -112,7 +112,7 @@
 
       real  :: gflops, gflopsp, ops
 
-      real  :: signb, dpsiant, theta_antr
+      real  :: dpsiant, theta_antr
       real, allocatable :: shape_ant(:,:)
 
       real  :: UminPara, UmaxPara
@@ -2373,11 +2373,9 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
 
             end if
 
-            signb = b0 / abs(b0)
-
+*           The direction of B is in bxn, byn, bzn and the rotation matrix
             do is = 0, 7
                omgc_sp(i,j,is) = q_sp(is) * bmod(i,j) / xm_sp(is)
-     &                           * signb
                omgp2_sp(i,j,is) = xn_sp(i,j,is) * q_sp(is)**2
      &                           / (eps0 * xm_sp(is))
             end do

@@ -31,11 +31,12 @@ Build first. Each case runs in a scratch `test/<case>/run/` (recreated every tim
 compared to the `gold-*` files. test/README.md has the details.
 
 ```
-(cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET, JET-ql, JET-cql3d, Mirror, Mirror-sym
+(cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET*, Mirror*
 test/runtests.sh                    # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler: 2 toroidal modes)
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
+test/529-JET-reversed/test.sh       # 1 rank, 1 second: 529-JET-ql at 16x16 with F > 0
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
 test/WHAM-mirror-sym/test.sh        # 1 rank, 6 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
 ```

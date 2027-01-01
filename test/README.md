@@ -7,7 +7,7 @@ Each case directory has the inputs for one run and `gold-*` files with the expec
 cd test
 ./runtests.sh                  # all cases, one after the other
 ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
-ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d or Mirror
+ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d, JET-reversed or Mirror
 DIIID-helicon/test.sh          # one case directly
 ```
 
@@ -18,18 +18,21 @@ DIIID-helicon/test.sh          # one case directly
 | 529-JET        | 4     | 64x64 | 8 seconds  |
 | 529-JET-ql     | 4     | 32x32 | 1 second   |
 | 529-JET-cql3d  | 4     | 32x32 | 1 second   |
+| 529-JET-reversed | 1   | 16x16 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
 | WHAM-mirror-sym | 1    | 16x32 | 6 seconds |
 
 DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power
 of each species summed over the modes.
 
-The last four turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
+The last five turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
 to show when results change.
 
 - `529-JET-ql`: Maxwellian species. Compares `out38`, which has `wdot` and the quasilinear power.
 - `529-JET-cql3d`: the same, with deuterium read from `cql3d_maxwellian.nc`. Also compares the coefficients B, C, E
   and F in `out_cql3d.coef1`.
+- `529-JET-reversed`: 529-JET-ql with the sign of F = R B_phi changed in the g-file (`g_reversed`). This is the mirror
+  image in Z of a plasma with F < 0. Compares `out38`.
 - `WHAM-mirror`: mirror geometry (`eqtype = 'mirror'`), deuterium with flat profiles, a 26 MHz loop antenna at the
   second harmonic, and the domain cut at |Z| of about 0.85 m. The deuterium is split over all six ion species in unequal
   parts, so a mistake with a species index shows: `wdot` of a species must be proportional to its density. Uses the Z
