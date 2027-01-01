@@ -16,7 +16,7 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 | The dielectric operator was symmetrized | New input `symmetric_op`. With 1 (until January 2027: 2) the plasma current uses the average of the conductivity at the two points that it connects, so its reactive part absorbs no power, and the curl-curl term and the artificial terms conserve power exactly. The operator is not Hermitian: the damping stays. Section 4 | No. `symmetric_op = 0` is the old operator, with unchanged results |
 | The boundary condition at the axis was changed to E_perp = 0 in a mirror | Only for `nphi = 0`, only with `symmetric_op = 1`, and at the first radial grid point (R = Δx/2), not at R = 0. Other toroidal modes have no condition. Section 5 | No |
 | The antenna boundary conditions were changed so that the grid resolves them | The antenna is not a boundary condition. It is a given current on the right-hand side of the wave equation. Its profile is now averaged over each grid cell instead of sampled at the grid points, so a layer thinner than a cell no longer has a different current on every grid. A second change: the antenna term uses the real frequency. Section 6 | Yes, for every run. All gold files changed |
-| Various smaller bug fixes | One in these commits (the real frequency). About a dozen in the days before, several of them for mirrors. The audit found 8 errors and 14 smaller ones, and **most of these are documented but not corrected**. Section 7 | |
+| Various smaller bug fixes | One in these commits (the real frequency). About a dozen in the days before, several of them for mirrors. The audit found 8 errors and 14 smaller ones, and **all except error 1 are corrected since January 2027** (error 1 only with `symmetric_op`). Section 7 | |
 
 ### 1.2 Six things to know before using it
 
@@ -547,7 +547,7 @@ This is a selection. `git log master..turbo` has all of them.
 
 ### 7.3 Errors of the audit and known bugs: state
 
-Since January 2027 the errors of the audit are corrected one by one, each in its own commit with the gold files that it changes. The details and the measured effects are in `audit.md`.
+Errors 2 to 8 of the audit and all smaller errors were corrected in January 2027, each in its own commit with the gold files that it changes (commits 06153d5 to 7cb4e3d). The details and the measured effects are in `audit.md`.
 
 **Errors of the audit** (`audit.md`; numbers as there):
 
@@ -562,7 +562,22 @@ Since January 2027 the errors of the audit are corrected one by one, each in its
 | 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | corrected |
 | 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | corrected |
 
-Plus 14 smaller errors in `audit.md`, which are corrected one by one as well (one of them before, section 7.1). One matters for mirrors: `total` counted the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbed 106 kW for `prfin` = 100 kW). Corrected.
+Plus the smaller errors in `audit.md`, which are all corrected as well. One matters for mirrors: `total` counted the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbed 106 kW for `prfin` = 100 kW). Corrected.
+
+**All corrections together**, with `symmetric_op = 0`, before (ad8b1a6) and after (7cb4e3d). E\*·J and `wdot` in % of the sum of E\*·J, quasilinear power over `wdot` for ρ < 1:
+
+| Case | | E\*·J: e, D, He3 | `wdot`: e, D, He3 | Quasilinear power / `wdot` |
+|---|---|---:|---:|---:|
+| 529-JET | before | 5.6, 17.3, 77.1 | | |
+| | after | 5.5, 17.1, 77.4 | | |
+| 529-JET-ql | before | 3.4, 22.2, 74.4 | 2.8, 21.6, 73.6 | 0.71, 0.87, 1.20 |
+| | after | 3.4, 21.5, 75.1 | 2.8, 20.9, 74.3 | 0.84, 1.18, 1.23 |
+| | after, with negative B and F | | | 0.82, 0.97, 1.00 |
+| WHAM-mirror (e, D) | before | 9.3, 90.7 (105 kW) | 163.6, 120.5 | 0.51, 1.01 |
+| | after | 10.7, 89.3 (100 kW) | 153.7, 114.6 | 1.07, 1.09 |
+| | after, with negative B and F | | | 0.83, 0.93 |
+
+The power split changes little, because the corrections of errors 4 and 5 act against each other in these cases. What changes most are the quasilinear coefficients, the integrated profiles and the flows. The rows "with negative B and F" are from a copy that does not set them to zero (end of the smaller errors in `audit.md`). In WHAM-mirror `wdot` still does not fit to E\*·J. That is error 1, and only the symmetric operator corrects it.
 
 **Known bugs in `CLAUDE.md`** that matter for mirrors and for this work:
 

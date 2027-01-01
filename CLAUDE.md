@@ -141,8 +141,8 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 
 ### Errors from the audit
 
-`doc/audit.md` compares the code with the papers. They are corrected one by one; the column "State" shows which are
-still open.
+`doc/audit.md` compares the code with the papers. All errors are corrected except error 1, the conductivity at one point,
+which is corrected only with `symmetric_op = 1`.
 
 ### Symmetric operator and mirrors (to do)
 

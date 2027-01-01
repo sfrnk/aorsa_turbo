@@ -2,7 +2,7 @@
 
 Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave equation) and Jaeger 2006 (quasilinear operator), December 2026. The basic equations are implemented correctly. The errors are in how they are applied to an inhomogeneous plasma, in the mapping to the midplane, and in sums and averages.
 
-**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` replaces the broadening of error 4 by the exact integral in the matrix and the currents. Errors 2 to 8 and the smaller errors are being corrected since January 2027, each in its own commit: see the last column of the tables.
+**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` replaces the broadening of error 4 by the exact integral in the matrix and the currents. Errors 2 to 8 and the smaller errors were corrected in January 2027, each in its own commit, also for `symmetric_op = 0`. The effect is described below.
 
 Line numbers are those of commit 484d4fc. Powers were measured before the antenna current was averaged over the grid cells (1aee202), which changed all cases, so they do not match the gold files exactly. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
 
