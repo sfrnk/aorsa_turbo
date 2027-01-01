@@ -17,7 +17,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 | 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
 | 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
 | 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | **corrected** |
-| 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M | open |
+| 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M | **corrected** |
 
 ### Error 6
 
@@ -34,6 +34,19 @@ The flux average of a bin and its volume belong to the interval from `rhon(n)` t
 | DIIID-whistler | 2.56 | 1.87 | 1.86 |
 | WHAM-mirror | 0.94 | 0.98 | |
 | All, corrected | 1.00 | 1.00 | 1.00 |
+
+### Error 8
+
+Grid point i is in the centre of cell i, at (i - 1/2) Δx. The weights (`flux_weights` in `rf2x_setup2.f`) had it at the corner. They also left out the outermost cells, and in a mirror the first column is next to the axis. Now all cells are included, with the values of the outermost points beyond them. Power integrated over ρ, relative to the sum over the grid points with ρ < 1 (with error 7 corrected):
+
+| | e | First ion |
+|---|---:|---:|
+| 529-JET, before → now | 0.992 → 0.998 | 0.989 → 1.004 |
+| 529-JET-ql | 0.984 → 0.995 | 0.983 → 0.998 |
+| WHAM-mirror | -0.27 → 1.03 | 0.57 → 0.998 |
+| DIIID-whistler (16x16) | 0.52 → 0.61 | 0.68 → 0.79 |
+
+In DIIID-whistler much of the power is at the plasma boundary, which the interpolation moves across ρ = 1. A similar error remains in the volume: ρ has a kink at the separatrix, and the interpolation smooths it. In JET the volume is 0.7 % (64x64) and 1.8 % (32x32) too large, compared with the g-file. Before, the shift hid part of this (0.2 and 0.6 %). In WHAM the volume is now 2 % below the sum over the grid points, before 19 %.
 
 ### Error 2
 

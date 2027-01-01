@@ -174,9 +174,9 @@ c      rhomax = 1.0
 *     each shell
 *     -------------------------------------------------------------------
       call fluxavg2(redotji, redotjiavg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
+     &   nnodex, nnodey, nnoderho, npair, ipair, wpair, dvol)
       call fluxavg2(xjprl, xjprlavg, nxmx, nymx, nrhomax,
-     &   nnoderho, npair, ipair, wpair, dvol)
+     &   nnodex, nnodey, nnoderho, npair, ipair, wpair, dvol)
       call rhograte(rhon, xjprlavg, 1, nnoderho, xjprl_int,
      &   nrhomax, darea)
 
@@ -184,9 +184,11 @@ c      rhomax = 1.0
       wdot_dvol = 0.0
       do is = 0, 6
          call fluxavg2(redotj_sp(:,:,is), redotjavg(:,is), nxmx, nymx,
-     &      nrhomax, nnoderho, npair, ipair, wpair, dvol)
+     &      nrhomax, nnodex, nnodey, nnoderho, npair, ipair, wpair,
+     &      dvol)
          call fluxavg2(wdot_sp(:,:,is), wdotavg(:,is), nxmx, nymx,
-     &      nrhomax, nnoderho, npair, ipair, wpair, dvol)
+     &      nrhomax, nnodex, nnodey, nnoderho, npair, ipair, wpair,
+     &      dvol)
          call rhograte(rhon, redotjavg(:,is), 1, nnoderho,
      &      redotj_int(:,is), nrhomax, dvol)
          call rhograte(rhon, wdotavg(:,is), 1, nnoderho,
@@ -405,8 +407,10 @@ c
 *        wpair(0:5, k): volume integrals of the interpolation weights of
 *                       f(i, j-1), f(i-1, j), f(i, j), f(i+1, j),
 *                       f(i, j+1), f(i+1, j+1)
-*     Fine points in the outermost cells are left out. There are at most as
-*     many pairs as fine points.
+*     Cell i has grid point i in its centre, at xprime(i) = (i - 1/2) dx. Beyond
+*     the outermost grid points the values there are used (at the axis of a
+*     mirror this is the symmetry). There are at most as many pairs as fine
+*     points.
 
       implicit none
 
@@ -415,7 +419,7 @@ c
       real rho(nxdim, nydim), dx, dy, xleft, xmax, ymax, drho
       real wpair(0:5, maxpair), dvol(nrhodim), darea(nrhodim)
 
-      integer i, j, n, l, m1, m2, ic, jc, n1, n2
+      integer i, j, n, l, m1, m2, ic, jc, n1, n2, im, ip, jm, jp
       integer ix1(nnodex+1), jy1(nnodey+1), bin(nxf)
       real dxf, dyf, twopi, xf, yf, x, y, r
       real p(nxf), q(nyf), vol(nxf), a(0:5, nxf)
@@ -435,7 +439,7 @@ c
          xf = (i - 1) * dxf + dxf / 2.0
          ic = int(xf / dx) + 1
          if (ic .le. nnodex) ix1(1:ic) = i
-         p(i) = (xf - (ic - 1) * dx) / dx
+         p(i) = xf / dx - ic + 0.5
          vol(i) = dxf * dyf * twopi * (xf + xleft)
       end do
       jy1 = nyf + 1
@@ -443,11 +447,15 @@ c
          yf = (j - 1) * dyf + dyf / 2.0
          jc = int(yf / dy) + 1
          if (jc .le. nnodey) jy1(1:jc) = j
-         q(j) = (yf - (jc - 1) * dy) / dy
+         q(j) = yf / dy - jc + 0.5
       end do
 
-      do jc = 2, nnodey - 1
-         do ic = 2, nnodex - 1
+      do jc = 1, nnodey
+         jm = max(jc - 1, 1)
+         jp = min(jc + 1, nnodey)
+         do ic = 1, nnodex
+            im = max(ic - 1, 1)
+            ip = min(ic + 1, nnodex)
             m1 = ix1(ic)
             m2 = ix1(ic+1) - 1
             n1 = nnoderho + 1
@@ -462,10 +470,9 @@ c
                   a(3, i) = .5 * x * (x + 1. - 2. * y)
                   a(4, i) = .5 * y * (y + 1. - 2. * x)
                   a(5, i) = x * y
-                  r = rho(ic, jc-1) * a(0, i) + rho(ic-1, jc) * a(1, i)
-     &              + rho(ic, jc)   * a(2, i) + rho(ic+1, jc) * a(3, i)
-     &              + rho(ic, jc+1) * a(4, i)
-     &              + rho(ic+1, jc+1) * a(5, i)
+                  r = rho(ic, jm) * a(0, i) + rho(im, jc) * a(1, i)
+     &              + rho(ic, jc) * a(2, i) + rho(ip, jc) * a(3, i)
+     &              + rho(ic, jp) * a(4, i) + rho(ip, jp) * a(5, i)
                   bin(i) = int(r / drho) + 1
                end do
                do i = m1, m2
@@ -499,14 +506,15 @@ c***************************************************************************
 c
 
       subroutine fluxavg2(f, favg, nxdim, nydim, nrhodim,
-     &   nnoderho, npair, ipair, wpair, dvol)
+     &   nnodex, nnodey, nnoderho, npair, ipair, wpair, dvol)
 
 *     Flux surface average of f with the weights from flux_weights
 
       implicit none
 
-      integer nxdim, nydim, nrhodim, nnoderho, npair, ipair(3, npair)
-      integer n, i, j, k
+      integer nxdim, nydim, nrhodim, nnodex, nnodey, nnoderho
+      integer npair, ipair(3, npair)
+      integer n, i, j, k, im, ip, jm, jp
       real f(nxdim, nydim), favg(nrhodim), wpair(0:5, npair)
       real dvol(nrhodim)
 
@@ -515,10 +523,14 @@ c
          i = ipair(1, k)
          j = ipair(2, k)
          n = ipair(3, k)
+         im = max(i - 1, 1)
+         ip = min(i + 1, nnodex)
+         jm = max(j - 1, 1)
+         jp = min(j + 1, nnodey)
          favg(n) = favg(n)
-     &      + f(i, j-1) * wpair(0, k) + f(i-1, j) * wpair(1, k)
-     &      + f(i, j)   * wpair(2, k) + f(i+1, j) * wpair(3, k)
-     &      + f(i, j+1) * wpair(4, k) + f(i+1, j+1) * wpair(5, k)
+     &      + f(i, jm) * wpair(0, k) + f(im, j) * wpair(1, k)
+     &      + f(i, j)  * wpair(2, k) + f(ip, j) * wpair(3, k)
+     &      + f(i, jp) * wpair(4, k) + f(ip, jp) * wpair(5, k)
       end do
 
       do n = 1, nnoderho
