@@ -1,7 +1,7 @@
 c
 c**********************************************************************
 c
-      subroutine sigslo(q, zions, velect, valpha, omgc, omgp2, omgrf,
+      subroutine sigslo(q, vcrit, valpha, omgc, omgp2, omgrf,
      .   sigxx, sigxy, sigxz,
      .   sigyx, sigyy, sigyz,
      .   sigzx, sigzy, sigzz,
@@ -11,8 +11,8 @@ c
 
       integer lmin, lmax
 
-      real q, zeff, velect, valpha, omgc, omgp2, omgrf, xkprl, xkperp
-      real beta, alfa, xk0, chrg, xkz, rdz, vm, vte, zions, qe,
+      real q, vcrit, valpha, omgc, omgp2, omgrf, xkprl, xkperp
+      real beta, alfa, xk0, chrg, xkz, rdz, vm, vc, qe,
      .     clight, xmu0, eps0
 
       complex zi, xkx2,
@@ -22,11 +22,10 @@ c
 
       complex sig(3,3), rdx
 
-      common/slowdist/zeff, vte
+      common/slowdist/vc
 
       xkz = xkprl
       xkx2 = xkperp**2
-      zeff = zions
 
       qe = -1.6e-19
       eps0 = 8.85e-12
@@ -41,7 +40,7 @@ c
       chrg = q / abs(qe)
 
       vm =  valpha / clight
-      vte = velect / clight
+      vc = vcrit / clight
 
       rdx = csqrt(xkx2) / xk0
 c      rdx = xkperp / xk0
@@ -291,27 +290,22 @@ c
 
 *     ---------------------------------------------------------
 *     c**3*vmax**2* dg/dv**2 for a slowing down distribution
-*     vte=electron thermal speed /c
-*     rmass=species mass (probably alpha particles)/electron mass
+*     vc=critical speed/c, where electrons and ions slow down equally
 *     vmax=cutoff speed/c
-*     zeff= z effective
 *     ---------------------------------------------------------
 
       complex rx,rx2
       common /int/ rx,rx2,b,bet,vmax,rz,rz2,u,n
-      common /slowdist/ zeff, vte
-c     data pi/3.1415926/, pi32/5.568328/,rmass/7296./,vmax/0.137/
-      data pi/3.1415926/, pi32/5.568328/,rmass/7296./
+      common /slowdist/ vc
+      data pi/3.1415926/, vc0/0.0/
 
 *     ---------------------------------------------------------
-*     calculate vcrit,delt and normalization factor anorm
-*     recalculate only if vte or zeff has changed since last time
+*     calculate delt and normalization factor anorm
+*     recalculate only if vc has changed since last time
 *     ---------------------------------------------------------
 
-      if ((vte.eq.vte0).and.(zeff.eq.zeff0)) go to 50
-      vte0=vte
-      zeff0=zeff
-      vc=(3.*sqrt(pi)/rmass*zeff)**.3333*vte
+      if (vc.eq.vc0) go to 50
+      vc0=vc
       delt=vc/vmax
       a=3./4./pi/alog(1.+1./delt**3)/vc**3
       anorm=1.5*a/delt**3

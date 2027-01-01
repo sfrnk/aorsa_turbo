@@ -19,7 +19,7 @@
      &   delta_
 
       integer, parameter :: lmaxdim = 99
-      real, parameter :: xme = 9.11e-31
+      real, parameter :: xme = 9.11e-31, xmh = 1.67e-27
       complex, parameter :: zi = cmplx(0.0, 1.0)
 
       contains
@@ -585,24 +585,28 @@
 *     Slowing-down distribution
 *     ==================================================================
       subroutine sigmah_slow(xm, q, eslow, omgc, omgp2, lmax,
-     &   xkx, xky, xkphi, u, xkte, zeff, omgrf, s)
+     &   xkx, xky, xkphi, u, xkte, zmean, omgrf, s)
       real, intent(in) :: xm, q, eslow, omgc, omgp2, xkx, xky, xkphi,
-     &   u(3,3), xkte, zeff, omgrf
+     &   u(3,3), xkte, zmean, omgrf
       integer, intent(in) :: lmax
       complex, intent(inout) :: s(3,3)
       complex :: sig(0:5), t(3,3)
-      real :: valpha, velect, xkalp, xkbet, xkprl, xkperp
+      real :: valpha, vcrit, xkalp, xkbet, xkprl, xkperp
+      real, parameter :: pi = 3.141592654
 
+*     critical speed (Stix), with zmean = sum of n_i Z_i**2 / (n_e A_i).
+*     The critical energy is 14.8 Te A zmean**(2/3)
       valpha = sqrt(2. * eslow / xm)
-      velect = sqrt(2.0 * xkte / xme)
-      if (velect .eq. 0.0) return
+      vcrit = (0.75 * sqrt(pi) * zmean * xme / xmh)**(1./3.)
+     &   * sqrt(2.0 * xkte / xme)
+      if (vcrit .eq. 0.0) return
 
       xkalp = u(1,1) * xkx + u(1,2) * xky + u(1,3) * xkphi
       xkbet = u(2,1) * xkx + u(2,2) * xky + u(2,3) * xkphi
       xkprl = u(3,1) * xkx + u(3,2) * xky + u(3,3) * xkphi
       xkperp = sqrt(xkalp**2 + xkbet**2)
 
-      call sigslo(q, zeff, velect, valpha, omgc, omgp2, omgrf,
+      call sigslo(q, vcrit, valpha, omgc, omgp2, omgrf,
      &   t(1,1), t(1,2), t(1,3), t(2,1), t(2,2), t(2,3),
      &   t(3,1), t(3,2), t(3,3), xkprl, xkperp, -lmax, lmax)
 

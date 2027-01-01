@@ -5762,8 +5762,9 @@ c      write(6,*) "finished plots; starting deallocation"
          else
             call sigmah_slow(xm_sp(7), q_sp(7), eslow, omgc_sp(i,j, 7),
      &         omgp2_sp(i,j, 7), lmax, xkxsav(n), xkysav(m),
-     &         nphi / capr(i), urot(i,j,:,:), xkt_sp(i,j, 0), zeffcd,
-     &         omgrf, s)
+     &         nphi / capr(i), urot(i,j,:,:), xkt_sp(i,j, 0),
+     &         sum(xn_sp(i,j,1:6) * z_sp(1:6)**2 * xmh / xm_sp(1:6))
+     &         / max(xn_sp(i,j,0), 1.0), omgrf, s)
          end if
 
          kz(k) = xkprl
