@@ -232,19 +232,28 @@ contains
     end do
   end subroutine dist_tables
 
-  ! Tables of the gradient terms at point ip, for the Maxwellian ions
+  ! Tables of the gradient terms at point ip, for the Maxwellian ions. Species with the same cyclotron
+  ! frequency, thermal velocity and collisions share one: that of species is is gz(gz(is)%as)
   subroutine gradient_tables(ip, gz)
     integer, intent(in) :: ip
     type(gradz_t), intent(inout) :: gz(0:nspecies)
     real(r8) :: kp
-    integer :: is
+    integer :: is, js
     if (.not. sym_grad) return
     associate (u => geom(ip)%u)                              ! no k_par is larger
       kp = (maxval(abs(u(3, 1)*kx)) + maxval(abs(u(3, 2)*ky)) + abs(u(3, 3)*geom(ip)%kphi))*(1 + 1e-9_r8)
     end associate
     do is = 1, nspecies
-       if (on(is) .and. .not. (old(is) .or. dist(is))) call gradz_make(gz(is), sp(is)%lmax, opt%omega, &
-            sp(is)%nu(ip), sp(is)%omgc(ip), sp(is)%alpha(ip), geom(ip)%dlnb, kp)
+       gz(is)%as = 0
+       if (.not. on(is) .or. old(is) .or. dist(is)) cycle
+       do js = 1, is - 1
+          if (gz(js)%as == js .and. sp(js)%lmax == sp(is)%lmax .and. sp(js)%nu(ip) == sp(is)%nu(ip) .and. &
+               sp(js)%omgc(ip) == sp(is)%omgc(ip) .and. sp(js)%alpha(ip) == sp(is)%alpha(ip)) gz(is)%as = js
+       end do
+       if (gz(is)%as > 0) cycle
+       gz(is)%as = is
+       call gradz_make(gz(is), sp(is)%lmax, opt%omega, sp(is)%nu(ip), sp(is)%omgc(ip), sp(is)%alpha(ip), &
+            geom(ip)%dlnb, kp)
     end do
   end subroutine gradient_tables
 
@@ -304,7 +313,7 @@ contains
           if (dist(is)) then
              call dist_sums(n, md, opt, df(is), dp(is), s)
           else if (.not. old(is)) then
-             call species_sums(n, md, geom(ip), opt, sp(is), ztab, gz(is), ip, s)
+             call species_sums(n, md, geom(ip), opt, sp(is), ztab, gz(gz(is)%as), ip, s)
           end if
        end do
        if (has_sg) then
@@ -958,12 +967,12 @@ contains
                 call dist_kz(is, ip, n, md1)
                 call dist_sums(n, md1, o, df(is), dp(is), s)
              else
-                call species_sums(n, md, geom(ip), o, sp(is), ztab, gz(is), ip, s)
+                call species_sums(n, md, geom(ip), o, sp(is), ztab, gz(gz(is)%as), ip, s)
              end if
              call current_block(n, md, s, .false., none, e, c(1, 1, is))
              if (sym_grad .and. .not. (dist(is) .and. is > 0)) then
                 s = 0
-                call species_sums(n, md, geom(ip), o2, sp(is), ztab, gz(is), ip, s)
+                call species_sums(n, md, geom(ip), o2, sp(is), ztab, gz(gz(is)%as), ip, s)
              end if
              if (sym_op > 0) call source_modes(ip, k0, n, md, s, e0(ip, :)*rpt(ip), g(:, :, is, it))
           end do

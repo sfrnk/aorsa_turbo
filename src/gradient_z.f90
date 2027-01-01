@@ -34,6 +34,7 @@ module gradient_z
   ! real and imaginary parts of G_0, G_1, G_2: t(1:6, node, 1: +l or 2: -l, l)
   type gradz_t
      integer :: n = -1
+     integer :: as = 0                                       ! in an array: the element with the table to use
      real(r8), allocatable :: kap(:)
      real(r8), allocatable :: t(:, :, :, :)
   end type gradz_t

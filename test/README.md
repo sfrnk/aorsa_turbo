@@ -19,7 +19,7 @@ DIIID-helicon/test.sh          # one case directly
 | 529-JET-ql     | 4     | 32x32 | 1 second   |
 | 529-JET-cql3d  | 4     | 32x32 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
-| WHAM-mirror-sym | 1    | 16x32 | 20 seconds |
+| WHAM-mirror-sym | 1    | 16x32 | 6 seconds |
 
 DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power
 of each species summed over the modes.

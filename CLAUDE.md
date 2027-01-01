@@ -37,7 +37,7 @@ test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whis
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
-test/WHAM-mirror-sym/test.sh        # 1 rank, 20 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
+test/WHAM-mirror-sym/test.sh        # 1 rank, 6 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do

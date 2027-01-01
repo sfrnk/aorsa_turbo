@@ -645,7 +645,7 @@ with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n
 2. Vary the frequency by a few percent at fixed antenna current. A weakly damped central cell is a cavity, and its powers then depend on details.
 3. Do not take a difference between two grids or two operators as an error of either before you have done 2.
 
-**Regression case:** `test/WHAM-mirror-sym/test.sh` (one process, 20 s): `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 and 1.
+**Regression case:** `test/WHAM-mirror-sym/test.sh` (one process, 6 s): `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 and 1.
 
 ## 10. Next steps
 
@@ -693,7 +693,7 @@ In this order. Each item says why, where, and how to know that it is done.
 
 **8. Choose the artificial terms again.** `delta0` now grows with k², so it absorbs more on finer grids (2 % at 32x32 and 16 % at 96x96 in 529-JET-ql), and half of the power in the resonance of WHAM-mirror. Decide whether `delta0` should still act once per species.
 
-**9. Speed of the gradient terms.** The tables are made for every point in the fill and again for the currents. Species with the same mass, charge and temperature could share them (in WHAM-mirror all six). Keeping them for the currents needs memory; estimate it first.
+**9. Speed of the gradient terms. Done.** Species with the same cyclotron frequency, thermal velocity and collisions share a table: `gradient_tables` in `src/wave_solver.f90`, with the index `as` of `gradz_t` in `src/gradient_z.f90`. In WHAM-mirror-sym the fill and the currents are 5 times faster, with identical results. Keeping the tables for the currents was estimated and is not worth it: 3 to 6 GB for 12000 points and two distinct species.
 
 **10. Bring the evidence into the repository.** The 1D program with exact orbits and the mirror force, and the independent Python solver, exist only as scripts outside of git. The tables of sections 3.6 and 4.7 rest on them.
 

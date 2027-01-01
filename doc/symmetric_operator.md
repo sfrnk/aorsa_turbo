@@ -336,7 +336,7 @@ So the WHAM-mirror values in this document show large errors (power balance, neg
 | `wave_artificial` | Power of `delta0` |
 | `power_balance` in `aorsa2dMain.F` | Prints emitted power, E\*·J and `wdot` of each species, before the scaling to `prfin` |
 
-The fill takes about twice as long, with the gradient terms 3 to 4 times as long again, and then also the currents. The solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s.
+The fill takes about twice as long, with the gradient terms 3 to 4 times as long again for each distinct ion species, and then also the currents. The solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s.
 
 The solver is the same: with damping the matrix is not Hermitian. `checkx`, `checky` and `checkz` still use the old equations, so they do not vanish with this option.
 
@@ -368,7 +368,7 @@ In this order:
 5. **Artificial terms.** They absorb more at higher resolution (k² grows) and half of the power in the resonance of WHAM-mirror. Choose `delta0` again for this operator, and keep `xkperp_cutoff` at the same k_perp when the grid changes (it is relative to the largest k_perp).
 6. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
 7. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see [above](#axis-of-a-mirror).
-8. **Speed of the gradient terms.** `gradient_tables` is called for every point in the matrix fill and again for the currents. WHAM-mirror with 32x64 modes on one thread: 45 s for each of them, 8 s for the solution. Tables of species with the same mass, charge and temperature could be shared. Keeping them for the currents needs memory, so estimate it first.
+8. **Speed of the gradient terms.** Species with the same cyclotron frequency, thermal velocity and collisions share one table since January 2027, which makes the fill and the currents of WHAM-mirror-sym 5 times faster (from 11 s to 2.2 s each, one thread). `gradient_tables` is still called for every point in the matrix fill and again for the currents. Keeping the tables in between is not worth it: a table has 0.2 to 0.5 MB per point and distinct ion species (`lmax` = 6), so 3 to 6 GB for 12000 points, next to 20 GB for the matrix. And their time grows only with the number of points, that of the solution with its cube.
 9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `nzfun = 0` with the symmetric operator.
 10. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
 11. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.
