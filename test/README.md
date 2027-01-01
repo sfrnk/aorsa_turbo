@@ -39,7 +39,8 @@ to show when results change.
   function directly (`z2_electron = 0`) instead of the electron table. Compares `out38` and `out138`. The central cell
   is a cavity with a resonance close to 26 MHz, so do not use this case to study convergence or to compare operators
   (see `doc/symmetric_operator.md`).
-- `WHAM-mirror-sym`: the same with the symmetric operator (`symmetric_op = 1`, `nzfun = 1`), for `nphi` = 0 and 1.
+- `WHAM-mirror-sym`: the same with the symmetric operator (`symmetric_op = 1`, `nzfun = 1`), for `nphi` = 0 and 1. To save
+  time it has two deuterium species, `lmax = 3` and a smaller velocity mesh.
   Compares `out38` (`nphi = 1`) and `out_swim` (power of both).
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
