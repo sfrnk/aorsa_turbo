@@ -664,6 +664,24 @@ c     only set at interior points with rho below rhomax
 *     ------------------------
       read (63, aorsa2din)
 
+*     symmetric operator (doc/symmetric_operator.md): the average already
+*     contains the gradient of B along the field lines, so the Z function
+*     is that without broadening
+      sym_op = symmetric_op
+      if (sym_op .ne. 0) then
+         if (sym_op .lt. 0 .or. sym_op .gt. 2)
+     &      stop 'symmetric_op has to be 0, 1 or 2'
+         if (nprow * npcol .ne. 1)
+     &      stop 'symmetric_op needs one process: nprow = npcol = 1'
+         if (use_new_wdot)
+     &      stop 'symmetric_op needs use_new_wdot = .false.'
+         if (nzfun .gt. 1 .or. odd_order .ne. 0 .or. isigma .eq. 0
+     &       .or. z2_electron .eq. 2 .or. eta_slo .ne. 0.0)
+     &      stop 'symmetric_op: not with nzfun > 1, odd_order,
+     & isigma = 0, z2_electron = 2 or slowing-down ions'
+         nzfun = 0
+      end if
+
 *     inputs by species. The density of ion 1 follows from neutrality
       ndist_sp = [ndiste, ndisti1, ndisti2, ndisti3, ndisti4, ndisti5,
      &            ndisti6]
@@ -3514,6 +3532,8 @@ c                 c_ehst = 1.0
 
       call profend('E* dot J and Poynting flux', .true.)
 
+      if (sym_op .ne. 0) call power_balance
+
       call profstart('power scaling')
 
 !*     -------------------------
@@ -5077,6 +5097,48 @@ c      write(6,*) "finished plots; starting deallocation"
      &   nzeta, dldbavg, upshift, xk_cutoff, akprl_min, use_new_wdot)
       call profend('QL '//sp_name(is), .true.)
       end subroutine ql_species
+
+*     ------------------------------------------------------------------
+*     Emitted and absorbed power, as sums over the grid points (total uses
+*     other weights in the first column). E*.J of the species, plus the
+*     artificial terms with symmetric_op = 2, should be the emitted power;
+*     wdot has the resonant particles only.
+*     ------------------------------------------------------------------
+      subroutine power_balance
+      integer :: i, is, iu
+      real :: pe, pa, pj(0:nspecies), pw(0:nspecies)
+
+      pe = 0.0
+      pj = 0.0
+      pw = 0.0
+      do i = 1, nnodex
+         pe = pe + capr(i) * sum(pcre(i, 1:nnodey))
+         do is = 0, nspecies
+            pj(is) = pj(is) + capr(i) * 0.5 * real(sum(
+     &         conjg(ealpha(i,1:nnodey)) * xjp_sp(i,1:nnodey,1,is)
+     &       + conjg(ebeta(i,1:nnodey)) * xjp_sp(i,1:nnodey,2,is)
+     &       + conjg(eb(i,1:nnodey)) * xjp_sp(i,1:nnodey,3,is)))
+            if (is .lt. 7) pw(is) = pw(is)
+     &         + capr(i) * sum(wdot_sp(i, 1:nnodey, is))
+         end do
+      end do
+      epoint(:, 1) = cmplx(points(real(ealpha)), points(aimag(ealpha)))
+      epoint(:, 2) = cmplx(points(real(ebeta)), points(aimag(ebeta)))
+      epoint(:, 3) = cmplx(points(real(eb)), points(aimag(eb)))
+      pa = wave_artificial(epoint)
+      if (myid .ne. 0 .or. pe .eq. 0.0) return
+      do iu = 1, 2
+         write (out_units(iu), 2101) pe * twopi * dx * dy,
+     &      (pj(is) / pe * 100.0, pw(is) / pe * 100.0, is = 0, 6),
+     &      sum(pj) / pe * 100.0, sum(pw) / pe * 100.0,
+     &      pa / pe * 100.0, (sum(pj) + pa) / pe * 100.0
+      end do
+ 2101 format(/'Power balance before scaling to prfin. Emitted: ',
+     &   1p, e13.5, ' W'/'in % of it:     E*.J     wdot (resonant)'/
+     &   0p, 'electrons', 2f11.4/ 6('ion      ', 2f11.4/),
+     &   'sum      ', 2f11.4/'artificial', f10.4/
+     &   'E*.J + artificial', f11.6/)
+      end subroutine power_balance
 
 *     ------------------------------------------------------------------
 *     Flux function on the mesh rhon at the radius r, 0 beyond rholim

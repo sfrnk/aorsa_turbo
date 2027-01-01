@@ -23,7 +23,7 @@ module sigma_kernel
   private
   public :: r8, nblock, options_t, species_t, geometry_t, modes_t, ztable_t
   public :: make_bessel_table, make_ztable, mode_geometry, species_sums, density_sums
-  public :: dispersion_block, current_block, effective_kz, bessel_i, rx
+  public :: dispersion_block, current_block, full_sigma, effective_kz, bessel_i, rx
 
   integer, parameter :: rx = selected_real_kind(18)          ! for the tables
 

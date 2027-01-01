@@ -245,6 +245,11 @@
                                           
       logical :: use_new_wdot = .false. !-----if (use_new_wdot .eq. .false.) use original wdote - resonant terms only (default)
                                         !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
+      integer :: symmetric_op = 0       !-----if (symmetric_op .eq. 0) conductivity at the observation point only (default)
+                                        !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
+                                        !                              reactive part absorbs no power. Sets nzfun = 0. One process only
+                                        !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
+                                        !                              in a form that conserves power. See doc/symmetric_operator.md
       logical :: use_no_damp = .false.  !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation
                                         !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)
       logical :: read_solution = .false.!-----if (read_solution .eq. .true.) skip scalapack solution and read fields from out_fields
@@ -438,7 +443,7 @@
      &    eqdsk_special, nsmooth, plot_only, ql_plot_interp, ydisp, xkydisp, dfquotient, &
      &    anti_alias, scrape, nmin, rmin_zoom, rmax_zoom, root, rhomax, &
      &    xkx_ono, xky_ono, curved_ant, yplot, z2_electron, use_new_wdot,  &
-     &    use_no_damp, nzeta_wdoti, norm, antang, write_for_azzam               
+     &    use_no_damp, nzeta_wdoti, norm, antang, write_for_azzam, symmetric_op
 
       end module aorsa2din_mod
 

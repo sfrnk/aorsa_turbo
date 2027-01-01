@@ -21,6 +21,10 @@
 ! Species that the kernels do not know (old = .true.) are added by the caller, who has to
 ! provide sigma for all modes at a point. For this the matrix is filled in batches.
 !
+! Symmetric operator (sym_op > 0, one process only), see doc/symmetric_operator.md: sigma is
+! the average of its values at r_p and at r_q, so that its reactive part neither absorbs nor
+! generates power.
+!
 ! Compiled without SAVEd locals, because of the threads.
 
 module wave_solver
@@ -38,12 +42,14 @@ module wave_solver
   public :: default_threads, wave_setup, wave_point, wave_species, wave_dist, wave_table
   public :: wave_alloc, wave_batch, wave_fill, wave_solve
   public :: wave_operator, wave_currents, wave_add_current, wave_field
-  public :: wave_my_points, wave_kz_range
+  public :: wave_my_points, wave_kz_range, wave_artificial
 
   integer, parameter, public :: nspecies = 7                 ! 0: electrons ... 7: slowing-down ions
 
   type(options_t), public :: opt
   logical, public :: old(0:nspecies) = .false.
+  integer, public :: sym_op = 0                              ! 1: symmetric plasma term, 2: also the
+                                                             ! curl and the artificial terms
   integer, public :: nmodes = 0, npoints = 0                 ! Fourier modes, grid points
   integer, allocatable, public :: mode_n(:), mode_m(:)       ! mode numbers, in the order used here
   integer, public :: nfree = 0                               ! grid points where E is not zero
@@ -51,6 +57,7 @@ module wave_solver
 
   type(species_t) :: sp(0:nspecies)
   type(ztable_t) :: ztab
+  real(r8), parameter :: eps0 = 8.85e-12_r8
   logical :: on(0:nspecies) = .false.
   logical :: cql(0:nspecies) = .false.                       ! distribution from CQL3D ...
   logical :: dist(0:nspecies) = .false.                      ! ... and in dist_kernel, not old
@@ -62,6 +69,7 @@ module wave_solver
   type(geometry_t), allocatable :: geom(:)
   complex(r8), allocatable :: curl(:, :, :, :)
   logical, allocatable :: inside(:), free(:)                 ! in the plasma; E is unknown
+  real(r8), allocatable :: rpt(:)                            ! R at the grid points
   type(plan_t) :: planx, plany
   complex(r8), parameter :: zero = 0, one = 1
 
@@ -106,9 +114,9 @@ contains
        call mpi_abort(mpi_comm_world, 1, ierr)
     end if
     nx = nx0; ny = ny0; npoints = nx*ny; nmodes = nx*ny
-    if (allocated(kx)) deallocate(kx, ky, mode_n, mode_m, phx, phy, geom, curl, inside, free)
+    if (allocated(kx)) deallocate(kx, ky, mode_n, mode_m, phx, phy, geom, curl, inside, free, rpt)
     allocate(kx(nmodes), ky(nmodes), mode_n(nmodes), mode_m(nmodes), phx(nx, nx), phy(ny, ny), &
-         geom(npoints), curl(6, 3, 3, npoints), inside(npoints), free(npoints))
+         geom(npoints), curl(6, 3, 3, npoints), inside(npoints), free(npoints), rpt(npoints))
     do n = n1, n2                                            ! order of the FFT
        do m = m1, m2
           k = 1 + modulo(m, ny) + ny*modulo(n, nx)
@@ -139,7 +147,7 @@ contains
     real(r8) :: ux, uy, uz, k0, p
     integer :: ip, c
     ip = (i-1)*ny + j
-    inside(ip) = in_plasma; free(ip) = is_free
+    inside(ip) = in_plasma; free(ip) = is_free; rpt(ip) = r
     geom(ip)%u = u; geom(ip)%kphi = kphi; geom(ip)%gradb = gradb; geom(ip)%dk = dk
     k0 = opt%k0; p = kphi/k0
     do c = 1, 3
@@ -242,12 +250,16 @@ contains
     complex(r8), intent(in) :: sg(:, :)                      ! (nk, 9), or of size zero
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t) :: dp(0:nspecies)
-    call operator_at(ip, nk, ks, sg, dr, di, dp)
+    call operator_at(ip, nk, ks, sg, geom(ip)%u, curl(:, :, :, ip), opt, dr, di, dp)
   end subroutine wave_operator
 
-  subroutine operator_at(ip, nk, ks, sg, dr, di, dp)
+  ! u, cc: rotation of the current and coefficients of the curl part. With the unit matrix and
+  ! zero, D(k, c, r) is i sigma(r, c)/(eps0 omega) in the frame of the magnetic field.
+  subroutine operator_at(ip, nk, ks, sg, u, cc, opt, dr, di, dp)
     integer, intent(in) :: ip, nk, ks(nk)
-    complex(r8), intent(in) :: sg(:, :)
+    complex(r8), intent(in) :: sg(:, :), cc(6, 3, 3)
+    real(r8), intent(in) :: u(3, 3)
+    type(options_t), intent(in) :: opt
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t), intent(inout) :: dp(0:nspecies)      ! work space
     type(modes_t) :: md
@@ -277,7 +289,7 @@ contains
              sgb(1:n, 2*c-1) = real(sg(k1+1:k1+n, c)); sgb(1:n, 2*c) = aimag(sg(k1+1:k1+n, c))
           end do
        end if
-       call dispersion_block(n, md, x, y, s, has_sg, sgb, opt%omega, geom(ip)%u, curl(1, 1, 1, ip), &
+       call dispersion_block(n, md, x, y, s, has_sg, sgb, opt%omega, u, cc, &
             nk, dr(k1+1, 1, 1), di(k1+1, 1, 1))
     end do
   end subroutine operator_at
@@ -348,6 +360,10 @@ contains
     integer, dimension(0:nprow-1) :: scount, rcount, sdisp, rdisp, npt
     complex(r8), allocatable :: sbuf(:), rbuf(:), eq(:, :)
     type(eq_work_t) :: w
+    if (sym_op > 0) then
+       call symmetric_fill
+       return
+    end if
     call batch_range(ib, l0, l1)
     mine = (l1 - l0 - 1 - myrow + nprow)/nprow
     if (l1 - l0 <= myrow) mine = 0
@@ -436,7 +452,7 @@ contains
     real(r8) :: f, norm2
     integer :: ip, i, j, q, c, x, l
     ip = ifree(k)
-    call operator_at(ip, nmodes, w%all, sg, w%dr, w%di, w%dp)
+    call operator_at(ip, nmodes, w%all, sg, geom(ip)%u, curl(:, :, :, ip), opt, w%dr, w%di, w%dp)
     i = (ip-1)/ny; j = mod(ip-1, ny)
     do q = 1, nfree                                          ! place of r_q - r_p in the FFT
        l = rowperm(q) - 1
@@ -461,6 +477,233 @@ contains
        end do
     end do
   end subroutine equations
+
+  ! --- symmetric operator ---
+
+  ! Options for sigma. With sym_op = 2 the artificial terms are not part of it
+  function sigma_options() result(o)
+    type(options_t) :: o
+    o = opt
+    if (sym_op == 2) o%delta0 = 0
+    if (sym_op == 2) o%damping = 0
+  end function sigma_options
+
+  ! The whole matrix. With s(r; d) = 1/N sum over k of i sigma(r, k)/(eps0 omega) exp(i k.d),
+  !   S(p, q) = 1/2 [ s(r_p; r_p - r_q) + R_q/R_p s(r_q; r_p - r_q) ]
+  ! in the frame (alpha, beta, b). One point gives the first term for a whole row and the
+  ! second one for a whole column. Points come in batches: each thread first computes points,
+  ! then adds all columns of a batch to the equations it owns.
+  subroutine symmetric_fill
+    integer, parameter :: nb = 64
+    real(r8), parameter :: unit(3, 3) = reshape([1, 0, 0, 0, 1, 0, 0, 0, 1], [3, 3])
+    complex(r8), allocatable :: buf(:, :, :, :)
+    type(options_t) :: o
+    type(eq_work_t) :: w
+    complex(r8) :: cc(6, 3, 3), none(0, 0), v, m(3, 3)
+    real(r8) :: f, norm2
+    integer :: k0, n, l, k, ip, i, j, iq, jq, q, c, r, x
+    o = sigma_options()
+    cc = 0
+    allocate(buf(3, 3, nb, nfree))
+    !$omp parallel private(w, k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, f, norm2, v, m)
+    call new_eq_work(w)
+    !$omp do schedule(static)
+    do k = 1, nfree
+       a(:, 3*k-2:3*k) = 0
+    end do
+    do k0 = 0, nfree - 1, nb
+       n = min(nb, nfree - k0)
+       !$omp do schedule(dynamic, 1)
+       do l = 1, n
+          k = k0 + l; ip = ifree(k)
+          i = (ip-1)/ny; j = mod(ip-1, ny)
+          call operator_at(ip, nmodes, w%all, none, unit, cc, o, w%dr, w%di, w%dp)
+          f = 0.5_r8/nmodes
+          do r = 1, 3
+             do c = 1, 3
+                call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
+                     w%w1, w%w2, norm2)
+             end do
+             do q = 1, nfree
+                iq = (ifree(q)-1)/ny; jq = mod(ifree(q)-1, ny)
+                x = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))          ! exp(i k.(r_ip - r_q))
+                do c = 1, 3
+                   v = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)
+                   a(3*(q-1)+c, 3*k-2:3*k) = a(3*(q-1)+c, 3*k-2:3*k) + geom(ip)%u(r, :)*v
+                end do
+                x = fft2_place(ny, modulo(i - iq, nx), modulo(j - jq, ny))          ! exp(i k.(r_q - r_ip))
+                do c = 1, 3
+                   buf(c, r, l, q) = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)*rpt(ip)
+                end do
+             end do
+          end do
+       end do
+       !$omp do schedule(static)
+       do k = 1, nfree
+          ip = ifree(k)
+          do l = 1, n
+             m = matmul(buf(:, :, l, k), geom(ip)%u)/rpt(ip)
+             a(3*(k0+l)-2:3*(k0+l), 3*k-2:3*k) = a(3*(k0+l)-2:3*(k0+l), 3*k-2:3*k) + m
+          end do
+       end do
+    end do
+    !$omp end parallel
+    deallocate(buf)
+    if (sym_op == 1) call add_curl
+    if (sym_op == 2) call add_conservative
+
+    !$omp parallel do private(x, norm2)
+    do k = 1, nfree                                          ! scale the equations to norm 1
+       do x = 1, 3
+          norm2 = sqrt(sum(real(a(:, 3*(k-1)+x))**2 + aimag(a(:, 3*(k-1)+x))**2)*nmodes)
+          rowscale(x, k) = 1
+          if (norm2 >= 100*epsilon(norm2)) rowscale(x, k) = 1/norm2
+          a(:, 3*(k-1)+x) = a(:, 3*(k-1)+x)*rowscale(x, k)
+       end do
+    end do
+  end subroutine symmetric_fill
+
+  ! The curl part of wave_point: a polynomial in k, with six transforms for all points
+  subroutine add_curl
+    complex(r8), allocatable :: t(:, :)
+    real(r8), dimension(fft2_size(nx, ny)) :: xr, xi, w1, w2
+    real(r8), dimension(nmodes) :: dr, di
+    real(r8) :: norm2
+    integer :: m, k, q, ip, iq, l, c, x
+    allocate(t(6, fft2_size(nx, ny)))
+    di = 0
+    do m = 1, 6
+       select case (m)
+       case (1); dr = 1
+       case (2); dr = kx
+       case (3); dr = ky
+       case (4); dr = kx**2
+       case (5); dr = ky**2
+       case (6); dr = kx*ky
+       end select
+       call fft2(planx, plany, nx, ny, dr, di, xr, xi, w1, w2, norm2)
+       t(m, :) = cmplx(xr, xi, r8)/nmodes
+    end do
+    !$omp parallel do private(q, ip, iq, l, c, x)
+    do k = 1, nfree
+       ip = ifree(k) - 1
+       do q = 1, nfree
+          iq = ifree(q) - 1
+          l = fft2_place(ny, modulo(iq/ny - ip/ny, nx), modulo(mod(iq, ny) - mod(ip, ny), ny))
+          do x = 1, 3
+             do c = 1, 3
+                a(3*(q-1)+c, 3*(k-1)+x) = a(3*(q-1)+c, 3*(k-1)+x) + sum(curl(:, c, x, ip+1)*t(:, l))
+             end do
+          end do
+       end do
+    end do
+  end subroutine add_curl
+
+  ! 1 - K^H V K/(V k0**2), where K is the spectral curl of the lab components on the whole grid
+  ! and V the volume: its power is zero for any field. And the artificial terms, in a form
+  ! sqrt(c_p c_q) h(r_p - r_q) that cannot generate power.
+  subroutine add_conservative
+    complex(r8), parameter :: zi = (0._r8, 1._r8)
+    complex(r8), dimension(nx, nx) :: gx, x1, x2
+    complex(r8), dimension(ny, ny) :: gy, yy
+    real(r8) :: r(nx), kx1(nx), ky1(ny)
+    real(r8), dimension(fft2_size(nx, ny)) :: hr, hi, w1, w2
+    real(r8) :: h(nmodes), none(nmodes), norm2, p, f, d0
+    complex(r8) :: b(3, 3), cu(3, 3), ad
+    integer :: i, j, iq, jq, k, q, ip, n, m, x, c
+    do i = 1, nx
+       r(i) = rpt((i-1)*ny + 1)
+    end do
+    kx1 = kx(1::ny); ky1 = ky(1:ny)
+    do i = 1, nx                                             ! derivatives: g(r, r')
+       do iq = 1, nx
+          gx(i, iq) = sum(zi*kx1*phx(:, i)*conjg(phx(:, iq)))/nx
+       end do
+    end do
+    do j = 1, ny
+       do jq = 1, ny
+          gy(j, jq) = sum(zi*ky1*phy(:, j)*conjg(phy(:, jq)))/ny
+       end do
+    end do
+    yy = matmul(conjg(transpose(gy)), gy)
+    do iq = 1, nx
+       do i = 1, nx
+          x1(i, iq) = sum(conjg(gx(:, i))*r*gx(:, iq))       ! integral of R |d/dR|**2
+          x2(i, iq) = sum(conjg(gx(:, i))/r*gx(:, iq))
+       end do
+    end do
+    h = 0; none = 0; norm2 = 0
+    if (opt%damping /= 0) then                               ! step at high k_perp
+       h = ((kx**2 + ky**2)/opt%xk_cutoff**2)**8
+       h = opt%damping*h/(1 + h)/nmodes
+    end if
+    call fft2(planx, plany, nx, ny, h, none, hr, hi, w1, w2, norm2)
+    d0 = opt%delta0*count(on)/opt%k0**2
+    !$omp parallel do private(ip, i, j, p, q, iq, jq, f, b, cu, ad, x, c, n, m)
+    do k = 1, nfree
+       ip = ifree(k); i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1; p = geom(ip)%kphi
+       do q = 1, nfree
+          m = ifree(q); iq = (m-1)/ny + 1; jq = mod(m-1, ny) + 1
+          f = r(iq)/r(i)
+          b = 0; ad = 0
+          b(1, 2) = -conjg(gy(jq, j))*gx(i, iq)
+          b(2, 1) = -f*gy(j, jq)*conjg(gx(iq, i))
+          if (i == iq) then
+             b(1, 1) = yy(j, jq); b(3, 3) = yy(j, jq)
+             b(2, 3) = zi*p*gy(j, jq); b(3, 2) = -zi*p*conjg(gy(jq, j))
+             ad = ad + yy(j, jq)
+          end if
+          if (j == jq) then
+             b(2, 2) = x1(i, iq)/r(i); b(3, 3) = b(3, 3) + r(iq)*x2(i, iq)
+             b(1, 3) = zi*p*f*gx(i, iq); b(3, 1) = -zi*geom(m)%kphi*conjg(gx(iq, i))
+             ad = ad + sum(conjg(gx(:, i))*gx(:, iq))
+          end if
+          b = -b/opt%k0**2
+          if (k == q) then
+             b(1, 1) = b(1, 1) - (p/opt%k0)**2 + 1
+             b(2, 2) = b(2, 2) - (p/opt%k0)**2 + 1
+             b(3, 3) = b(3, 3) + 1
+             ad = ad + p**2
+          end if
+          cu = matmul(b, transpose(geom(m)%u))               ! (x, c)
+          f = sqrt(f)
+          ad = zi*d0*f*ad
+          do x = 1, 3
+             do c = 1, 3
+                cu(x, c) = cu(x, c) + geom(ip)%u(c, x)*ad
+             end do
+          end do
+          if (opt%damping /= 0) then
+             n = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))
+             cu(:, 3) = cu(:, 3) - geom(ip)%u(3, :)*f*cmplx(hr(n), hi(n), r8) &
+                  *sqrt(sp(0)%omgp2(ip)*sp(0)%omgp2(m))/opt%omega**2
+          end if
+          do x = 1, 3
+             a(3*q-2:3*q, 3*(k-1)+x) = a(3*q-2:3*q, 3*(k-1)+x) + cu(x, :)
+          end do
+       end do
+    end do
+  end subroutine add_conservative
+
+  ! Power absorbed by the artificial term delta0 of sym_op = 2, sum over points of R times the
+  ! power density, for the field e(point, component) in the frame of the magnetic field
+  function wave_artificial(e) result(pow)
+    complex(r8), intent(in) :: e(npoints, 3)
+    complex(r8), dimension(npoints, 3) :: f, fk
+    real(r8) :: pow
+    integer :: c
+    pow = 0
+    if (sym_op /= 2) return
+    do c = 1, 3
+       f(:, c) = e(:, c)*sqrt(rpt)
+       pow = pow + sum(abs(f(:, c)*geom%kphi)**2)
+    end do
+    call wave_field(.true., f, fk)
+    do c = 1, 3
+       pow = pow + nmodes*sum((kx**2 + ky**2)*abs(fk(:, c))**2)
+    end do
+    pow = 0.5_r8*pow*opt%delta0*count(on)*eps0*opt%omega/opt%k0**2
+  end function wave_artificial
 
   ! Solve for the field e(point, component); src has the same layout
   subroutine wave_solve(src, e, info)
@@ -652,12 +895,28 @@ contains
     integer, intent(in) :: ips(:)
     complex(r8), intent(in) :: ek(nmodes, 3)
     complex(r8), intent(out) :: cur(3, npoints, 0:nspecies), ntilda(npoints)
+    complex(r8), allocatable :: e0(:, :), g(:, :, :, :), gs(:, :), e2(:, :)   ! sym_op > 0
+    type(options_t) :: o
     type(modes_t) :: md, md1
     type(dist_point_t) :: dp(0:nspecies)
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
-    integer :: l, ip, k0, n, is, k
+    integer :: l, ip, k0, n, is, k, it, nt
+    !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     cur = 0; ntilda = 0
-    !$omp parallel do schedule(dynamic, 4) private(ip, c, a, b, k0, n, md, md1, dp, e, s, none, v, is, k)
+    o = sigma_options()
+    nt = 1
+    !$ nt = omp_get_max_threads()
+    if (sym_op > 0) then
+       allocate(e0(npoints, 3), e2(npoints, 3), gs(nmodes, 3), g(nmodes, 3, 0:nspecies, 0:nt-1))
+       gs = ek
+       call wave_field(.false., e0, gs)
+       g = 0
+    end if
+    !$omp parallel private(it)
+    it = 0
+    !$ it = omp_get_thread_num()
+    ! (static, so that the sums over threads are always the same)
+    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, md1, dp, e, s, none, v, is, k)
     do l = 1, size(ips)
        ip = ips(l)
        call dist_tables(ip, 1, dp)
@@ -672,11 +931,12 @@ contains
              if (dist(is) .and. is > 0) then                 ! the electrons are always Maxwellian here
                 md1 = md
                 call dist_kz(is, ip, n, md1)
-                call dist_sums(n, md1, opt, df(is), dp(is), s)
+                call dist_sums(n, md1, o, df(is), dp(is), s)
              else
-                call species_sums(n, md, geom(ip), opt, sp(is), ztab, ip, s)
+                call species_sums(n, md, geom(ip), o, sp(is), ztab, ip, s)
              end if
              call current_block(n, md, s, .false., none, e, c(1, 1, is))
+             if (sym_op > 0) call source_modes(ip, k0, n, md, s, e0(ip, :)*rpt(ip), g(:, :, is, it))
           end do
           if (on(0) .and. .not. old(0)) then
              call density_sums(n, md, geom(ip), opt, sp(0), ztab, ip, v)
@@ -691,7 +951,41 @@ contains
        cur(:, ip, :) = cmplx(c(1, :, :), c(2, :, :), r8)
        ntilda(ip) = cmplx(a, b, r8)
     end do
+    !$omp end parallel
+    if (sym_op == 0) return
+
+    ! average with sigma at the point of the field: 1/R_p sum over q of R_q s(r_q; r_p - r_q) E_q
+    do is = 0, nspecies
+       if (old(is) .or. .not. on(is)) cycle
+       gs = sum(g(:, :, is, :), 3)/nmodes
+       call wave_field(.false., e2, gs)
+       do l = 1, size(ips)
+          ip = ips(l)
+          cur(:, ip, is) = 0.5_r8*(cur(:, ip, is) + e2(ip, :)/rpt(ip))
+       end do
+    end do
   end subroutine wave_currents
+
+  ! Add sigma(k).e exp(-i k.r) at grid point ip to g(mode, component), for a block of modes
+  subroutine source_modes(ip, k0, n, md, s, e, g)
+    integer, intent(in) :: ip, k0, n
+    type(modes_t), intent(in) :: md
+    real(r8), intent(in) :: s(nblock, 0:11)
+    complex(r8), intent(in) :: e(3)
+    complex(r8), intent(inout) :: g(nmodes, 3)
+    real(r8) :: t(nblock, 2, 3, 3), none(nblock, 18)
+    complex(r8) :: ph
+    integer :: i, j, k, r
+    call full_sigma(n, md, s, .false., none, t)
+    i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
+    do k = 1, n
+       ph = conjg(phx((k0+k-1)/ny + 1, i)*phy(mod(k0+k-1, ny) + 1, j))
+       do r = 1, 3
+          g(k0+k, r) = g(k0+k, r) + ph*(cmplx(t(k, 1, 1, r), t(k, 2, 1, r), r8)*e(1) &
+               + cmplx(t(k, 1, 2, r), t(k, 2, 2, r), r8)*e(2) + cmplx(t(k, 1, 3, r), t(k, 2, 3, r), r8)*e(3))
+       end do
+    end do
+  end subroutine source_modes
 
   ! Current of one species at one point from its sigma(mode, 9)
   subroutine wave_add_current(ip, ek, sg, cur)

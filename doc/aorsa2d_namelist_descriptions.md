@@ -469,6 +469,16 @@ Take from src/aorsa2din_mod.f90
 
 					 
 
+      integer :: symmetric_op = 0         !-----if (symmetric_op .eq. 0) conductivity at the observation point only (default)
+
+                                          !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
+
+                                          !                              reactive part absorbs no power. Sets nzfun = 0. One process only
+
+                                          !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
+
+                                          !                              in a form that conserves power. See symmetric_operator.md
+
       logical :: use_no_damp = .false.    !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation                                  
 
                                           !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)  					  
