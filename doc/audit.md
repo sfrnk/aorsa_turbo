@@ -148,7 +148,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow. ν\* and the flows change by factors | `aorsa2dMain.F:2336` | R | corrected |
 | Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R | open |
 | `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R | open |
-| The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R | open |
+| The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out). Restored from the source before 3a2fdf5, in tokamaks only, because R₀ = 0 in a mirror. With them the units are right. The largest toroidal flow in 529-JET-ql goes from 5e9 to 1.3e5 m/s. The part with B₀ now has the sign of the toroidal field, which error 3 made necessary | `aorsa2dMain.F:3935, 3944` | R | corrected |
 | The antenna current was divided by the complex frequency ω(1 + iν), if `xnuome` > 0, but not in the emitted power. | `aorsa2dMain.F:2403` | M | corrected (d944210) |
 | Field lines start at the corner of a grid cell (+dx/2, +dy/2), but the result is stored at the grid point | `eqdsk_setup.f:1179` | R | open |
 | `nmin_sp` scales with the edge density of each species, so it is 0 where that is not given | `aorsa2dMain.F:1976` | R | open |

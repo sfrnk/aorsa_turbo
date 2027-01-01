@@ -428,7 +428,7 @@
       complex, dimension(:,:), allocatable ::  xjpxe_lab, xjpye_lab,
      &      xjpze_lab
 
-      real :: denom, xjtot, fyptot, fz0tot
+      real :: denom, xjtot, fyptot, fz0tot, r_flow
       real :: fxtot_ant, fytot_ant, fztot_ant
       real :: fxtot_plasma, fytot_plasma, fztot_plasma
 
@@ -3868,11 +3868,15 @@ c      go to 9945
 *     ----------------------------------------
 *     Calculate coefficients for Khat equation
 *     ----------------------------------------
+*     major radius in the averages of R * F_zeta and R * B_zeta. In a
+*     mirror these equations have no meaning
+
+      r_flow = merge(rt, 1.0, eqtype == 'tokamak')
 
       do n = 1, nnoderho
          if (rhom1avg(n) .gt. 1.0e-15)then
             gamma_avg(n) = muhat_avg(n)
-     &                   * bmod2_avg(n) / ipsi_avg(n)**2  !/rt)**2
+     &                   * bmod2_avg(n) / (ipsi_avg(n) / r_flow)**2
          endif
          if (eqtype=='tokamak') then
             beta_avg(n) = (epsn(n) / qsafety_avg(n))**2
@@ -3889,8 +3893,8 @@ c      go to 9945
       ank(1) = 0.0
       bnk(1) = - gamma_avg(1) - 4.0 * dn(1) * beta_avg(1) / dr**2
       cnk(1) =   4.0 * dn(1) * beta_avg(2) / dr**2
-!      ynk(1) = capr_fzeta_avg(1) / rt - rt * bdotf_avg(1) / ipsi_avg(1)
-      ynk(1) = capr_fzeta_avg(1) - bdotf_avg(1) / ipsi_avg(1)
+      ynk(1) = capr_fzeta_avg(1) / r_flow
+     &       - r_flow * bdotf_avg(1) / ipsi_avg(1)
 
       do n = 2, nnoderho - 1
          ank(n) = rh(n-1) * beta_avg(n-1) * dh(n-1) / (rn(n) * dr**2)
@@ -3898,8 +3902,8 @@ c      go to 9945
          bnk(n) = - gamma_avg(n)
      &            - rh(n-1) * beta_avg(n) * dh(n-1) / (rn(n) * dr**2)
      &            - rh(n)   * beta_avg(n) * dh(n)   / (rn(n) * dr**2)
-!         ynk(n) = capr_fzeta_avg(n) /rt - rt * bdotf_avg(n) /ipsi_avg(n)
-         ynk(n) = capr_fzeta_avg(n) - bdotf_avg(n) /ipsi_avg(n)
+         ynk(n) = capr_fzeta_avg(n) / r_flow
+     &          - r_flow * bdotf_avg(n) / ipsi_avg(n)
 
       end do
 
@@ -3913,8 +3917,8 @@ c      go to 9945
       do n = 1, nnoderho
          kpsi_avg(n) = 0.0
          if (rhom1avg(n) .gt. 1.0e-10)then
-            kpsi_avg(n) = xkhat(n) / (rhom1avg(n) * ipsi_avg(n) )
-!/ rt)
+            kpsi_avg(n) = xkhat(n)
+     &         / (rhom1avg(n) * ipsi_avg(n) / r_flow)
          endif
       end do
 
@@ -3943,13 +3947,13 @@ c      go to 9945
       an(1) = 0.0
       bn(1) = - 4.0 * dn(1) / dr**2
       cn(1) = - bn(1)
-      yn(1) = - capr_fzeta_avg(1) ! / rt  !keep for tokamak, review JCW
+      yn(1) = - capr_fzeta_avg(1) / r_flow
 
       do n = 2, nnoderho - 1
          an(n) = rh(n-1) * dh(n-1) / (rn(n) * dr**2)
          cn(n) = rh(n) * dh(n)     / (rn(n) * dr**2)
          bn(n) = - an(n) - cn(n)
-         yn(n) = - capr_fzeta_avg(n) ! / rt
+         yn(n) = - capr_fzeta_avg(n) / r_flow
       end do
 
       an(nnoderho) = 0.0
@@ -3969,8 +3973,10 @@ c      go to 9945
 
          if (rhom1avg(n) .gt. 1.0e-10)then
 
-            gpsi_avg(n) = (xjhat(n) - rhom1avg(n) * kpsi_avg(n) * b0)
-     &         / (rhom1avg(n)  * (1. + 1.5 * epsn(n)**2)) !/rt
+*           b0 is a magnitude, the toroidal field has a sign
+            gpsi_avg(n) = (xjhat(n) - rhom1avg(n) * kpsi_avg(n)
+     &         * sign(b0, ipsi_avg(n)))
+     &         / (rhom1avg(n) * r_flow * (1. + 1.5 * epsn(n)**2))
 
             !jcw not used ! term2 = rhom1avg(n) * kpsi_avg(n) * b0
 
