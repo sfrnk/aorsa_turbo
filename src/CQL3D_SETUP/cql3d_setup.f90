@@ -844,7 +844,8 @@
 
         integer, intent(in) :: n_u, n_theta
 
-        real, intent(out) :: UminPara, UmaxPara, UmaxPerp
+        real, intent(in) :: UmaxPara, UmaxPerp
+        real, intent(out) :: UminPara
         real, intent(out) :: UPERP(NUPER)
         real, intent(out) :: UPARA(NUPAR)
         real, intent(out) :: DFDUPER(NUPER, NUPAR),  &
