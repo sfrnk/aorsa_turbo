@@ -4107,7 +4107,7 @@ c            uzeta(i,j) = jhat(i,j) / rhom1(i,j)
             write(u, 1148) i_ant
             write(u, 1149) z_load
          end do
- 1148    format(3x, "                  antenna current = ",1e12.5,
+ 1148    format(3x, "antenna current (|J|, whole torus) = ",1e12.5,
      &      " Amps")
  1149    format(3x, "                  antenna loading = ",1e12.5,
      &      " Ohms")
@@ -4696,24 +4696,24 @@ c      write(6,*) "finished plots; starting deallocation"
 71161 format(3x,"        xnui / omg = ",1p,e12.4,"       ")
 
  1309 format(3x,
-     &   "             total power absorbed = ",1p,e12.4," watts/m ")
+     &   "             total power absorbed = ",1p,e12.4," W/rad")
 
  1110 format(
-     &   3x,"               real power emitted = ",1p,e12.4," watts/m "/
-     &   3x,"          imaginary power emitted = ",1p,e12.4," watts/m ")
+     &   3x,"               real power emitted = ",1p,e12.4," W/rad"/
+     &   3x,"          imaginary power emitted = ",1p,e12.4," W/rad")
  1216 format(3x,'total RF power = ',1p,e12.4,' Watts')
  1217 format(3x,'total driven current = ',1p,e12.4,' Amps')
 
- 1120 format(3x,'total x force on antenna = ',1p,e12.4,' Nt/m'/
-     &       3x,'total x force on  plasma = ',1p,e12.4,' Nt/m'/)
+ 1120 format(3x,'total x force on antenna = ',1p,e12.4,' N/rad'/
+     &       3x,'total x force on  plasma = ',1p,e12.4,' N/rad'/)
 
- 1121 format(3x,'total y force on antenna = ',1p,e12.4,' Nt/m'/
-     &       3x,'total y force on  plasma = ',1p,e12.4,' Nt/m'/)
+ 1121 format(3x,'total y force on antenna = ',1p,e12.4,' N/rad'/
+     &       3x,'total y force on  plasma = ',1p,e12.4,' N/rad'/)
 
- 1122 format(3x,'total z force on antenna = ',1p,e12.4,' Nt/m'/
-     &       3x,'total z force on  plasma = ',1p,e12.4,' Nt/m'/)
+ 1122 format(3x,'total z force on antenna = ',1p,e12.4,' N/rad'/
+     &       3x,'total z force on  plasma = ',1p,e12.4,' N/rad'/)
 
- 1123 format(3x,'total toroidal force on plasma = ',1p,e12.4,' Nt/m'/)
+ 1123 format(3x,'total toroidal force on plasma = ',1p,e12.4,' N/rad'/)
 
  1218 format(3x,'pscale = ',1p,e12.4,' ')
   169 format(" ")
