@@ -2418,9 +2418,10 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
             omglh(i,j) =  sqrt(1.0 / omglh2i)
 
 !XJrf = -zi/(omgrf*eps0)*XJ ; RHS of matrix equation ~ Jrf
-            xb(i,j) = -zi / omgrfc / eps0 * xjx(i,j)
-            xc(i,j) = -zi / omgrfc / eps0 * xjy(i,j)
-            xd(i,j) = -zi / omgrfc / eps0 * xjz(i,j)
+!     (the real frequency: collisions act on the particles only)
+            xb(i,j) = -zi / omgrf / eps0 * xjx(i,j)
+            xc(i,j) = -zi / omgrf / eps0 * xjy(i,j)
+            xd(i,j) = -zi / omgrf / eps0 * xjz(i,j)
 
 *           without the slowing-down ions
             capk_perp = 1.0

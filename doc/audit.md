@@ -65,7 +65,7 @@ The sign of psi in the g-file does not change the plasma, but it decides what th
 | Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R |
 | `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R |
 | The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R |
-| The antenna current is divided by the complex frequency ω(1 + iν), if `xnuome` > 0 | `aorsa2dMain.F:2403` | R |
+| The antenna current was divided by the complex frequency ω(1 + iν), if `xnuome` > 0, but not in the emitted power. Corrected | `aorsa2dMain.F:2403` | M |
 | Field lines start at the corner of a grid cell (+dx/2, +dy/2), but the result is stored at the grid point | `eqdsk_setup.f:1179` | R |
 | `nmin_sp` scales with the edge density of each species, so it is 0 where that is not given | `aorsa2dMain.F:1976` | R |
 | Single pass absorption is integrated over the whole width of the grid | `aorsa2dMain.F:2433, 3104` | R |
