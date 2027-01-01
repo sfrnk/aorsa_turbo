@@ -142,7 +142,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 
 | Error | Where | | State |
 |---|---|---|---|
-| `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW | `aorsa2dMain.F:5111` | M | open |
+| `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW. Now the sum over the grid points, as in the power balance. Powers in WHAM-mirror are 6 % smaller, tokamaks do not change | `aorsa2dMain.F:5111` | M | corrected |
 | The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R | open |
 | Toroidal modes with \|n\| > 50 have the weight 0, without a message | `aorsa2dSum.f90:23` | R | open |
 | Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow | `aorsa2dMain.F:2336` | R | open |

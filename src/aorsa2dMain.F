@@ -5175,28 +5175,23 @@ c      write(6,*) "finished plots; starting deallocation"
       end subroutine favg
 
 *     ==================================================================
-*     Integral of f * R over the cross-section, or over the cells whose
-*     lower left corner is in the region
+*     Integral of f * R over the cross-section, or over the region: the
+*     grid points are in the centre of their cells
 *     ==================================================================
       real function total(f, region)
       real, intent(in) :: f(nxmx, nymx)
       logical, intent(in), optional :: region(nxmx, nymx)
       integer :: i, j
-      real :: dx, dy
       total = 0.0
-      do i = 1, nnodex - 1
-         dx = x(i+1) - x(i)
-         do j = 1, nnodey - 1
-            dy = y(j+1) - y(j)
+      do i = 1, nnodex
+         do j = 1, nnodey
             if (present(region)) then
                if (.not. region(i,j)) cycle
             end if
-            total = total + dx * dy* (capr(i)   * f(i, j)
-     &                              + capr(i+1) * f(i+1, j)
-     &                              + capr(i)   * f(i, j+1)
-     &                              + capr(i+1) * f(i+1, j+1) ) / 4.0
+            total = total + capr(i) * f(i, j)
          end do
       end do
+      total = total * (x(2) - x(1)) * (y(2) - y(1))
       end function total
 
 *     ==================================================================

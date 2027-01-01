@@ -562,7 +562,7 @@ Since January 2027 the errors of the audit are corrected one by one, each in its
 | 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | corrected |
 | 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | corrected |
 
-Plus 14 smaller errors in `audit.md`, of which one is corrected (section 7.1). One of them matters for mirrors: `total` counts the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbs 106 kW for `prfin` = 100 kW).
+Plus 14 smaller errors in `audit.md`, which are corrected one by one as well (one of them before, section 7.1). One matters for mirrors: `total` counted the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbed 106 kW for `prfin` = 100 kW). Corrected.
 
 **Known bugs in `CLAUDE.md`** that matter for mirrors and for this work:
 
