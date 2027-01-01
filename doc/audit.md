@@ -145,7 +145,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW. Now the sum over the grid points, as in the power balance. Powers in WHAM-mirror are 6 % smaller, tokamaks do not change | `aorsa2dMain.F:5111` | M | corrected |
 | The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R | open |
 | Toroidal modes with \|n\| > 50 have the weight 0, without a message. Now the range follows `nphi_array`, up to 1023. DIIID-whistler with the modes -62 and -65 had no power in the sum | `aorsa2dSum.f90:23` | R | corrected |
-| Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow | `aorsa2dMain.F:2336` | R | open |
+| Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow. ν\* and the flows change by factors | `aorsa2dMain.F:2336` | R | corrected |
 | Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R | open |
 | `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R | open |
 | The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R | open |

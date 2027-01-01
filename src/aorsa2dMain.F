@@ -2307,7 +2307,7 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
 *              Assume circular flux surfaces
 *              -----------------------------
 
-               a = sqrt((x(i)-r0)**2 + (y(j)-z0)**2) !minor radius, not meaningful for mirrors
+               a = sqrt(x(i)**2 + (y(j)-z0)**2) !minor radius, not meaningful for mirrors
 
                rmaxa = rt + a
                rmina = rt - a
