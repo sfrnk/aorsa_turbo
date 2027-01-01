@@ -1946,8 +1946,13 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
      &               xnlim_sp(is)) * shape**alphan_sp(is) * flimiter
                end do
 
-               nmin_sp = xnlim_sp / xnlim * nmin
-               nmin_sp(0) = nmin
+*              mixture of the edge, or of the centre if xnlim = 0
+               nmin_sp = nmin
+               if (xnlim .gt. 0.0) then
+                  nmin_sp(1:7) = xnlim_sp(1:7) / xnlim * nmin
+               else if (xnc_sp(0) .gt. 0.0) then
+                  nmin_sp(1:7) = xnc_sp(1:7) / xnc_sp(0) * nmin
+               end if
                if(rho(i,j) .gt. rholim) then
                   drho1 = rho(i,j) - rholim
                   do is = 0, 7
@@ -2097,8 +2102,10 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
 
          nmin_sp(0) = nmin
          tmin_sp(0) = Temin0
+*        mixture of the edge, or of the centre if the edge has no density
+         n = merge(ndata, 1, s_n_s(ndata,0) .gt. 0.0)
          do is = 1, 6
-            nmin_sp(is) = s_n_s(ndata,is) / s_n_s(ndata,0) * nmin
+            nmin_sp(is) = s_n_s(n,is) / s_n_s(n,0) * nmin
             tmin_sp(is) = s_t_s(ndata,is) / s_t_s(ndata,0) * Temin0
          end do
 
