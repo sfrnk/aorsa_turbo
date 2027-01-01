@@ -73,7 +73,7 @@
       real  :: i_ant, z_load, ranval
       real  :: nperp, fnmax, fmmax, drho1
       real  :: Temin0
-      real  :: ans, spa_cold, spa_slow, spa_fast, c_ehst, bmaxa
+      real  :: spa_cold, spa_slow, spa_fast, c_ehst, bmaxa
       real :: xmut2,eta0, ceta, damp, r1, xm1, c1, afit, yt, cfit, xnexp
       real :: xjtild, signkz
       real :: ydiff, ydiff_min, xkprl
@@ -2407,8 +2407,7 @@ c     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvolp, fvol)
 
          end do
       end do
-      call dgrate(xprime, kimag_cold, 1, nnodex, ans, nxmx)
-      spa_cold = 1.0 - exp(-2.0 * ans)
+      spa_cold = single_pass(kimag_cold)
 
       if (myid==0) then
 
@@ -3061,11 +3060,8 @@ c              if (nperp .gt. 1.0) then
          kimag_fast(i) = aimag(sqrt(xkperp2_fast(i,jmid)))
       end do
 
-      call dgrate(xprime, kimag_slow, 1, nnodex, ans, nxmx)
-      spa_slow = 1.0 - exp(-2.0 * ans)
-
-      call dgrate(xprime, kimag_fast, 1, nnodex, ans, nxmx)
-      spa_fast = 1.0 - exp(-2.0 * ans)
+      spa_slow = single_pass(kimag_slow)
+      spa_fast = single_pass(kimag_fast)
 
       if (myid==0) then
          call echo("spa_slow", spa_slow)
@@ -5175,6 +5171,20 @@ c      write(6,*) "finished plots; starting deallocation"
       end function at_rho
 
 *     ------------------------------------------------------------------
+*     Power absorbed in one pass through the plasma along the midplane.
+*     kimag: imaginary part of k_perp, whose sign depends on the root.
+*     A wave that only decays (cutoff) counts as absorbed
+*     ------------------------------------------------------------------
+      real function single_pass(kimag)
+      real, intent(in) :: kimag(nxmx)
+      logical :: plasma(nnodex)
+
+      plasma = psi(1:nnodex, jmid) .le. psilim .or. nboundary .eq. 0
+      single_pass = 1.0 - exp(-2.0 * dx *
+     &   sum(abs(kimag(1:nnodex)), mask = plasma))
+      end function single_pass
+
+*     ------------------------------------------------------------------
 *     Flux surface average on the mesh rhon
 *     ------------------------------------------------------------------
       subroutine favg(f, avg)
@@ -6089,21 +6099,6 @@ c      write(6,*) "finished plots; starting deallocation"
 
 !**************************************************************************
 
-      subroutine dgrate(x, f, nx1, nx2, ans, nxmax)
-
-      implicit none
-
-      integer:: n, nx1, nx2, nxmax
-      real:: f(nxmax), x(nxmax), ans
-
-      ans=0.0
-
-      do n=nx1,nx2-1
-         ans=ans+(f(n)+f(n+1))/2.*(x(n+1)-x(n))
-      end do
-
-      return
-      end subroutine dgrate
 
 !***************************************************************************
 
