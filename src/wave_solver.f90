@@ -24,7 +24,8 @@
 ! Symmetric operator (sym_op > 0, one process only), see doc/symmetric_operator.md: sigma is
 ! the average of its values at r_p and at r_q, so that its reactive part neither absorbs nor
 ! generates power. With sym_grad, the gradients along B are added with their sign, which is
-! opposite in the two halves (gradient_z.f90).
+! opposite in the two halves (gradient_z.f90). On the axis of a mirror the field perpendicular
+! to B is set to zero for nphi = 0 (axis_condition).
 !
 ! Compiled without SAVEd locals, because of the threads.
 
@@ -581,6 +582,7 @@ contains
     deallocate(buf)
     if (sym_op == 1) call add_curl
     if (sym_op == 2) call add_conservative
+    call axis_condition
 
     !$omp parallel do private(x, norm2)
     do k = 1, nfree                                          ! scale the equations to norm 1
@@ -592,6 +594,30 @@ contains
        end do
     end do
   end subroutine symmetric_fill
+
+  ! Is grid point ip next to the axis R = 0, where the field perpendicular to B has to vanish? This
+  ! holds for nphi = 0. The operator at one point gives it by itself, the symmetric one does not.
+  pure logical function on_axis(ip)
+    integer, intent(in) :: ip
+    on_axis = .false.
+    if (sym_op == 0 .or. ip > ny .or. nx == 1) return
+    on_axis = geom(ip)%kphi == 0 .and. rpt(1) < rpt(ny+1) - rpt(1)
+  end function on_axis
+
+  ! At the points next to the axis: E_alpha = 0, the equation along b, and E_beta = 0. (The equations
+  ! are those for the directions x, y, phi, the unknowns are E_alpha, E_beta and E_b.)
+  subroutine axis_condition
+    integer :: k, n
+    n = 0
+    do k = 1, nfree
+       if (.not. on_axis(ifree(k))) cycle
+       n = n + 1
+       a(:, 3*k-1) = matmul(a(:, 3*k-2:3*k), cmplx(geom(ifree(k))%u(3, :), 0._r8, r8))
+       a(:, 3*k-2) = 0; a(3*k-2, 3*k-2) = 1
+       a(:, 3*k) = 0; a(3*k-1, 3*k) = 1
+    end do
+    if (n > 0) print '(a, i5, a)', ' nphi = 0: no field perpendicular to B at ', n, ' points next to the axis'
+  end subroutine axis_condition
 
   ! The curl part of wave_point: a polynomial in k, with six transforms for all points
   subroutine add_curl
@@ -785,6 +811,8 @@ contains
        call profstart('triangular solve')
        do k = 1, nfree
           b(3*k-2:3*k) = src(ifree(k), :)*rowscale(:, k)
+          if (on_axis(ifree(k))) b(3*k-2:3*k) = [zero, sum(geom(ifree(k))%u(3, :)*src(ifree(k), :)) &
+               *rowscale(2, k), zero]
        end do
        call lu_solve('T', nunk, a, nrl, ipiv, b)
        do k = 1, nfree

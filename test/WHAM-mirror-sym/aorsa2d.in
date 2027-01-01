@@ -3,7 +3,8 @@
  !
  ! The same input as in WHAM-mirror, but with the symmetric operator
  ! (symmetric_op = 2) and the gradients of B along the field lines (nzfun = 1).
- ! It needs one process and use_new_wdot = .false.
+ ! It needs one process and use_new_wdot = .false. The first toroidal mode,
+ ! nphi = 0, has the condition on the axis (E_perp = 0 at the first point).
  !
  ! B on axis is 0.85 T at Z = 0 and 17 T in the throats (Z = +-0.98 m). The
  ! domain is cut at |Z| of about 0.85 m, before the throats, which helps convergence.
@@ -37,8 +38,8 @@
 
  freqcy = 26.0e+06,
  prfin = 1.0e+05,
- nphi_number = 1,
- nphi_array = 1,
+ nphi_number = 2,
+ nphi_array = 0, 1,
 
  ! azimuthal loop: antang = 90 with only curdnz gives a current along phi
  i_antenna = 1,

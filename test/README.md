@@ -19,7 +19,7 @@ DIIID-helicon/test.sh          # one case directly
 | 529-JET-ql     | 4     | 32x32 | 1 second   |
 | 529-JET-cql3d  | 4     | 32x32 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
-| WHAM-mirror-sym | 1    | 16x32 | 8 seconds  |
+| WHAM-mirror-sym | 1    | 16x32 | 20 seconds |
 
 DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power
 of each species summed over the modes.
@@ -34,7 +34,7 @@ to show when results change.
   second harmonic, and the domain cut at |Z| of about 0.85 m. The deuterium is split over all six ion species in unequal
   parts, so a mistake with a species index shows: `wdot` of a species must be proportional to its density. Uses the Z
   function directly (`z2_electron = 0`) instead of the electron table. Compares `out38` and `out138`.
-- `WHAM-mirror-sym`: the same with the symmetric operator (`symmetric_op = 2`, `nzfun = 1`). Compares `out38`.
+- `WHAM-mirror-sym`: the same with the symmetric operator (`symmetric_op = 2`, `nzfun = 1`), for `nphi` = 0 and 1. Compares `out38` (`nphi = 1`) and `out_swim` (power of both).
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
 directory and run it (needs numpy and scipy); the test itself only needs the `.nc` file.

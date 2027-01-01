@@ -198,6 +198,21 @@ T(p,q)=\sqrt{\frac{R_q}{R_p}}\,\sqrt{c_p\,c_q}\;\frac1N\sum_kh(\mathbf k)\,e^{i\
 
 These are not the same terms as before: `delta0` now has k² instead of k_perp², and `damping` is the inertia of cold electrons instead of a multiple of σ_zz. Both are choices, not derived from anything.
 
+## Axis of a mirror
+
+For `nphi = 0` the field perpendicular to B has to vanish at R = 0. The operator at one point gives this by itself. With the symmetric operator the field came out largest at the first radial point instead. So for `nphi = 0` the two perpendicular equations at the first radial point (R = Δx/2) are replaced by E_α = 0 and E_β = 0; the equation along **b** stays (`axis_condition`). This is done only if the grid begins at the axis. The balance of emitted and absorbed power stays exact, because a field of zero absorbs nothing there.
+
+WHAM-mirror with `nphi = 0`, option 2, `nzfun = 1`:
+
+| Modes | Condition | Largest \|E₊\| (V/m, not scaled) | At radial point | Electrons, % of the emitted power | Emitted = absorbed, % |
+|---|---|---:|---:|---:|---:|
+| 16x32 | no | 4.8e4 | 1 | 67.3 | 100.00000 |
+| | yes | 2.1e4 | 7 | 8.3 | 100.00000 |
+| 32x64 | no | 5.6e4 | 1 | 9.8 | 100.00000 |
+| | yes | 3.2e4 | 2 | 11.4 | 100.00000 |
+
+Other toroidal modes have conditions, too, which are not in the code: at R = 0, E_b vanishes for every `nphi` except 0, and the two circular components for every `nphi` except +1 or -1. With `nphi = 1` the largest \|E₊\| in WHAM-mirror is also at the first point, which is allowed for one of the two components only.
+
 ## Power balance and consistency
 
 For any solution, up to rounding:
@@ -292,6 +307,7 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 |---|---|
 | `gradient_z.f90`, `gradient_tables` in `wave_solver.f90` | Gradient terms of the ions |
 | `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
+| `axis_condition`, `on_axis` | E_perp = 0 next to the axis of a mirror for `nphi = 0` |
 | `add_curl`, `add_conservative` | Curl and artificial terms for options 1 and 2 |
 | `wave_currents`, `source_modes` | Current with both halves |
 | `wave_artificial` | Power of `delta0` |
@@ -316,12 +332,18 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | Number of threads, 1 or 3 | Identical fields |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
-The regression case `WHAM-mirror-sym` covers option 2 with `nzfun = 1`.
+The regression case `WHAM-mirror-sym` covers option 2 with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1.
 
 ## Open points
 
-- Gradient terms: dk_par/dl of the ions, species with a CQL3D distribution, and `wdot` and the quasilinear coefficients
-- Mirrors: level C, and the effect of resolution
-- Several processes, and level B in the code
-- Collisions, CQL3D distributions and `upshift` other than 1 together with `symmetric_op`: not tested
-- The artificial terms absorb more at higher resolution, because k² grows. `delta0` should be chosen again for option 2
+In this order:
+
+1. **`wdot` and the quasilinear coefficients with the gradient terms.** Needed before `nzfun = 1` can be used with CQL3D. Now they do not fit to the fields: `wdot` is 11 to 23 % above the emitted power in 529-JET-ql and 5 to 7 times E\*·J in WHAM-mirror. Until then use `nzfun = 0` for the coupling; the run prints a warning.
+2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation.
+3. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
+4. **A converged tokamak case.** In 529-JET-ql the power of D changes by a factor of 2 from grid to grid, with and without gradient terms. Without such a case the option cannot become the default.
+5. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
+6. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see above.
+7. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. `delta0` should be chosen again for option 2, because the artificial terms absorb more at higher resolution (k² grows).
+8. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
+9. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.
