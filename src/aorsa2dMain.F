@@ -1821,12 +1821,13 @@ c         end do
       xjx = 0 ; xjy = 0 ; xjz = 0
       nant_loop: do k = 1, nant
 
-      iant=int((rant - rwleft) / dx) + 1
-      if (iant > nnodex .or. iant < 1) stop 'iant out of bounds'
       jant=int((yant(k) - ybottom) / dy) + 1
       if (jant > nnodey .or. jant < 1) stop 'jant out of bounds'      
-      if(rant .ne. 0.0 .and. k==1 .and. curved_ant) then
-         psiant = psi(iant, jant) !change jequat to jant
+*     rant = 0 with curved_ant: the antenna is at the input psiant
+      if (rant .ne. 0.0 .or. .not. curved_ant) then
+         iant=int((rant - rwleft) / dx) + 1
+         if (iant > nnodex .or. iant < 1) stop 'iant out of bounds'
+         if (k==1 .and. curved_ant) psiant = psi(iant, jant)
       end if
 
       if (i_antenna .eq. 0 .or. i_antenna .eq. 1)
