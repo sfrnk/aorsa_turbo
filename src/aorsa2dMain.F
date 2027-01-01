@@ -2570,26 +2570,9 @@ c     ---------------------------
             call deriv_y(bmod, nxmx, nymx, i, j, nnodex, nnodey, dy,
      &         dbdy, d2bdy2)
 
-*           -----
-*           Exact:
-*           -----
-c            gradprlb(i,j) = abs(uzx(i,j) * dbdx + uzy(i,j) * dbdy)
-
-*           -----------------------
-*           Brambilla approximation:
-*           -----------------------
-            sinth = y(j) / sqrt(x(i)**2 + y(j)**2)
-            gradprlb(i,j) = bmod(i,j) / capr(i) * abs(btau(i,j) * sinth)
-
-*           That is for a tokamak (B ~ 1/R). Use the exact form in a mirror:
-            if (eqtype .eq. 'mirror') gradprlb(i,j) =
-     &         abs(urot(i,j,3,1) * dbdx + urot(i,j,3,2) * dbdy)
-
-*           -------------------------------
-*           Constant gradient scale length:
-*           -------------------------------
-c            gradprlb(i,j) = bmod(i,j) / capr(i)
-
+*           Gradient of B along B
+            gradprlb(i,j) = abs(urot(i,j,3,1) * dbdx
+     &                        + urot(i,j,3,2) * dbdy)
             if (nzfun .eq. 0)gradprlb(i,j) = 1.0e-10
 
 c            if (myid==0 .and. i .eq. 34) then

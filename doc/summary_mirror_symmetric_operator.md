@@ -557,7 +557,7 @@ Since January 2027 the errors of the audit are corrected one by one, each in its
 | 2 | Factor √ψ missing in the mapping of B, C, E, F to the midplane (Jaeger 2006, Eq. 23; ψ = B/B₀) | Quasilinear power too small: D 22 % in 529-JET-ql; WHAM e 47 %, D 29 % | corrected |
 | 3 | The sign of F = R B_φ is dropped | For F > 0 the toroidal field is reversed. Of the test cases only DIIID-helicon | corrected |
 | 4 | Broadening with abs(Ω′) and abs(l) | Section 3.2. Corrected for matrix and currents with `symmetric_op` and `nzfun = 1` | open |
-| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1. Corrected as error 4 | open |
+| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1. Corrected as error 4 | corrected |
 | 6 | Sum over toroidal modes scaled to `prfin`/R₀ | DIIID-whistler: 0.60 MW for `prfin` = 1 MW | corrected |
 | 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | corrected |
 | 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | corrected |

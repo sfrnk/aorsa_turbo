@@ -121,6 +121,8 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `ql_operator.f90` sets negative B and F to zero after the flux surface average. This adds quasilinear power: 12 %
   (D) and 27 % (He3) in 529-JET-ql, and more on a finer velocity mesh. Without it the quasilinear power converges to
   `wdot` (`doc/audit.md`, error 2). Kept, because a Fokker-Planck code may need B and F >= 0: a choice for the user.
+- `zmid` in the head of the g-file (the vertical centre of its grid) is read and ignored, without a message. For
+  `g_p90753_t51` this is right: it says 0.125 m, but psi has its axis at the Z of the head only with 0.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
 - With one toroidal mode, the plasma current `xjpx`, `xjpy`, `xjpz` in `fpm` and `bharvey_3d` and the Poynting vector
   `spx`, `spy`, `spz` (plots, `Poynting_2D.vtk`) are not scaled to `prfin`, unlike the fields next to them.

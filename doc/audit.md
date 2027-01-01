@@ -14,7 +14,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 | 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | **corrected** |
 | 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | **corrected** |
 | 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
-| 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
+| 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | **corrected** |
 | 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
 | 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | **corrected** |
 | 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M | **corrected** |
@@ -46,7 +46,7 @@ Grid point i is in the centre of cell i, at (i - 1/2) Δx. The weights (`flux_we
 | WHAM-mirror | -0.27 → 1.03 | 0.57 → 0.998 |
 | DIIID-whistler (16x16) | 0.52 → 0.61 | 0.68 → 0.79 |
 
-In DIIID-whistler much of the power is at the plasma boundary, which the interpolation moves across ρ = 1. A similar error remains in the volume: ρ has a kink at the separatrix, and the interpolation smooths it. In JET the volume is 0.7 % (64x64) and 1.8 % (32x32) too large, compared with the g-file. Before, the shift hid part of this (0.2 and 0.6 %). In WHAM the volume is now 2 % below the sum over the grid points, before 19 %.
+In DIIID-whistler much of the power is at the plasma boundary, which the interpolation moves across ρ = 1. A similar error remains in the volume: ρ has a kink at the separatrix, and the interpolation smooths it. In JET the volume is 1.0 % (64x64) and 2.1 % (32x32) too large, compared with the g-file. Before, the shift hid part of this (0.5 and 0.9 %). In WHAM the volume is now 2 % below the sum over the grid points, before 19 %.
 
 ### Error 2
 
@@ -93,6 +93,19 @@ The power of e, D and He3 is 31.8, 31.8 and 36.5 %, in the mirror image 31.8, 31
 The new test case 529-JET-reversed (16x16) has F > 0.
 
 The sign of psi in the g-file does not change the plasma, but it decides what the sign of `nphi` means: `nphi` > 0 is in the direction of the plasma current if psi increases outwards (all test cases), otherwise against it (D).
+
+### Error 5
+
+Tokamaks now use **b**·∇B from the derivatives of B on the grid, as mirrors did before. (`igeom = 2` cannot run and keeps the old form.) Difference from **b**·∇B of the g-file (rms, 64x64, with the smoothing that the code applies):
+
+| ρ | 0 to 0.1 | 0.1 to 0.3 | 0.3 to 0.6 | 0.6 to 0.95 |
+|---|---:|---:|---:|---:|
+| Before | 76 % | 43 % | 32 % | 40 % |
+| Corrected | 21 % | 4 % | 2 % | 1 % |
+
+The rest near the axis comes from smoothing the absolute value, which is zero on a line through the axis.
+
+The power of D changes from 17.3 to 16.8 % in 529-JET and from 22.2 to 21.1 % in 529-JET-ql, He3 the other way. DIIID-whistler changes by less than 1e-3.
 
 ## Smaller errors
 
