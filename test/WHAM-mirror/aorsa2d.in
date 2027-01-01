@@ -88,7 +88,6 @@
  upshift = 1,
  zeffcd = 1.0,
 
- ! keep nuper-1 and nupar-1 powers of two, see 529-JET-ql/aorsa2d.in
  nzeta_wdote = 51,
  nzeta_wdoti = 51,
  use_new_wdot = .false.,

@@ -143,7 +143,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | Error | Where | | State |
 |---|---|---|---|
 | `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW. Now the sum over the grid points, as in the power balance. Powers in WHAM-mirror are 6 % smaller, tokamaks do not change | `aorsa2dMain.F:5111` | M | corrected |
-| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R | open |
+| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin. Quasilinear power over `wdot` in 529-JET-ql: 0.84 (e), 1.18 (D), 1.23 (He3), before 0.78, 1.20 and 1.30. WHAM-mirror: 0.25 and 0.54 (D). What is left above 1 comes from setting negative B and F to zero, see below | `ql_operator.f90`, `midplane_bins` | R | corrected |
 | Toroidal modes with \|n\| > 50 have the weight 0, without a message. Now the range follows `nphi_array`, up to 1023. DIIID-whistler with the modes -62 and -65 had no power in the sum | `aorsa2dSum.f90:23` | R | corrected |
 | Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow. ν\* and the flows change by factors | `aorsa2dMain.F:2336` | R | corrected |
 | Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5. No test shows this, because the driven current is always zero (`CLAUDE.md`). In a copy that calculates it, the total in 529-JET-ql changes by 3 %, the profile by up to 7 % | `aorsa2dMain.F:3474, 5488` | R | corrected |
@@ -157,6 +157,17 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | Slowing-down ions: always the mass of an alpha particle, and the critical energy is 59 T_e instead of 33 T_e. It was the value for a pure hydrogen plasma. Now the critical speed is calculated from the densities, charges and masses of the ions 1 to 6 at each point (Stix), and does not depend on the mass of the fast ions: 33.0 T_e for alpha particles in D-T. In WHAM-mirror with 2 % fast deuterium of 25 keV (added for the test) their power changes by 3 % | `slowDown.f:298, 308` | D | corrected |
 | The fields on the (ρ, θ) grid (`eplus_flux`, `eminus_flux`, `xkperp_flux`, `bmod_flux`) are taken half a cell away from their position, as in error 8. Found in January 2027. Error of B there: 1.2 % in 529-JET-ql, 9 % in WHAM-mirror, now below 0.01 %. Only for plots and `mchoi` | `aorsa2dMain.F:3100` | M | corrected |
 | Wrong labels: "watts/m" for W, "antenna current". These powers and forces are integrals over R and Z only, so they are per radian: now W/rad and N/rad. The antenna current is the integral of \|J\| around the whole torus | output | R | corrected |
+
+**Quasilinear power after all corrections.** `ql_operator.f90` sets negative B and F to zero after the flux surface average. Quasilinear power over `wdot` (bins with ρ < 1) with this step, and in a copy without it:
+
+| Case | Velocity mesh | e, D, He3 | The same with negative B and F |
+|---|---|---:|---:|
+| 529-JET-ql | 33x65 | 0.84, 1.18, 1.23 | 0.82, 0.97, 1.00 |
+| | 65x129 | 0.92, 1.37, 1.48 | 0.88, 1.00, 1.02 |
+| WHAM-mirror (e, D) | 33x65 | 1.07, 1.09 | 0.83, 0.93 |
+| | 65x129 | 1.31, 1.27 | 0.91, 0.96 |
+
+So the operator is consistent with `wdot`, and the step adds power that grows with the velocity mesh. It is kept, because a Fokker-Planck code may need B and F ≥ 0.
 
 ## Inconsistencies inside the code
 

@@ -10,9 +10,6 @@
  !
  ! use_new_wdot = .true. would change wdot of the Maxwellian species only.
  !
- ! Keep nuper-1 and nupar-1 powers of two. ql_myra_write bins velocities with
- ! int(u/du); with these sizes the grid is exact in binary, so points on a bin
- ! edge do not move between compilers.
  nzeta_wdoti = 51,
  nzeta_wdote = 51,
  use_new_wdot = .false.,

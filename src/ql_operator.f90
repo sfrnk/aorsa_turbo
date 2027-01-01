@@ -349,16 +349,16 @@ contains
          sq(ni) = sqrt(1 - sp%up(ni)**2)
          m2(ni) = ceiling(sq(ni)*(nupar - 1)/2 + (nupar + 1)/2)
          m1(ni) = floor(-sq(ni)*(nupar - 1)/2 + (nupar + 1)/2)
-         n0(ni) = int((sp%up(ni)*sqrt(bratio) - sp%up(1))/duperp) + 1
+         n0(ni) = nint((sp%up(ni)*sqrt(bratio) - sp%up(1))/duperp) + 1
       end do
       do mi = 1, nupar
          do ni = 1, nuper
             argd = sp%up(ni)**2*(1 - bratio) + sp%upar(mi)**2
             argd = merge(argd, 1e-6_r8, argd > 0)
             upar0 = sign(sqrt(argd), sp%upar(mi))
-            m0(ni, mi) = int((upar0 - sp%upar(1))/dupara) + 1
+            m0(ni, mi) = nint((upar0 - sp%upar(1))/dupara) + 1
             ratio(ni, mi) = sp%upar(mi)/upar0
-            if (upar0 < sp%upar(1) - dupara .or. m0(ni, mi) > nupar .or. mi < m1(ni) .or. mi > m2(ni) &
+            if (m0(ni, mi) < 1 .or. m0(ni, mi) > nupar .or. mi < m1(ni) .or. mi > m2(ni) &
                  .or. n0(ni) < 1 .or. n0(ni) > nuper) m0(ni, mi) = 0
          end do
       end do
