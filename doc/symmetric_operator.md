@@ -226,9 +226,69 @@ For any solution, up to rounding:
 ```
 
 - **Current:** J_s must come from the same operator. The second half is, for each mode, a sum over the source points, then a transform back: J(**r**_p) = 1/(2R_p) Σ_k exp(i**k**·**r**_p) 1/N Σ_q R_q σ(**r**_q,**k**)·E_q exp(-i**k**·**r**_q).
-- **`wdot` and the quasilinear coefficients** need no change. Re[...] of their one-sided form is the average of both k_par. They use the Z function without broadening and without gradient terms. **With `nzfun = 1` they do not agree with E\*·J:** see the table below. So use `nzfun = 0` for the coupling to CQL3D until they contain the gradient terms. The run prints a warning.
+- **`wdot` and the quasilinear coefficients** without gradient terms (`nzfun = 0`) need no change. Re[...] of their one-sided form is the average of both k_par. They use the Z function without broadening. With `nzfun = 1` they have the gradient terms as well, see [below](#wdot-and-the-quasilinear-coefficients-with-gradients).
 - **`use_new_wdot`** contains the one-point reactive terms and is not allowed together with `symmetric_op`.
 - **Non-Maxwellian f:** level A holds without change, with the principal value as reactive and the residue as resistive part. f must be the one of the point where σ is evaluated. Not tested.
+
+## wdot and the quasilinear coefficients with gradients
+
+In the code since January 2027, for Maxwellian ions with `symmetric_op = 1` and `nzfun = 1`.
+
+**Both halves join.** The conductivity of the current point needs the time integral over the past of the particle, that of the source point the one over its future, because φ_src(t) = -φ_obs(-t). In `wdot` and in the quasilinear operator only the Hermitian part of W = ½[σ_obs(**k**₂) + σ_src(**k**₁)] is left. For one mode it is
+
+```math
+\frac12\left[G_{obs}+\overline{G_{src}}\right]=\frac12\int_{-\infty}^{\infty}e^{i\varphi(t)}\,dt ,\qquad
+\varphi(t)=(\omega-l\Omega-k_\parallel v_\parallel)\,t+\dots
+```
+
+Without gradients this is π δ(ω - lΩ - k_par v_par), which the code had. So the sums over the modes stay as they are and only the resonance function changes.
+
+**The phase.** With τ = α κ t, b = k_par/κ, x = v_par/α, p = v_perp/α, κ² = |lΩ b·∇B/B|/(2α), s = sign(lΩ b·∇B), c = (b·∇B/B)/(4κ), d = (ω - lΩ)/(ακ):
+
+```math
+\varphi=d\,\tau+s\,x\,\tau^2+\tfrac23 s\,c\,p^2\tau^3-b\,\sigma(\tau),\qquad \sigma=x\,\tau+c\,p^2\tau^2
+```
+
+-σ/κ is the way of the particle along the field line, with the mirror force. Times beyond |τ| = 5 to 7 are left out as in `gradient_z.f90`, so that matrix, `wdot` and B, C, E, F describe the same particles.
+
+**`wdot`** uses the tables of `gradient_z.f90`: ½[z_obs - conj(z_src)] instead of i Im z.
+
+**B, C, E, F** need the resonance for every velocity. The sum over the modes of E_k exp(-i b σ) is the field that the particle sees at σ. It does not depend on the velocity, so it is calculated once on a mesh in σ (modes collected on a mesh in b with cubic B-splines, then an FFT). Then, for each u_par and u_perp, the integral over τ is a sum with interpolation in σ. Its times and weights come from tables that are calculated once for the run: the step follows the largest rate of the phase, and there is one table for each pair of rates at τ = 0 and τ = 7, in steps of 15 %. A table of the integral itself would depend on three parameters (d - b x, s x - b c p², s c p²) and would be read for each mode and each velocity, which costs more than the sum over the times.
+
+- Modes with |b| > 7 are too fast for the gradient to matter (error below 1.3 %). They keep the sharp resonance, and so do all modes of l = 0.
+- The resonance function oscillates in u_par. All values are averages over the linear elements of the u_par mesh. So the sum over the mesh with a Maxwellian gives the same as the tables.
+- The coefficients C and E have a factor 1/u_par and F has 1/u_par². These are applied with the midplane u_par after the sum. Particles with |u_par| below half a cell go half to each direction.
+- B and F are not positive everywhere, as [above](#damping-is-not-always-positive). They are not set to zero.
+
+**Checks**
+
+| Check | Result |
+|---|---|
+| `test/physics/ql_gradient.py`: sum over the velocity mesh against the two one-sided integrals | 0.2 %. The sharp resonance is wrong by 27 to 260 % for \|b\| ≤ 5 and by 3.5 % at 8 |
+| E\*·J and `wdot` of the ions in 529-JET-ql, 32x32, 48x48, 64x64 | Within 0.9, 2.2 and 0.5 points, see [the table](#measurements) |
+| Quasilinear power over `wdot`, 529-JET-ql 32x32, D and He3 | 0.97 and 0.96 with the u_par mesh of the case (65 points). 0.95 on the finer grids |
+| The same in WHAM-mirror, 16x32 and 32x64 modes, summed over the flux bins (without the region outside) | 1.04 and 1.00 |
+| b·∇B → 0 against the code without gradients | Sums of B, C, E, F within a few percent in 529-JET-ql, up to 12 % (B) in WHAM-mirror |
+| Half the steps in time and in σ | Quasilinear power changes by 2e-3 or less |
+| 1 or more threads | 6e-13 |
+| `symmetric_op = 0` | All output files identical (529-JET-ql, 529-JET-cql3d, WHAM-mirror, DIIID-whistler) |
+
+**In a mirror E\*·J and `wdot` still differ.** WHAM-mirror with 16x32 modes, in % of the emitted power, E\*·J / `wdot`:
+
+| `lmax` | `nzfun` | e | D |
+|---:|---:|---:|---:|
+| 3 | 0 | 10.5 / 183.3 | 72.3 / 68.1 |
+| 3 | 1 | 4.1 / 85.5 | 87.7 / 81.0 |
+| 4 | 0 | 11.2 / 24.0 | 82.5 / 304.5 |
+| 4 | 1 | 4.7 / 27.8 | 89.9 / 847.7 |
+| 6 | 0 | 11.6 / 24.8 | 82.0 / 300.5 |
+| 6 | 1 | 6.0 / 28.9 | 88.2 / 867.4 |
+
+With three harmonics the ions agree within 7 points. With the fourth, which is resonant at the midplane, they do not, and they do not without gradients either. So this is not caused by the gradient terms. The likely reason is level A: E\*·J has J_l(k₁)² or J_l(k₂)² where `wdot` has J_l(k₁)J_l(k₂), and the difference grows with l and with the range of k_perp. Most of the excess is at rho > 1, next to the antenna. That only level B brings them together has not been shown. The electrons, which have no gradient terms in `wdot`, differ in every row.
+
+So in a mirror **the power from the quasilinear coefficients is not the power that the wave loses**, unless the harmonics above the third do not matter. Compare the two columns of the power balance before using B, C, E and F.
+
+**Cost.** One species of WHAM-mirror needs 8 s on one thread: 50 % for the integral over τ, 27 % for the field along the orbit, 9 % for the tables. WHAM-mirror with its six deuterium species takes 6.3 s on 8 threads, 5.8 of them here; 529-JET-ql 1.2 s with 0.6 s here. Without gradient terms this part takes 0.1 to 0.2 s.
 
 ## Damping is not always positive
 
@@ -286,24 +346,25 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 - The symmetric operator balances the power, but E\*·J and damping still disagree.
 - Level B makes them equal and then shows the next problem: for `nphi = -1` the average damping amplifies the field.
 
-**With the gradient terms**, `symmetric_op = 1`, antenna current averaged over the cells (so the values without gradients differ from those above). E\*·J / `wdot` in % of the emitted power:
+**With the gradient terms**, `symmetric_op = 1`, antenna current averaged over the cells (so the values without gradients differ from those above). E\*·J / `wdot` in % of the emitted power, where `wdot` has the gradient terms too (January 2027; all rows from the same build):
 
 | Case, modes | `nzfun` | e | D | He3 | Sum | Artificial |
 |---|---|---:|---:|---:|---:|---:|
-| 529-JET-ql, 32x32 | 0 | 2.9 / 2.8 | 27.8 / 27.1 | | 97.8 / 98.0 | 2.2 |
-| | 1 | 3.0 / 2.8 | 25.7 / 24.8 | | 97.7 / 115.4 | 2.3 |
-| 529-JET-ql, 48x48 | 0 | 3.9 / 3.5 | 48.5 / 47.6 | | 92.7 / 87.4 | 7.3 |
-| | 1 | 3.9 / 3.4 | 33.8 / 57.8 | | 93.0 / 122.8 | 7.0 |
-| 529-JET-ql, 64x64 | 0 | 5.3 / 5.0 | 31.2 / 30.5 | 55.1 / 52.4 | 91.6 / 88.0 | 8.4 |
-| | 1 | 4.6 / 4.5 | 15.6 / 29.2 | 74.6 / 77.2 | 94.8 / 111.0 | 5.2 |
-| WHAM-mirror, 16x32 | 0 | 11.6 / 24.8 | | | 93.6 / 324.3 | 6.4 |
-| | 1 | 6.0 / 28.9 | | | 94.2 / 656.3 | 5.8 |
-| WHAM-mirror, 32x64 | 0 | 41.5 / 44.5 | | | 34.5 / 127.3 | 65.5 |
-| | 1 | 4.7 / 14.1 | | | 91.1 / 487.9 | 8.9 |
+| 529-JET-ql, 32x32 | 0 | 2.9 / 2.8 | 27.8 / 27.9 | 67.0 / 68.8 | 97.8 / 99.5 | 2.2 |
+| | 1 | 3.0 / 2.8 | 25.7 / 25.6 | 69.1 / 68.2 | 97.7 / 96.6 | 2.3 |
+| 529-JET-ql, 48x48 | 0 | 3.9 / 3.5 | 48.5 / 48.5 | 40.3 / 36.1 | 92.7 / 88.1 | 7.3 |
+| | 1 | 3.9 / 3.5 | 33.8 / 33.7 | 55.3 / 53.1 | 93.0 / 90.3 | 7.0 |
+| 529-JET-ql, 64x64 | 0 | 5.3 / 5.1 | 31.2 / 31.1 | 55.1 / 52.6 | 91.6 / 88.8 | 8.4 |
+| | 1 | 4.6 / 4.6 | 15.6 / 15.6 | 74.6 / 74.1 | 94.8 / 94.3 | 5.2 |
+| WHAM-mirror, 16x32 | 0 | 11.6 / 24.8 | 82.0 / 300.5 | | 93.6 / 325.3 | 6.4 |
+| | 1 | 6.0 / 28.9 | 88.2 / 867.4 | | 94.2 / 896.3 | 5.8 |
+| WHAM-mirror, 32x64 | 0 | 41.5 / 44.4 | -7.0 / 82.9 | | 34.5 / 127.3 | 65.5 |
+| | 1 | 4.7 / 14.1 | 86.4 / 594.1 | | 91.1 / 608.2 | 8.9 |
 
 - In WHAM-mirror E\*·J of all species is now positive on both grids, and nearly all power goes to the plasma.
 - 529-JET-ql is still not converged. The power of D changes by a factor of 2 with either choice.
-- `wdot` does not fit to the fields of `nzfun = 1`. The broadening of Brambilla in `wdot` does not change that (652 instead of 656 % in WHAM-mirror, 125 instead of 123 % in 529-JET-ql with 48x48 modes).
+- In 529-JET-ql `wdot` now fits to E\*·J with `nzfun = 1` as well as without gradients. Before it had the gradient terms, D was 24.8, 57.8 and 29.2 % in `wdot` on the three grids.
+- In WHAM-mirror it does not fit, with or without gradients. It is the fourth harmonic, see [above](#wdot-and-the-quasilinear-coefficients-with-gradients).
 
 ### WHAM-mirror is a cavity
 
@@ -329,6 +390,7 @@ So the WHAM-mirror values in this document show large errors (power balance, neg
 | Where | What |
 |---|---|
 | `gradient_z.f90`, `gradient_tables` in `wave_solver.f90` | Gradient terms of the ions |
+| `ql_gradient.f90`, `both_halves` in `ql_kernel.f90`, `add_point_gradient` in `ql_operator.f90` | The same terms in `wdot` and in B, C, E, F |
 | `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
 | `axis_condition`, `on_axis` | E_perp = 0 next to the axis of a mirror for `nphi = 0` |
 | `add_conservative` | Curl and artificial terms |
@@ -361,7 +423,7 @@ The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`
 
 In this order:
 
-1. **`wdot` and the quasilinear coefficients with the gradient terms.** Needed before `nzfun = 1` can be used with CQL3D. Now they do not fit to the fields: `wdot` is 11 to 23 % above the emitted power in 529-JET-ql and 5 to 7 times E\*·J in WHAM-mirror. Until then set `nzfun = 0` for the coupling (the default is 1); the run prints a warning. Error 2 of the audit (`audit.md`) is in the same routines.
+1. **Level B for mirrors with high harmonics.** `wdot` and the quasilinear coefficients have the gradient terms since January 2027 and fit to E\*·J in the tokamak case. In WHAM-mirror they do not once the fourth harmonic is included (88 against 867 %), see [above](#wdot-and-the-quasilinear-coefficients-with-gradients). First show with the program for level B that this is the reason.
 2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation. The gradient terms need no exchange, and the condition on the axis is applied after both are added.
 3. **Cases that can show convergence.** 529-JET-ql does not: the power of D changes by a factor of 2 from grid to grid, with and without gradient terms. WHAM-mirror does not, because it is a cavity. Needed are a tokamak and a mirror with stronger damping, or averages over several frequencies. Without them the option cannot become the default.
 4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
@@ -370,5 +432,5 @@ In this order:
 7. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see [above](#axis-of-a-mirror).
 8. **Speed of the gradient terms.** Species with the same cyclotron frequency, thermal velocity and collisions share one table since January 2027, which makes the fill and the currents of WHAM-mirror-sym 5 times faster (from 11 s to 2.2 s each, one thread). `gradient_tables` is still called for every point in the matrix fill and again for the currents. Keeping the tables in between is not worth it: a table has 0.2 to 0.5 MB per point and distinct ion species (`lmax` = 6), so 3 to 6 GB for 12000 points, next to 20 GB for the matrix. And their time grows only with the number of points, that of the solution with its cube.
 9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `nzfun = 0` with the symmetric operator.
-10. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
+10. **Level C for mirrors** (level B is point 1). Level C is less urgent since the gradient terms have the right signs.
 11. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.

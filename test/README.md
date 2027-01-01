@@ -20,7 +20,7 @@ DIIID-helicon/test.sh          # one case directly
 | 529-JET-cql3d  | 4     | 32x32 | 1 second   |
 | 529-JET-reversed | 1   | 16x16 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
-| WHAM-mirror-sym | 1    | 16x32 | 6 seconds |
+| WHAM-mirror-sym | 1    | 16x32 | 12 seconds |
 
 DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power
 of each species summed over the modes.
@@ -40,7 +40,8 @@ to show when results change.
   is a cavity with a resonance close to 26 MHz, so do not use this case to study convergence or to compare operators
   (see `doc/symmetric_operator.md`).
 - `WHAM-mirror-sym`: the same with the symmetric operator (`symmetric_op = 1`, `nzfun = 1`), for `nphi` = 0 and 1. To save
-  time it has two deuterium species, `lmax = 3` and a smaller velocity mesh.
+  time it has two deuterium species, `lmax = 3` and a smaller velocity mesh. Most of the time goes to the quasilinear
+  coefficients with the gradient terms (`src/ql_gradient.f90`).
   Compares `out38` (`nphi = 1`) and `out_swim` (power of both).
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
@@ -93,7 +94,8 @@ test/compare_dump.py new/dump old/dump
 
 The fast text files and the electron Z table are checked against the plain versions by `text_io_check.f90` and
 `ztable_check.f90`, the gradient terms of the symmetric operator against direct integration by `gradient_z_check.f90`
-(commands at the top of each file).
+(commands at the top of each file). `physics/ql_gradient.py` checks the resonance along the orbit that `wdot` and the
+quasilinear coefficients use with these gradient terms. It needs numpy and is not part of `ctest`.
 
 `compare_dump.py` prints the largest difference of each array relative to its maximum. Compiler flags alone give up to
 7e-9 (parallel electric field in the JET cases), so the default limit is 1e-8. Builds from before the new solver

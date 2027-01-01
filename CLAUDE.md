@@ -38,7 +38,7 @@ test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
 test/529-JET-reversed/test.sh       # 1 rank, 1 second: 529-JET-ql at 16x16 with F > 0
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
-test/WHAM-mirror-sym/test.sh        # 1 rank, 6 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
+test/WHAM-mirror-sym/test.sh        # 1 rank, 12 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
@@ -103,7 +103,10 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   to `bharvey_3d`.
 - The currents of electrons are always those of a Maxwellian, also with `ndiste = 1`.
 - After an ion species with a CQL3D distribution, the matrix (not the currents) uses its broadened k_par for the next
-  ion species. Reproduced on purpose, see `operator_at` in `wave_solver.f90`.
+  ion species. Reproduced on purpose, see `operator_at` in `wave_solver.f90`. No effect with `symmetric_op = 1`, which
+  has no broadening.
+- Without gradient terms, `ql_point` in `ql_kernel.f90` puts a resonant mode in the local u_par bin below it, not in the
+  nearest one: a shift by half a bin. Found by reading, its effect was not measured.
 - With a CQL3D distribution, sigma_xz and sigma_yz have the wrong sign for a negative charge (`mets2aorsa.f90` and
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
@@ -144,9 +147,11 @@ which is corrected only with `symmetric_op = 1`.
 
 ### Symmetric operator and mirrors (to do)
 
-`symmetric_op = 1` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. With CQL3D
-use `nzfun = 0`. The list of what is missing, in order, is at the end of `doc/symmetric_operator.md`: first the gradient
-terms in `wdot` and the quasilinear coefficients, then several processes. More points, not only for this operator:
+`symmetric_op = 1` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. `wdot` and B,
+C, E, F of Maxwellian ions have the gradient terms too (`ql_gradient.f90`) and agree with E*.J within 1 point in
+529-JET-ql. In WHAM-mirror they do not (867 against 88 % for D), with or without gradients, because of harmonic 4:
+compare the two columns of the block "Power balance" before using B, C, E, F. The list of what is missing, in order, is
+at the end of `doc/symmetric_operator.md`. More points, not only for this operator:
 
 - The density is a function of the flux surface. In a mirror it should also drop towards the throats, for example as
   sqrt(1 - B/Bmax) with an empty loss cone. Tested in a scratch copy: harmless with the symmetric operator, makes the
@@ -206,7 +211,8 @@ routines are at the end, after `contains`:
    ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
    space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
 7. Post-processing: plasma currents (`wave_currents`), quasilinear coefficients, power and `wdot` (`ql_operator.f90`
-   with the kernels in `ql_kernel.f90`, modes sorted by Bessel interpolation node), CQL3D coefficient files
+   with the kernels in `ql_kernel.f90`, modes sorted by Bessel interpolation node, and `ql_gradient.f90` for Maxwellian
+   ions with `symmetric_op = 1` and `nzfun = 1`), CQL3D coefficient files
    (`dql_write.f`).
 8. Plots on rank 0 (`eqdsk_plot.f90`, `scale.f`, `fieldws.f90`), then `aorsa2dSum.f90` sums over the toroidal modes and
    `plot.f` plots the sum if `nphi_number > 1`.

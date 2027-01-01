@@ -9,6 +9,7 @@ module ql_operator
 
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use ql_kernel
+  use ql_gradient
   use zfun_vec, only: zfun_vec_init
   use prof_mod, only: profstart, profend, profcount
 
@@ -26,7 +27,7 @@ contains
        psi, psilim, nboundary, myid, nproc, gradprlb, bmod, ndist, bmod_mid, &
        nupar, nuper, n_psi, n_psi_dim, UminPara, UmaxPara, uperp_cql, upara_cql, &
        vc_mks_cql, df_cql_uprp, df_cql_uprl, rho, rho_a, omgrf, nzeta_wdot, dldbavg, &
-       upshift, xk_cutoff, akprl_min, use_new_wdot)
+       upshift, xk_cutoff, akprl_min, use_new_wdot, dlnb, gradient)
 
     integer, intent(in) :: nrhodim, nnoderho, nxdim, nydim, nnodex, nnodey
     integer, intent(in) :: nkx1, nkx2, nky1, nky2, nkdim1, nkdim2, mkdim1, mkdim2
@@ -46,11 +47,14 @@ contains
     real(r8), intent(in) :: uperp_cql(nuper), upara_cql(nupar), rho_a(n_psi_dim)
     real(r8), intent(in), dimension(nuper, nupar, n_psi_dim) :: df_cql_uprp, df_cql_uprl
     logical, intent(in) :: use_new_wdot                      ! wdot with all terms (Maxwellian only)
+    real(r8), intent(in) :: dlnb(nxdim, nydim)               ! b.grad(B)/B, if gradient:
+    logical, intent(in) :: gradient                          ! Maxwellian ions as in gradient_z.f90
 
     real(r8), parameter :: eps0 = 8.85e-12_r8, pi = 3.141592653597932384_r8
     type(modes_t) :: md
     type(species_t) :: sp
     type(work_t), allocatable :: w
+    type(grad_work_t), allocatable :: gw
     type(point_t) :: pt
     real(r8), allocatable :: qvol(:, :, :, :), res(:, :), ratio(:, :)
     real(r8), allocatable, dimension(:, :) :: dfdup, dfdupar, df0up, df0upar
@@ -60,13 +64,14 @@ contains
     real(r8) :: duperp, dupara, alpha, vc, u0, emax, bratio, qlcoeff, wd, wall, fx, fy, xmax, kmax
     real(r8) :: a, count_res, count_pts
     integer :: nwork, i, j, k, l, n, ni, mi, ip, nnode, npt
-    logical :: want_all
+    logical :: want_all, with_grad
     external :: dgsum2d
 
     sp%lmax = lmax; sp%nuper = nuper; sp%nupar = nupar; sp%nzeta = nzeta_wdot; sp%upshift = upshift
     sp%electron = xm == 9.11e-31_r8
     sp%maxwellian = ndist /= 1
     want_all = use_new_wdot .and. sp%maxwellian
+    with_grad = gradient .and. sp%maxwellian .and. .not. sp%electron
     sp%omega = omgrf; sp%zspec = q/1.6e-19_r8; sp%aspec = xm/1.67e-27_r8
     sp%akprl_min = akprl_min; sp%xk_cutoff = xk_cutoff
     allocate(sp%up(nuper), sp%upar(nupar), sp%weight(nuper))
@@ -112,6 +117,7 @@ contains
 
     call profstart('QL setup')
     call zfun_vec_init
+    if (with_grad) call ql_gradient_init
     call set_modes(md, nkx2 - nkx1 + 1, nky2 - nky1 + 1, xkxsav(nkx1:nkx2), xkysav(nky1:nky2), &
          exk(nkx1:nkx2, nky1:nky2), eyk(nkx1:nkx2, nky1:nky2), ezk(nkx1:nkx2, nky1:nky2))
 
@@ -137,10 +143,10 @@ contains
 
     call profend('QL setup')
     call profstart('QL points')
-    !$omp parallel default(shared) private(w, pt, ratio, dfdup, dfdupar, df0up, df0upar, dper, gpar, fperp, &
+    !$omp parallel default(shared) private(w, gw, pt, ratio, dfdup, dfdupar, df0up, df0upar, dper, gpar, fperp, &
     !$omp    n0, m0, alpha, vc, u0, emax, bratio, qlcoeff, wd, wall, fx, fy, a, i, j, k, n, ip, ni, mi) &
     !$omp    reduction(+: count_res, count_pts)
-    allocate(w)
+    allocate(w, gw)
     call new_work(w, md%nk, sp, nnode)
     allocate(ratio(nuper, nupar), n0(nuper), m0(nuper, nupar), dper(nuper), gpar(nupar), fperp(nuper))
     allocate(dfdup(nuper, nupar), dfdupar(nuper, nupar), df0up(nuper, nupar), df0upar(nuper, nupar))
@@ -168,10 +174,17 @@ contains
        end if
 
        call set_point(md, sp, pt, xx(nkx1:nkx2, i), yy(nky1:nky2, j), w)
-       call ql_point(md, sp, pt, w, dper, gpar, dfdup, dfdupar, wd, fx, fy, want_all, fperp, wall, count_res)
+       if (with_grad) then
+          call ql_point_gradient(md, sp, pt, w, gw, dlnb(i, j), fperp, wall, fx, fy, count_res)
+       else
+          call ql_point(md, sp, pt, w, dper, gpar, dfdup, dfdupar, wd, fx, fy, want_all, fperp, wall, count_res)
+       end if
        count_pts = count_pts + 1
 
        a = -pi/2*eps0*omgp2(i, j)/omgrf
+       if (with_grad) then
+          a = pi**1.5_r8*omgp2(i, j)*eps0/omgrf; wd = wall
+       end if
        res(1, ip) = a*wd
        res(2, ip) = a*fx/(2*omgrf)
        res(3, ip) = a*fy/(2*omgrf)
@@ -180,7 +193,7 @@ contains
 
        n = int(rho(i, j)/drho) + 1
        if (n <= nnoderho .and. any(w%used)) then
-          call midplane_bins(bratio, n0, m0, ratio)
+          if (.not. with_grad) call midplane_bins(bratio, n0, m0, ratio)
           qlcoeff = 1/(8*emax*dupara)*eps0*omgp2(i, j)/omgrf*2*pi*capr(i)*dx*dy
        end if
        if (n <= nnoderho) then
@@ -189,7 +202,11 @@ contains
              k = added(n)
              if (k == turn(l)) exit
           end do
-          call add_point(qlcoeff, bratio, n0, m0, ratio, w%used, w%q, qvol(1, 1, 1, n))
+          if (with_grad) then
+             call add_point_gradient(qlcoeff, bratio, w%q, qvol(1, 1, 1, n))
+          else
+             call add_point(qlcoeff, bratio, n0, m0, ratio, w%used, w%q, qvol(1, 1, 1, n))
+          end if
           !$omp atomic write seq_cst
           added(n) = k + 1
        end if
@@ -391,6 +408,39 @@ contains
          end do
       end do
     end subroutine add_point
+
+    ! The same as midplane_bins and add_point with the results of ql_point_gradient, where c and e
+    ! contain u_par, and f u_par**2. So they are finite where particles turn. Those with
+    ! |u_par| < dupara/2 have half of their weight in each direction.
+    subroutine add_point_gradient(f, bratio, q, qvol)
+      real(r8), intent(in) :: f, bratio, q(nuper, 4, nupar)
+      real(r8), intent(inout) :: qvol(nuper, 4, nupar)
+      real(r8) :: a, upar0, s
+      integer :: ni, mi, n, m, k
+      if (bratio <= 0) return
+      do mi = 1, nupar
+         do ni = 1, nuper
+            if (sp%up(ni)**2 + sp%upar(mi)**2 > (1 + dupara/2)**2) cycle
+            upar0 = sqrt(max(sp%up(ni)**2*(1 - bratio) + sp%upar(mi)**2, dupara**2/4))
+            n = nint((sp%up(ni)*sqrt(bratio) - sp%up(1))/duperp) + 1
+            do k = -1, 1, 2
+               s = k*upar0
+               a = f
+               if (abs(sp%upar(mi)) < dupara/4) then
+                  a = f/2
+               else if (k*sp%upar(mi) < 0) then
+                  cycle
+               end if
+               m = nint((s - sp%upar(1))/dupara) + 1
+               if (m < 1 .or. m > nupar .or. n < 1 .or. n > nuper) cycle
+               qvol(n, 1, m) = qvol(n, 1, m) + a/sqrt(bratio)*q(ni, 1, mi)
+               qvol(n, 2, m) = qvol(n, 2, m) + a/s*q(ni, 2, mi)
+               qvol(n, 3, m) = qvol(n, 3, m) + a*sqrt(bratio)/s*q(ni, 3, mi)
+               qvol(n, 4, m) = qvol(n, 4, m) + a*bratio/s**2*q(ni, 4, mi)
+            end do
+         end do
+      end do
+    end subroutine add_point_gradient
 
   end subroutine ql_myra_write
 

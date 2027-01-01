@@ -396,6 +396,7 @@
 
       real, dimension(:,:), allocatable :: spx, spy, spz, bmod2, rhom1,
      &   bxn, byn, bzn, pressi, muhat, nu_star, ipsi, gradprlb, zeff,
+     &   dlnb,
      &   rho_pol2d, psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a,
      &   reomg2a, reomg3a, ntilda_e_real, reomglha
 
@@ -568,6 +569,7 @@ c     &         itable,jtable,ntable,mtable
      &   byn(nxmx, nymx), bzn(nxmx, nymx), pressi(nxmx, nymx),
      &   muhat(nxmx, nymx), nu_star(nxmx, nymx), ipsi(nxmx, nymx),
      &   gradprlb(nxmx, nymx), zeff(nxmx, nymx), rho_pol2d(nxmx, nymx),
+     &   dlnb(nxmx, nymx),
      &   psi_pol2d(nxmx, nymx), drhodr(nxmx, nymx), drhodz(nxmx, nymx),
      &   dthedr(nxmx, nymx), dthedz(nxmx, nymx), reomg1a(nxmx, nymx),
      &   reomg2a(nxmx, nymx), reomg3a(nxmx, nymx), xjx(nxmx, nymx),
@@ -5039,7 +5041,8 @@ c      write(6,*) "finished plots; starting deallocation"
      &   n_psi_dim, UminPara, UmaxPara, UPERP, UPARA,
      &   vc_mks_sp(is), df_cql_uprp_sp(:,:,:,is),
      &   df_cql_uprl_sp(:,:,:,is), rho, rho_a, omgrf,
-     &   nzeta, dldbavg, upshift, xk_cutoff, akprl_min, use_new_wdot)
+     &   nzeta, dldbavg, upshift, xk_cutoff, akprl_min, use_new_wdot,
+     &   dlnb, sym_grad)
       call profend('QL '//sp_name(is), .true.)
       end subroutine ql_species
 
@@ -5047,7 +5050,8 @@ c      write(6,*) "finished plots; starting deallocation"
 *     Emitted and absorbed power, as sums over the grid points (total uses
 *     other weights in the first column). E*.J of the species, plus the
 *     artificial terms of symmetric_op = 1, should be the emitted power;
-*     wdot has the resonant particles only.
+*     wdot has the resonant particles only. With symmetric_op = 1 it differs
+*     from E*.J where the Bessel functions of both modes differ.
 *     ------------------------------------------------------------------
       subroutine power_balance
       integer :: i, is, iu
@@ -5077,16 +5081,12 @@ c      write(6,*) "finished plots; starting deallocation"
      &      (pj(is) / pe * 100.0, pw(is) / pe * 100.0, is = 0, 6),
      &      sum(pj) / pe * 100.0, sum(pw) / pe * 100.0,
      &      pa / pe * 100.0, (sum(pj) + pa) / pe * 100.0
-         if (sym_grad) write (out_units(iu), 2102)
       end do
  2101 format(/'Power balance before scaling to prfin. Emitted: ',
      &   1p, e13.5, ' W'/'in % of it:     E*.J     wdot (resonant)'/
      &   0p, 'electrons', 2f11.4/ 6('ion      ', 2f11.4/),
      &   'sum      ', 2f11.4/'artificial', f10.4/
      &   'E*.J + artificial', f11.6/)
- 2102 format('Warning: wdot and the quasilinear coefficients do not ',
-     &   'contain the gradients of B'/'that are in the matrix and in ',
-     &   'E*.J. Use nzfun = 0 where they have to agree.'/)
       end subroutine power_balance
 
 *     ==================================================================
@@ -5336,10 +5336,11 @@ c      write(6,*) "finished plots; starting deallocation"
      &         dbdx, d2bdx2)
             call deriv_y(bmod, nxmx, nymx, i, j, nnodex, nnodey, dy,
      &         dbdy, d2bdy2)
+            dlnb(i,j) = (urot(i,j,3,1) * dbdx
+     &         + urot(i,j,3,2) * dbdy) / bmod(i,j)
             call wave_point(i, j, urot(i,j,:,:), durot(i,j,:,:,:),
      &         capr(i), xkphi(i), gradprlb(i,j) / bmod(i,j),
-     &         (urot(i,j,3,1) * dbdx + urot(i,j,3,2) * dbdy)
-     &         / bmod(i,j), b_grad_b(i, j), in_plasma,
+     &         dlnb(i,j), b_grad_b(i, j), in_plasma,
      &         .not. e_is_zero(i, j))
          end do
       end do

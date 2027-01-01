@@ -26,11 +26,13 @@ module ql_kernel
 
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use zfun_vec, only: z_approx_vec
+  use gradient_z, only: gradz_t, gradz
 
   implicit none
   private
   public :: modes_t, species_t, point_t, work_t
   public :: set_modes, new_work, bessel_table, nodes_needed, set_point, ql_point
+  public :: mode_sums, all_terms, expand, start_harmonics, bessel_sign                ! for ql_gradient.f90
 
   real(r8), parameter :: pi = 3.141592653597932384_r8        ! (sic) as in the rest of the code
   real(r8), parameter :: sq2 = sqrt(2._r8)
@@ -76,6 +78,8 @@ module ql_kernel
      real(r8), allocatable :: c(:, :), ck(:, :), cw(:, :)                ! collected sums (i, node)
      real(r8), allocatable :: q(:, :, :)                                 ! b, c, e, f (u_perp, 4, u_par),
      logical, allocatable :: used(:)                                     ! only set where used(u_par)
+     logical :: gradient = .false.                                       ! Z functions from gz
+     type(gradz_t) :: gz
   end type work_t
 
   real(r8), parameter :: cells_per_unit = 8
@@ -614,7 +618,12 @@ contains
              zi(i) = wi*u
              g(i) = g0*u*u
           end do
-          call z_approx_vec(m, wi /= 0, kp, zr, zi, g, z(1, 1), z(1, 2), z(1, 3), z(1, 4), z(1, 5), z(1, 6))
+          if (w%gradient .and. l /= 0) then
+             call both_halves
+          else
+             call z_approx_vec(m, wi /= 0, kp, zr, zi, g, z(1, 1), z(1, 2), z(1, 3), z(1, 4), z(1, 5), z(1, 6))
+             if (w%gradient) z(:, 1:5:2) = 0                 ! the same for the symmetric operator
+          end if
           u = sp%omega/c
           kp(1:m) = u/kp(1:m)                                ! 1/n_par
           call products(w%xr(k0+1), w%xi(k0+1), z(1, 1), w%yr(k0+1), w%yi(k0+1), z(1, 1), kp, s(1, 1))
@@ -643,6 +652,19 @@ contains
     if (want_s) w%c(2:6:2, 1:pt%nnode) = -w%c(2:6:2, 1:pt%nnode)     ! conjugated
 
   contains
+
+    ! (z_J - conjg(z_E))/2 with z of the point of the current and of the field: what is left of the
+    ! symmetric operator in the power, as a function of one mode (doc/symmetric_operator.md)
+    subroutine both_halves
+      real(r8) :: ze(nb, 6)
+      integer :: i
+      call gradz(w%gz, m, nb, kp, l, 1, z)
+      call gradz(w%gz, m, nb, kp, l, -1, ze)
+      do i = 1, 5, 2
+         z(1:m, i) = 0.5_r8*(z(1:m, i) - ze(1:m, i))
+         z(1:m, i+1) = 0.5_r8*(z(1:m, i+1) + ze(1:m, i+1))
+      end do
+    end subroutine both_halves
 
     ! s(:, 1:2) = x a b, s(:, 3:4) = y a c with complex b and c
     subroutine products(xr, xi, b, yr, yi, c, a, s)

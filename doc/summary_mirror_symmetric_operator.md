@@ -21,10 +21,10 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 ### 1.2 Six things to know before using it
 
 1. **Recommended setting for a wave run in a mirror:** `symmetric_op = 1`, `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
-2. **With `nzfun = 1` the fields and E\*·J contain the gradient terms, but `wdot` and the quasilinear coefficients B, C, E, F do not.** They then disagree (checked: `wdot` is 115 % of the emitted power in 529-JET-ql and 656 % in WHAM-mirror). For the coupling to CQL3D use `nzfun = 0` until this is done. It is item 3 of section 10.
+2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they still do not** (867 against 88 % of the emitted power for D), because of the fourth harmonic and not because of the gradients. Before using B, C, E, F of a mirror, compare the two columns of the block "Power balance".
 3. **Exact power balance does not mean that a result is right.** No case is converged: in 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option needs one process.** The matrix of a 128x128 grid with all points inside the plasma has 38 GB, so the resolution is limited by the memory of one node.
-5. **Two defects with CQL3D species were found while writing this note** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. With the default settings the power balance is off by 0.7 % (`nzfun = 0`) or 1.3 % (`nzfun = 1`). The cause of the second one is confirmed, and a correction of two lines was tried in a scratch copy.
+5. **One defect with CQL3D species is left** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. The second one, a power balance that was off by 0.7 to 1.3 %, is gone since 21d5c5f: 100.000000 with `nzfun` 0 and 1. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
 6. **The work is not pushed completely and not merged.** See 1.3.
 
 ### 1.3 State of the repository
@@ -273,7 +273,6 @@ The programs of the 1D tests are not in the repository (section 10, item 10).
 ### 3.7 What this does not cover
 
 - **`symmetric_op = 0`:** it has Brambilla's approximation, since January 2027 with the right sign and gradient (errors 4 and 5).
-- **`wdot` and the quasilinear coefficients:** no gradient terms. With `symmetric_op` they have no broadening either.
 - **Species with a CQL3D distribution:** no gradient terms.
 - **Ions, l = 0, and dk_par/dl of the ions:** not included.
 - **Electrons:** no mirror force. With `z2_electron = 0` (as in the WHAM cases) not even dk_par/dl.
@@ -281,6 +280,62 @@ The programs of the 1D tests are not in the repository (section 10, item 10).
 - **A resonance at the minimum of B.** There Ω′ = 0 and the next term of the expansion (the second derivative of B) decides. Brambilla 1994 excludes this case explicitly for his Eq. 9 ("magnetic surface tangent to the cyclotron resonance layer"). In a mirror it is the midplane. The second derivative was tried in the 1D test at an ordinary crossing and did not help; the tangent case was not tested.
 - **Ions that turn near the resonance.** Their v_par goes to zero and the expansion to second order fails. They need the exact orbit.
 - **Particles that bounce through the resonance many times.** The whole approach assumes that a particle has lost its phase before it comes back (Brambilla 1994, section 2; Frank 2022, conclusions).
+
+### 3.8 The same terms in `wdot` and in B, C, E, F
+
+**The idea.** `wdot` and the quasilinear coefficients took each mode as resonant at one velocity, π δ(ω - lΩ - k_par v_par). In the symmetric operator the two one-sided time integrals (past of the particle at the current point, future at the field point) join to one integral over all times, ½∫exp(iφ)dt, with the phase φ of section 3.4. Without gradients this is the delta function again. So only the resonance function had to change. The derivation is in `symmetric_operator.md`, "wdot and the quasilinear coefficients with gradients".
+
+**`wdot`:** the sums over the modes take ½[z_obs - conj(z_src)] from the tables of `gradient_z.f90` instead of i Im z.
+
+**B, C, E, F:** these need the resonance for every velocity of the mesh.
+
+1. Sum the modes to the field that a particle sees along the field line, E(σ), for each harmonic and each node of the Bessel functions. This uses the FFT of `fft_mod.f90`. Modes with \|k_par\| > 7 κ and all modes of l = 0 keep the delta function.
+2. For each u_par and u_perp, integrate E(σ(τ)) exp(iφ(τ)) over the time τ. The times and weights are in tables that are calculated once for the run. A table of the finished integral has three parameters and would have to be read for each mode and velocity, which is more work than the sum.
+3. Average over the linear elements of the u_par mesh, calculate B, C, E, F and add them to the bins of the midplane velocity.
+
+**Files and lines** (in the commit that added this section):
+
+| File, line | What |
+|---|---|
+| `src/ql_gradient.f90` | New file |
+| `src/ql_gradient.f90:68`, `src/ql_gradient.f90:78` | Tables of times and weights |
+| `src/ql_gradient.f90:116` | One grid point: `wdot`, force and B, C, E, F |
+| `src/ql_gradient.f90:198` | Modes with the delta function |
+| `src/ql_gradient.f90:236` | Loop over the velocities |
+| `src/ql_gradient.f90:317` | Integral over τ for one velocity |
+| `src/ql_gradient.f90:412` | Sum over the modes, with the FFT |
+| `src/ql_gradient.f90:515` | B, C, E, F from the sums |
+| `src/ql_kernel.f90:658`, called at `src/ql_kernel.f90:621` | ½[z_obs - conj(z_src)] for `wdot` |
+| `src/ql_operator.f90:74` | Which species: Maxwellian ions |
+| `src/ql_operator.f90:178` | Call for each grid point |
+| `src/ql_operator.f90:415` | Sum into the bins of the midplane velocity |
+| `src/aorsa2dMain.F:5339` | **b**·∇B/B is kept for the quasilinear operator |
+| `src/aorsa2dMain.F:5045` | It is passed on, with the switch `sym_grad` (`symmetric_op = 1` and `nzfun = 1`) |
+| `src/aorsa2dMain.F:5056` | The warning that `wdot` has no gradient terms is removed |
+| `makefile` | New file and its dependencies |
+| `test/physics/ql_gradient.py` | Check of the derivation with numpy, not part of `ctest` |
+
+**Powers before and after**, in % of the emitted power. E\*·J does not change:
+
+| Case | Species | E\*·J | `wdot` before | `wdot` now | QL / `wdot` now |
+|---|---|---:|---:|---:|---:|
+| 529-JET-ql, 32x32 | e | 3.0 | 2.8 | 2.8 | 0.83 |
+| | D | 25.7 | 25.4 | 25.6 | 0.97 |
+| | He3 | 69.1 | 88.5 | 68.2 | 0.96 |
+| WHAM-mirror, 16x32 | e | 6.0 | 28.9 | 28.9 | 0.91 |
+| | D, six species | 88.2 | 627 | 867 | 1.04 |
+| WHAM-mirror with `lmax = 3` | e | 4.1 | | 85.5 | 0.94 |
+| | D, six species | 87.7 | | 81.0 | 0.94 |
+
+(QL / `wdot`: power from B, C, E, F over `wdot`, both summed over the flux bins. With all points in the denominator it is 0.26 and 0.15 in WHAM-mirror, because most of `wdot` is at rho > 1, where there are no bins.)
+
+**What is left:**
+
+- **The mirror.** With `lmax = 3` the ions agree within 7 points, with the fourth harmonic they do not (section 4.7). The same happens without gradient terms, so it is the operator of level A and not this change. Level B is the likely correction, which has not been shown.
+- **Electrons** keep the old resonance in `wdot` and in B, C, E, F. In WHAM-mirror they do not agree with E\*·J.
+- **Species with a CQL3D distribution** have no gradient terms anywhere. When a species changes from Maxwellian to CQL3D in an iteration, its resonances change too.
+- **B and F can be negative.** They are written as they are, since CQL3D accepts that.
+- **Time:** 6.3 s for WHAM-mirror on 8 threads (six ion species), 5.8 s of them here; 1.2 s for 529-JET-ql, 0.6 s here. It was 0.1 to 0.2 s. It grows with the number of ion species, grid points, harmonics and velocities.
 
 ## 4. The symmetric operator
 
@@ -370,18 +425,15 @@ The currents of the species are calculated with the same two halves (`wave_curre
 ```
 Power balance before scaling to prfin. Emitted:   2.10928E-02 W
 in % of it:     E*.J     wdot (resonant)
-electrons     5.9737    28.8638
-ion          24.7086   175.6846
+electrons     5.9737    28.9245
+ion          24.7086   242.8702
  ...
-sum          94.2187   656.3089
+sum          94.2187   896.3182
 artificial    5.7813
 E*.J + artificial  99.999999
-
-Warning: wdot and the quasilinear coefficients do not contain the gradients of B
-that are in the matrix and in E*.J. Use nzfun = 0 where they have to agree.
 ```
 
-(WHAM-mirror-sym, `nphi = 1`.) The last line has to be 100. The column `wdot` is the old resonant power of the same field.
+(WHAM-mirror, `nphi = 1`, `nzfun = 1`.) The last line has to be 100. The column `wdot` is the power of the resonant particles in the same field. It contains the gradient terms since January 2027 (section 3.8). How far it is from E\*·J shows how far B, C, E and F can be trusted.
 
 ### 4.6 The option and its restrictions
 
@@ -409,8 +461,8 @@ All numbers are in % of the emitted power. The rows marked "checked" were run ag
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 1 | 3.3 | 21.2 | 71.2 | 96.4 | in E\*·J | 96.4 | 97.5 |
 | plasma term only | 0 | 3.4 | 25.8 | 66.2 | 95.9 | in E\*·J | 95.9 | 94.6 |
-| 1 | 0 | 2.9 | 27.8 | 67.0 | 97.8 | 2.2 | 100.000000 | 98.0 |
-| 1 | 1 | 3.0 | 25.7 | 69.1 | 97.7 | 2.3 | 100.000000 | 115.4 |
+| 1 | 0 | 2.9 | 27.8 | 67.0 | 97.8 | 2.2 | 100.000000 | 99.5 |
+| 1 | 1 | 3.0 | 25.7 | 69.1 | 97.7 | 2.3 | 100.000000 | 96.6 |
 
 **WHAM-mirror, 16x32 modes, `nphi = 1`** (checked; D is the sum of the six deuterium species):
 
@@ -419,8 +471,8 @@ All numbers are in % of the emitted power. The rows marked "checked" were run ag
 | 0 | 1 | 8.2 | 150.7 | 158.9 | in E\*·J | 158.9 | 414 |
 | 0 | 0 | 82.6 | 19.1 | 101.7 | in E\*·J | 101.7 | 1543 |
 | plasma term only | 1 | 1.1 | 163.4 | 164.5 | in E\*·J | 164.5 | 357 |
-| 1 | 0 | 11.6 | 82.0 | 93.6 | 6.4 | 100.000000 | 324 |
-| 1 | 1 | 6.0 | 88.2 | 94.2 | 5.8 | 99.999999 | 656 |
+| 1 | 0 | 11.6 | 82.0 | 93.6 | 6.4 | 100.000000 | 325 |
+| 1 | 1 | 6.0 | 88.2 | 94.2 | 5.8 | 99.999999 | 896 |
 
 (The rows with `symmetric_op = 0` are from the lines "total power absorbed" and "real power emitted" of the standard output, which use the weights of `total`.)
 
@@ -429,8 +481,8 @@ What these tables show:
 - **The symmetric operator balances the power to 8 digits.** Nothing else does.
 - **In the mirror the old operator is not usable.** Its E\*·J is 1.6 times the emitted power, and the share of the electrons is 5 % of the absorbed power with broadening and 81 % without. With the symmetric operator the electrons have 6 or 12 % of the emitted power.
 - **In the tokamak the old operator is off by a few percent in total, but the split changes:** D goes from 21 to 26 or 28 %.
-- **`wdot` agrees with E\*·J in the tokamak with `nzfun = 0`** (98.0 against 97.8) and not with `nzfun = 1` (115.4).
-- **In the mirror `wdot` never agrees with E\*·J,** not even without gradient terms (324 against 94). There the difference between level A and level B matters (one or two Bessel functions), and the case is not resolved.
+- **In the tokamak `wdot` agrees with E\*·J,** with `nzfun = 0` (99.5 against 97.8) and with `nzfun = 1` (96.6 against 97.7). The rows with `symmetric_op = 1` were run again in January 2027, after the corrections of the audit and with the gradient terms in `wdot`; before that, the last value was 115.4. Other grids: table in `symmetric_operator.md`, "Measurements".
+- **In the mirror `wdot` does not agree with E\*·J,** not even without gradient terms (325 against 94). Changing only `lmax` shows where it comes from: with `lmax = 3` the ions have 81.0 in `wdot` and 87.7 in E\*·J, with 4 they have 848 and 90. The fourth harmonic is resonant at the midplane. The likely reason is the difference between level A and level B (one or two Bessel functions), which grows with the harmonic.
 
 From the notes, not run again:
 
@@ -583,7 +635,7 @@ The power split changes little, because the corrections of errors 4 and 5 act ag
 
 - The sum over toroidal modes stops if `nphi_array` contains 0 but not as its first mode (`1, 0` fails, `0, 1` works).
 - `ql_operator.f90` sets the ratio of midplane B to local B to 1 where B is below its midplane value. In a mirror with ripples this can be half of the volume, and B, C, E, F are wrong there.
-- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at`). Section 8.3 shows a new consequence.
+- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at`). With the symmetric operator there is no broadening, so this has no effect there since 21d5c5f (section 8.3).
 - The position of the antenna (section 6.3).
 - `delta0` acts once per species (open question).
 
@@ -626,6 +678,8 @@ Case 529-JET-cql3d (deuterium from a CQL3D file) on one process, with the symmet
 
 **Defect 1: a species on the old routines is left out of the matrix.** A CQL3D species with `nkperp = 0`, an even `nupar` or an uneven u_par mesh uses the old conductivity routines (`old_sigma`). The main program calculates its conductivity and passes it to `wave_fill`, but `symmetric_fill` does not use it. The species is missing in the matrix and present in the currents. There is no message. With `symmetric_op = 0` the same input gives the same result as the fast routines. Until this is corrected: with `symmetric_op`, keep `nkperp` > 0 and `nupar` odd. The correction is a stop in the main program if `symmetric_op` is not 0 and any species is `old`, or the missing term in `symmetric_fill`.
 
+**Defect 2 is gone for the symmetric operator.** Since 21d5c5f (error 4 of the audit) the broadening has no lower limit any more, so without broadening k_par is not changed. The balance of 529-JET-cql3d is 100.000000 with `nzfun` 0 and 1 (checked in January 2027, one process). What follows is the state before.
+
 **Defect 2: the power balance is not exact with the defaults.** The cause is the known bug with `dist_kz`: in the matrix the ion species after the CQL3D species (here He3) use its changed k_par, in the currents they do not. So matrix and currents do not belong to the same operator. This was confirmed in a scratch copy of the source: if `operator_at` in `wave_solver.f90` gives `dist_kz` a copy of the modes, as `wave_currents` already does, the balance is 100.000000 with both values of `nzfun` (last two rows). The correction is not in the repository. If it is made only for `symmetric_op` 1 and 2, no gold file changes. If it is made for all runs, the gold files of 529-JET-cql3d change, because the old behaviour is reproduced on purpose.
 
 The notes had CQL3D distributions with the symmetric operator as "not tested". Neither case is covered by a regression test.
@@ -648,11 +702,11 @@ The 1D tests against exact orbits, the comparison with the separate Python progr
 
 with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n 1`.
 
-- Take the power of the species from the block "Power balance" in `out15` or the standard output. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power are of no use with `nzfun = 1`.
+- Take the power of the species from the block "Power balance" in `out15` or the standard output. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power have the gradient terms too, but in a mirror with high harmonics they differ from E\*·J (section 3.8).
 - `delta0` and `damping` have another meaning with the symmetric operator (section 4.4). Look at the line "artificial": it is the power that `delta0` absorbs.
 - When you change the grid, keep the cutoff at the same k_perp: `xkperp_cutoff` is relative to the largest k_perp of the grid, so it has to go down as the grid gets finer.
 
-**For the coupling to CQL3D:** `nzfun = 0`, and keep `nkperp` > 0 and `nupar` odd (section 8.3). Until defect 2 is corrected, expect the balance to be off by about 1 %.
+**For the coupling to CQL3D:** `nzfun = 1` can be used for Maxwellian ions since January 2027. First check in the block "Power balance" that `wdot` is close to E\*·J for each ion species. If it is not, the coefficients deposit another power than the wave loses. Species that read a CQL3D distribution have no gradient terms; `nzfun = 0` treats all species alike. Keep `nkperp` > 0 and `nupar` odd (section 8.3).
 
 **With any new mirror case:**
 
@@ -674,19 +728,12 @@ In this order. Each item says why, where, and how to know that it is done.
 
 **2. Close the two defects of section 8.3.**
 - Stop in `aorsa2dMain.F` if `symmetric_op` is not 0 and any species is `old`. One line, no change of results.
-- Use the same k_par in the matrix and in the currents for the species after a CQL3D species: two lines in `operator_at`, tried in a scratch copy. For the symmetric operator only, it changes no gold file. For all runs it changes those of 529-JET-cql3d and removes a known bug; that is its own commit and your decision.
-- Done when 529-JET-cql3d with `symmetric_op = 1` gives 100.0000, and a regression case for this exists.
+- The second defect is gone for the symmetric operator since 21d5c5f (section 8.3). For `symmetric_op = 0` the known bug is still there.
+- 529-JET-cql3d with `symmetric_op = 1` gives 100.0000. A regression case for this is missing (item 7).
 
 ### Second: needed before the results can be used
 
-**3. Gradient terms in `wdot` and in the quasilinear coefficients.**
-- Why: without them `nzfun = 1` cannot be used with CQL3D, and the fields with `nzfun = 0` are the less accurate ones in a mirror (section 3.6). This is the main gap.
-- What: `wdot` and B, C, E, F take the resonance as a delta function in v_par, at v_par = (ω - lΩ)/k_par (Jaeger 2006, Eq. 17 and 22). With gradients it becomes a resonance function of finite width in v_par: the real part of the time integral over exp(iφ_l(t)) of section 3.1, before the integral over the velocity. For the terms up to t² this is the function of Frank 2022, Eq. 5, with the corrected Eq. 4. The t³ term of the mirror force needs a numerical integral or a table.
-- Where: `ql_kernel.f90` (`parallel_index` and the sums over the velocity nodes) and `ql_operator.f90`. The kernel now puts each mode and harmonic at its one resonant velocity. With a resonance function it has to spread it over a range of velocities.
-- To decide first: which half gets which sign. The bilinear form has a test mode and a field mode, as in section 4.2. Derive this before writing code.
-- A known difficulty: the local power is then not positive everywhere (Brambilla 1994, section 3; Frank 2022, conclusions). Frank 2022 cites a positive form for the bounce average (Lee et al. 2017, its reference 8), which is not in `doc/papers`.
-- Do in the same change, because they are in the same routines: error 2 (the factor √ψ, one line) and the harmonics that are broadened as if l = 1.
-- Done when E\*·J and `wdot` agree for each species in 529-JET-ql at 32x32 with `nzfun = 1` as well as they do now with `nzfun = 0` (within about 1 point), and the quasilinear power over `wdot` is 1 within a few percent.
+**3. Gradient terms in `wdot` and in the quasilinear coefficients: done** in January 2027, see section 3.8. In 529-JET-ql at 32x32 E\*·J and `wdot` agree within 1 point for each species, and the quasilinear power over `wdot` is 0.97 and 0.96 for the ions. What came out of it: in WHAM-mirror E\*·J and `wdot` differ by a factor of 10 as soon as the fourth harmonic is included, with and without gradient terms. So for the coupling of a mirror to CQL3D **level B** (section 4.2) now matters more than before. First show with the program for level B that it closes this gap.
 
 **4. A mirror case and a tokamak case that can show convergence.**
 - Why: without them nothing can be said about accuracy, and the option cannot become the default. 529-JET-ql is not converged at 96x96. WHAM-mirror is a cavity.
@@ -769,11 +816,13 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 |---|---|
 | `src/gradient_z.f90` | New. Tables of the resonance integrals (section 3.5) |
 | `src/wave_solver.f90` | `symmetric_fill`, `gradient_tables`, `axis_condition`, `on_axis`, `add_conservative`, `wave_artificial`, `source_modes`; both halves in `wave_currents`; `dlnb` in `wave_point` |
+| `src/ql_gradient.f90`, `src/ql_kernel.f90`, `src/ql_operator.f90` | Gradient terms in `wdot` and in B, C, E, F (section 3.8) |
 | `src/sigma_kernel.f90` | `options_t%half` (which half), `geometry_t%dlnb`; `species_sums` calls `gradz`; sign of dk_par/dl for the electron table |
 | `src/aorsa2dMain.F` | Input checks for `symmetric_op`; `power_balance`; `antenna_shape`; real frequency in the antenna term; exact **b**·∇B/B passed to `wave_point` |
 | `src/aorsa2din_mod.f90`, `doc/aorsa2d_namelist_descriptions.md` | Input `symmetric_op`; new meaning of `nzfun` with it |
 | `test/WHAM-mirror-sym/` | New regression case |
 | `test/gradient_z_check.f90` | New check of the tables (not part of `ctest`) |
+| `test/physics/ql_gradient.py` | New check of the resonance along the orbit (not part of `ctest`) |
 | `doc/symmetric_operator.md`, `doc/audit.md` | New |
 
 ## Appendix B: inputs that matter here
