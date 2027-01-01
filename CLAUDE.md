@@ -93,7 +93,6 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `wdot*_ql_int` is integrated before `pscale` is applied and never scaled, so it is not in watts as labelled.
 - `eqdsk_setup.f` adds `0.5 * dl_bratio(nphi)` at the end of the field-line sum, where `nphi` looks like a typo for
   `n_phi`. Probably a small error in `dldbavg` for tokamaks.
-- `aorsa2dMain.F` uses `nmin6` in the scrape-off formula for `xn5a`, where `nmin5` looks intended.
 - `xnuome` and `xnuomi` are ignored without a warning unless `iprofile = 5`; with `nboundary = 0` they apply only
   outside `rholim`.
 - For Maxwellian species `ql_myra_write` returns `vc_mks` of the last grid point on each rank, and the conversion of B,

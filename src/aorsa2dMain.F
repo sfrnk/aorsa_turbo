@@ -246,7 +246,6 @@
       integer :: iu, u
       character(1) :: c_sp
       real :: charge
-      integer :: is2
 *     on the grid (i, j, species): temperature, density, cyclotron and
 *     square of the plasma frequency
       real, dimension(:,:,:), allocatable :: xkt_sp, xn_sp, omgc_sp,
@@ -1953,10 +1952,8 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
                   drho1 = rho(i,j) - rholim
                   do is = 0, 7
                      if (is .eq. 1) cycle
-c                    species 5 uses the minimum of 6 here: probably a typo
-                     is2 = merge(6, is, is .eq. 5)
                      xn_sp(i,j,is) = nmin_sp(is) + (xnlim_sp(is) -
-     &                  nmin_sp(is2)) * exp(- drho1 / scrape)
+     &                  nmin_sp(is)) * exp(- drho1 / scrape)
                   end do
                end if
 
