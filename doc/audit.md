@@ -146,7 +146,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R | open |
 | Toroidal modes with \|n\| > 50 have the weight 0, without a message. Now the range follows `nphi_array`, up to 1023. DIIID-whistler with the modes -62 and -65 had no power in the sum | `aorsa2dSum.f90:23` | R | corrected |
 | Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow. ν\* and the flows change by factors | `aorsa2dMain.F:2336` | R | corrected |
-| Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R | open |
+| Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5. No test shows this, because the driven current is always zero (`CLAUDE.md`). In a copy that calculates it, the total in 529-JET-ql changes by 3 %, the profile by up to 7 % | `aorsa2dMain.F:3474, 5488` | R | corrected |
 | `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R | open |
 | The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out). Restored from the source before 3a2fdf5, in tokamaks only, because R₀ = 0 in a mirror. With them the units are right. The largest toroidal flow in 529-JET-ql goes from 5e9 to 1.3e5 m/s. The part with B₀ now has the sign of the toroidal field, which error 3 made necessary | `aorsa2dMain.F:3935, 3944` | R | corrected |
 | The antenna current was divided by the complex frequency ω(1 + iν), if `xnuome` > 0, but not in the emitted power. | `aorsa2dMain.F:2403` | M | corrected (d944210) |

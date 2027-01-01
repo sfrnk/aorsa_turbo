@@ -3427,7 +3427,7 @@ c           ntilda_e(i,j) = rho_pla(i,j) / qe
 !*                 -----------------------------
 !*                 Assume circular flux surfaces
 !*                 -----------------------------
-                     a = sqrt(x(i)**2 + y(j)**2)
+                     a = sqrt(x(i)**2 + (y(j) - z0)**2)
                      rmaxa = rt + a
                      rmina = rt - a
                      bmaxa = b0 * rt / rmina
@@ -5561,7 +5561,7 @@ c      write(6,*) "finished plots; starting deallocation"
       if (wphase .ge. 10.0 .or. wphase .le. 0.1) return
 
 *     assume circular flux surfaces
-      a = sqrt(x(i)**2 + y(j)**2)
+      a = sqrt(x(i)**2 + (y(j) - z0)**2)
       rmaxa = rt + a
       rmina = rt - a
       bmaxa = b0 * rt / rmina
