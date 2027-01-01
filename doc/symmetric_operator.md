@@ -14,6 +14,8 @@ AORSA evaluates the conductivity only at the point where the current flows. Its 
 | 1 | Average of both points (level A) | As before |
 | 2 | Average of both points (level A) | Conservative form |
 
+With options 1 and 2, `nzfun = 1` (the default) adds the gradients of B along the field lines, with opposite signs in the two halves of the average (see [Gradient terms](#gradient-terms-along-b)). `nzfun = 0` leaves them out. There is no broadening in either case.
+
 ## The rule
 
 Time dependence exp(-iωt), field components in the local frame (α, β, b). All forms of the plasma current can be written as one bilinear form, with **k**₁ for the test function and **k**₂ for the field:
@@ -109,8 +111,8 @@ The same exact response can be written with σ at one end of the path. This is w
 
 **The upper sign (-) belongs to the observation point, the lower (+) to the source point.** So in the average there are two correct choices:
 
-1. No gradient terms. The average already contains the first-order effect. `symmetric_op` does this (it sets `nzfun = 0`, also for the electrons).
-2. Gradient terms with opposite signs in the two halves. Then both halves are exact. The split into damping and reactive power is no longer that of Im Z and Re Z.
+1. No gradient terms (`nzfun = 0`). The average already contains the first-order effect.
+2. Gradient terms with opposite signs in the two halves (`nzfun = 1`). Then both halves are exact. The split into damping and reactive power is no longer that of Im Z and Re Z.
 
 With the same sign in both halves the first-order error comes back. Test in 1D against the exact kernel, for random wave packets, with γ = lΩ′/(2αk_par²) and a spectrum of half width Δk. Mean error of the complex power in %:
 
@@ -122,7 +124,36 @@ With the same sign in both halves the first-order error comes back. Test in 1D a
 
 The formula for ΔP agrees with these data within about 4 % of ΔP.
 
-**Limit of choice 1:** where k_par goes to zero, γ becomes large and the average is no longer a good approximation. The resonance of such modes is thinner than the grid spacing. In 529-JET-ql, E\*·J of He3 at single points then depends on the fifth digit of B. Choice 2 would avoid this and is not implemented.
+**Limit of choice 1:** where k_par goes to zero, γ becomes large and the average is no longer a good approximation. The resonance of such modes is thinner than the grid spacing. In 529-JET-ql, E\*·J of He3 at single points then depends on the fifth digit of B. Choice 2 avoids this.
+
+### Mirror force
+
+The change of v_par along the orbit, dv_par/dt = -(v_perp²/2) ∇_∥B/B, gives a term of the same order. With W = **b**·∇B/B, harmonic l and its gradient L′ = lΩ′, the phase at the observation point is
+
+```math
+(\omega-l\Omega)\,t-k_\parallel v_\parallel t+\frac{L'}2v_\parallel t^2+\frac{v_\perp^2}4W\Big(-k_\parallel t^2+\frac{L'}3t^3\Big)
+```
+
+and at the source point W and L′ change sign. The integral over v_perp with the weight v_perp^(2|l|) of small gyroradii gives the factor
+
+```math
+\Big[1-\frac{i\alpha^2}4W\Big(-k_\parallel t^2+\frac{L'}3t^3\Big)\Big]^{-(|l|+1)}
+```
+
+It hardly changes the resonance itself. It weakens the **echo**: particles that crossed the resonance are in phase again at t = 2k_par/L′, and then give a current with the wave number -k_par. For k_par/κ > 5 to 7, with κ² = |L′|/(2α), they have flown farther than B is linear, and the echo is left out.
+
+Test in 1D along the axis of a mirror, against full orbits with the mirror force (thermal ions, l = 1, W = 0.16 κ at the resonance, 128 points at a distance of 0.5/κ). Error of the power of random wave packets near the resonance in %, and smallest over largest eigenvalue of the damping (-0.012 for the orbits on this grid):
+
+| | Absorbed, k_par < 1.3 κ | Absorbed, < 3.2 κ | Reactive, < 3.2 κ | Eigenvalue |
+|---|---:|---:|---:|---:|
+| Average, no gradients (`nzfun = 0`) | 25.9 | 23.0 | 24.7 | -0.017 |
+| Average, broadening of Brambilla in both halves | 10.8 | 23.3 | 29.8 | -0.003 |
+| Average, opposite signs | 2.2 | 10.9 | 17.3 | -0.014 |
+| The same with the mirror force (`nzfun = 1`) | 1.7 | 6.6 | 10.2 | -0.004 |
+
+The second derivative of B did not help. Level C with σ at the midpoint of both points is about as good as opposite signs without the mirror force, but needs σ at four times as many points.
+
+**Implementation.** `gradient_z.f90` tabulates the integral over t for each point, species and harmonic as a function of k_par, including the collisions. The error is about 3e-4 (`test/gradient_z_check.f90`). One table serves both halves, because the source point has the values at -k_par (with the opposite sign for odd powers of v_par). Electrons: with `z2_electron = 1` the table with dk_par/dl, which also changes sign. The same term of the ions is not included, and species with a CQL3D distribution have no gradient terms.
 
 The broadening in the code is a further problem: it uses |Ω′| and |l|, so its direction is right in only half of the plane (`audit.md`).
 
@@ -176,7 +207,7 @@ For any solution, up to rounding:
 ```
 
 - **Current:** J_s must come from the same operator. The second half is, for each mode, a sum over the source points, then a transform back: J(**r**_p) = 1/(2R_p) Σ_k exp(i**k**·**r**_p) 1/N Σ_q R_q σ(**r**_q,**k**)·E_q exp(-i**k**·**r**_q).
-- **`wdot` and the quasilinear coefficients** need no change. Re[...] of their one-sided form is the average of both k_par. They must use the same Z as the matrix, so no broadening with `symmetric_op`.
+- **`wdot` and the quasilinear coefficients** need no change. Re[...] of their one-sided form is the average of both k_par. They use the Z function without broadening and without gradient terms. **With `nzfun = 1` they do not agree with E\*·J:** see the table below. So use `nzfun = 0` for the coupling to CQL3D until they contain the gradient terms. The run prints a warning.
 - **`use_new_wdot`** contains the one-point reactive terms and is not allowed together with `symmetric_op`.
 - **Non-Maxwellian f:** level A holds without change, with the principal value as reactive and the residue as resistive part. f must be the one of the point where σ is evaluated. Not tested.
 
@@ -236,17 +267,37 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 - Option 2 balances the power, but E\*·J and damping still disagree.
 - Level B makes them equal and then shows the next problem: for `nphi = -1` the average damping amplifies the field.
 
+**With the gradient terms**, option 2, antenna current averaged over the cells (so the values without gradients differ from those above). E\*·J / `wdot` in % of the emitted power:
+
+| Case, modes | `nzfun` | e | D | He3 | Sum | Artificial |
+|---|---|---:|---:|---:|---:|---:|
+| 529-JET-ql, 32x32 | 0 | 2.9 / 2.8 | 27.8 / 27.1 | | 97.8 / 98.0 | 2.2 |
+| | 1 | 3.0 / 2.8 | 25.7 / 24.8 | | 97.7 / 115.4 | 2.3 |
+| 529-JET-ql, 48x48 | 0 | 3.9 / 3.5 | 48.5 / 47.6 | | 92.7 / 87.4 | 7.3 |
+| | 1 | 3.9 / 3.4 | 33.8 / 57.8 | | 93.0 / 122.8 | 7.0 |
+| 529-JET-ql, 64x64 | 0 | 5.3 / 5.0 | 31.2 / 30.5 | 55.1 / 52.4 | 91.6 / 88.0 | 8.4 |
+| | 1 | 4.6 / 4.5 | 15.6 / 29.2 | 74.6 / 77.2 | 94.8 / 111.0 | 5.2 |
+| WHAM-mirror, 16x32 | 0 | 11.6 / 24.8 | | | 93.6 / 324.3 | 6.4 |
+| | 1 | 6.0 / 28.9 | | | 94.2 / 656.3 | 5.8 |
+| WHAM-mirror, 32x64 | 0 | 41.5 / 44.5 | | | 34.5 / 127.3 | 65.5 |
+| | 1 | 4.7 / 14.1 | | | 91.1 / 487.9 | 8.9 |
+
+- In WHAM-mirror E\*·J of all species is now positive on both grids, and nearly all power goes to the plasma.
+- 529-JET-ql is still not converged. The power of D changes by a factor of 2 with either choice.
+- `wdot` does not fit to the fields of `nzfun = 1`. The broadening of Brambilla in `wdot` does not change that (652 instead of 656 % in WHAM-mirror, 125 instead of 123 % in 529-JET-ql with 48x48 modes).
+
 ## Implementation
 
 | Where | What |
 |---|---|
+| `gradient_z.f90`, `gradient_tables` in `wave_solver.f90` | Gradient terms of the ions |
 | `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
 | `add_curl`, `add_conservative` | Curl and artificial terms for options 1 and 2 |
 | `wave_currents`, `source_modes` | Current with both halves |
 | `wave_artificial` | Power of `delta0` |
 | `power_balance` in `aorsa2dMain.F` | Prints emitted power, E\*·J and `wdot` of each species, before the scaling to `prfin` |
 
-The fill takes about twice as long, the solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (option 0), 3.2 s (1), 3.6 s (2), solution 27 s.
+The fill takes about twice as long, with the gradient terms 3 to 4 times as long again, and then also the currents. The solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (option 0), 3.2 s (1), 3.6 s (2), solution 27 s.
 
 The solver is the same: with damping the matrix is not Hermitian. `checkx`, `checky` and `checkz` still use the old equations, so they do not vanish with this option.
 
@@ -265,11 +316,11 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | Number of threads, 1 or 3 | Identical fields |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
-No regression test covers `symmetric_op` yet.
+The regression case `WHAM-mirror-sym` covers option 2 with `nzfun = 1`.
 
 ## Open points
 
-- Gradient terms with opposite signs (choice 2), for modes with small k_par
+- Gradient terms: dk_par/dl of the ions, species with a CQL3D distribution, and `wdot` and the quasilinear coefficients
 - Mirrors: level C, and the effect of resolution
 - Several processes, and level B in the code
 - Collisions, CQL3D distributions and `upshift` other than 1 together with `symmetric_op`: not tested

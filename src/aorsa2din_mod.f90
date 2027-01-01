@@ -248,7 +248,9 @@
                                         !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
       integer :: symmetric_op = 0       !-----if (symmetric_op .eq. 0) conductivity at the observation point only (default)
                                         !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
-                                        !                              reactive part absorbs no power. Sets nzfun = 0. One process only
+                                        !                              reactive part absorbs no power. One process only. With nzfun = 1
+                                        !                              (default) the gradients of B along the field lines are
+                                        !                              included, with nzfun = 0 they are not. No broadening
                                         !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
                                         !                              in a form that conserves power. See doc/symmetric_operator.md
       logical :: use_no_damp = .false.  !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation
@@ -364,7 +366,8 @@
                                         !-----if(isigma.eq.1) hot  plasma conductivity is used (default)
       integer :: nzfun = 1              !-----nzfun:  if(nzfun.eq.0) Simple Z function is used from ZFUN (ions)
                                         !-----        if(nzfun.eq.1) Generalized Z function of Brambilla is used (default) or
-                                        !-----                       Berry table if z2_electron=1
+                                        !-----                       Berry table if z2_electron=1.
+                                        !-----                       With symmetric_op: gradients of B, see there
                                         !-----        if(nzfun.eq.2) Z function of Smithe is used by doing numerical integrals.
                                         !-----        if(nzfun.eq.3) Z function table lookup of Smithe is used
 

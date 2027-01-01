@@ -18,12 +18,13 @@ module sigma_kernel
 
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use zfun_vec, only: zw_vec, broadening, nblock, zfun_vec_init
+  use gradient_z
 
   implicit none
   private
   public :: r8, nblock, options_t, species_t, geometry_t, modes_t, ztable_t
   public :: make_bessel_table, make_ztable, mode_geometry, species_sums, density_sums
-  public :: dispersion_block, current_block, full_sigma, effective_kz, bessel_i, rx
+  public :: dispersion_block, current_block, full_sigma, effective_kz, bessel_i, rx, gradz_t
 
   integer, parameter :: rx = selected_real_kind(18)          ! for the tables
 
@@ -33,6 +34,8 @@ module sigma_kernel
      integer :: upshift = 1
      logical :: cold = .false.                               ! isigma = 0
      logical :: broaden = .true.                             ! nzfun = 1
+     integer :: half = 0                                     ! gradients along B with their sign, at the
+                                                             ! point of the current (1) or of the field (-1)
      real(r8) :: omega, k0, delta0, damping, xk_cutoff, akprl_min
   end type options_t
 
@@ -63,7 +66,8 @@ module sigma_kernel
 
   type geometry_t
      real(r8) :: u(3, 3)                                     ! rotation: u(1,:) = uxx, uxy, uxz ...
-     real(r8) :: kphi, gradb                                 ! grad_par(B)/B
+     real(r8) :: kphi, gradb                                 ! |grad_par(B)|/B, for the broadening
+     real(r8) :: dlnb                                        ! b.grad(B)/B
      real(r8) :: dk(3)                                       ! b.grad(b): dk_par/dl = dk.k
   end type geometry_t
 
@@ -336,13 +340,14 @@ contains
   end subroutine effective_kz
 
   ! Add s0 ... s5 (real and imaginary part) of a species to s
-  subroutine species_sums(n, md, g, opt, sp, tab, ip, s)
+  subroutine species_sums(n, md, g, opt, sp, tab, gz, ip, s)
     integer, intent(in) :: n, ip
     type(modes_t), intent(in) :: md
     type(geometry_t), intent(in) :: g
     type(options_t), intent(in) :: opt
     type(species_t), intent(in) :: sp
     type(ztable_t), intent(in) :: tab
+    type(gradz_t), intent(in) :: gz                          ! for opt%half /= 0, ions
     real(r8), intent(inout) :: s(nblock, 0:11)
     real(r8) :: f(nblock, sp%b%nf), t(nblock, 0:11), zp(nblock, 6), zm(nblock, 6)
     real(r8), dimension(nblock) :: x, y, fs, s1, fsi
@@ -378,6 +383,7 @@ contains
     if (sp%use_table) then
        x(1:n) = md%kz(1:n)*sp%alpha(ip)/opt%omega
        y(1:n) = md%dk(1:n)*(sp%alpha(ip)/opt%omega)**2
+       if (opt%half == -1) y(1:n) = -y(1:n)
        call lookup(tab, n, x, y, zp)
     end if
     !$omp simd private(a, b)
@@ -391,9 +397,14 @@ contains
     end do
 
     do l = 1, sp%lmax
-       if (l == 1 .or. g1 /= 0) call set_broadening(n, md, l, g1, floor, fs, s1, fsi)
-       call zfunctions(n, md, sp, ip, l, opt%omega, sp%nu(ip), fs, s1, fsi, zp)
-       call zfunctions(n, md, sp, ip, -l, opt%omega, sp%nu(ip), fs, s1, fsi, zm)
+       if (opt%half /= 0 .and. .not. sp%electron) then
+          call gradz(gz, n, nblock, md%kz, l, opt%half, zp)
+          call gradz(gz, n, nblock, md%kz, -l, opt%half, zm)
+       else
+          if (l == 1 .or. g1 /= 0) call set_broadening(n, md, l, g1, floor, fs, s1, fsi)
+          call zfunctions(n, md, sp, ip, l, opt%omega, sp%nu(ip), fs, s1, fsi, zp)
+          call zfunctions(n, md, sp, ip, -l, opt%omega, sp%nu(ip), fs, s1, fsi, zm)
+       end if
        !$omp simd private(a, b, bc, p0r, p0i, m0r, m0i, p1r, p1i, m1r, m1i, p2r, p2i)
        do k = 1, n
           a = f(k, l+1); b = a - 0.5_r8*(f(k, l) + f(k, l+2)); bc = 0.5_r8*(f(k, l) - f(k, l+2))

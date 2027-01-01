@@ -42,6 +42,7 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/ql_kernel.o \
  $(OBJ_DIR)/ql_operator.o \
  $(OBJ_DIR)/fft_mod.o \
+ $(OBJ_DIR)/gradient_z.o \
  $(OBJ_DIR)/sigma_kernel.o \
  $(OBJ_DIR)/dist_kernel.o \
  $(OBJ_DIR)/lu_mod.o \
@@ -197,9 +198,9 @@ $(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
 $(OBJ_DIR)/zfun_vec.o:         $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/ql_kernel.o:        $(OBJ_DIR)/zfun_vec.o
 $(OBJ_DIR)/ql_operator.o:      $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/prof_mod.o
-$(OBJ_DIR)/sigma_kernel.o:     $(OBJ_DIR)/zfun_vec.o
+$(OBJ_DIR)/sigma_kernel.o:     $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/gradient_z.o
 $(OBJ_DIR)/dist_kernel.o:      $(OBJ_DIR)/sigma_kernel.o
-$(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/prof_mod.o
+$(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/gradient_z.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/prof_mod.o
 
 # users of aorsa2din_mod and size_mod
 $(OBJ_DIR)/aorsa2dSum.o \
@@ -275,7 +276,7 @@ $(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 
 
 # threaded code and vectorized kernels
-$(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/electron_ztable.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+$(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/gradient_z.o $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/electron_ztable.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_FAST) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
 $(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/text_io.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90

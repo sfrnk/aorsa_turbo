@@ -473,7 +473,11 @@ Take from src/aorsa2din_mod.f90
 
                                           !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
 
-                                          !                              reactive part absorbs no power. Sets nzfun = 0. One process only
+                                          !                              reactive part absorbs no power. One process only. With nzfun = 1
+
+                                          !                              (default) the gradients of B along the field lines are
+
+                                          !                              included, with nzfun = 0 they are not. No broadening
 
                                           !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
 

@@ -23,7 +23,8 @@
 !
 ! Symmetric operator (sym_op > 0, one process only), see doc/symmetric_operator.md: sigma is
 ! the average of its values at r_p and at r_q, so that its reactive part neither absorbs nor
-! generates power.
+! generates power. With sym_grad, the gradients along B are added with their sign, which is
+! opposite in the two halves (gradient_z.f90).
 !
 ! Compiled without SAVEd locals, because of the threads.
 
@@ -31,6 +32,7 @@ module wave_solver
 
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use sigma_kernel
+  use gradient_z, only: gradz_make
   use dist_kernel
   use fft_mod
   use lu_mod
@@ -50,6 +52,7 @@ module wave_solver
   logical, public :: old(0:nspecies) = .false.
   integer, public :: sym_op = 0                              ! 1: symmetric plasma term, 2: also the
                                                              ! curl and the artificial terms
+  logical, public :: sym_grad = .false.                      ! with the gradients along B
   integer, public :: nmodes = 0, npoints = 0                 ! Fourier modes, grid points
   integer, allocatable, public :: mode_n(:), mode_m(:)       ! mode numbers, in the order used here
   integer, public :: nfree = 0                               ! grid points where E is not zero
@@ -79,6 +82,7 @@ module wave_solver
      real(r8), allocatable, dimension(:) :: w1, w2
      integer, allocatable :: idx(:), all(:)
      type(dist_point_t) :: dp(0:nspecies)
+     type(gradz_t) :: gz(0:nspecies)
   end type eq_work_t
 
   ! matrix
@@ -139,9 +143,9 @@ contains
 
   ! Grid point (i, j). u: rotation from (x, y, phi) to (alpha, beta, b), du: its derivatives
   ! d/dx, d/dy, d2/dx2, d2/dy2, d2/dxdy. gradb: grad_par(B)/B, dk: b.grad(b)
-  subroutine wave_point(i, j, u, du, r, kphi, gradb, dk, in_plasma, is_free)
+  subroutine wave_point(i, j, u, du, r, kphi, gradb, dlnb, dk, in_plasma, is_free)
     integer, intent(in) :: i, j
-    real(r8), intent(in) :: u(3, 3), du(3, 3, 5), r, kphi, gradb, dk(3)
+    real(r8), intent(in) :: u(3, 3), du(3, 3, 5), r, kphi, gradb, dlnb, dk(3)
     logical, intent(in) :: in_plasma, is_free
     complex(r8), parameter :: zi = (0._r8, 1._r8)
     real(r8) :: ux, uy, uz, k0, p
@@ -149,6 +153,7 @@ contains
     ip = (i-1)*ny + j
     inside(ip) = in_plasma; free(ip) = is_free; rpt(ip) = r
     geom(ip)%u = u; geom(ip)%kphi = kphi; geom(ip)%gradb = gradb; geom(ip)%dk = dk
+    geom(ip)%dlnb = dlnb
     k0 = opt%k0; p = kphi/k0
     do c = 1, 3
        ux = u(c, 1); uy = u(c, 2); uz = u(c, 3)
@@ -227,6 +232,22 @@ contains
     end do
   end subroutine dist_tables
 
+  ! Tables of the gradient terms at point ip, for the Maxwellian ions
+  subroutine gradient_tables(ip, gz)
+    integer, intent(in) :: ip
+    type(gradz_t), intent(inout) :: gz(0:nspecies)
+    real(r8) :: kp
+    integer :: is
+    if (.not. sym_grad) return
+    associate (u => geom(ip)%u)                              ! no k_par is larger
+      kp = (maxval(abs(u(3, 1)*kx)) + maxval(abs(u(3, 2)*ky)) + abs(u(3, 3)*geom(ip)%kphi))*(1 + 1e-9_r8)
+    end associate
+    do is = 1, nspecies
+       if (on(is) .and. .not. (old(is) .or. dist(is))) call gradz_make(gz(is), sp(is)%lmax, opt%omega, &
+            sp(is)%nu(ip), sp(is)%omgc(ip), sp(is)%alpha(ip), geom(ip)%dlnb, kp)
+    end do
+  end subroutine gradient_tables
+
   ! k_par of an ion species with a distribution: broadened as for l = 1
   subroutine dist_kz(is, ip, n, md)
     integer, intent(in) :: is, ip, n
@@ -250,18 +271,20 @@ contains
     complex(r8), intent(in) :: sg(:, :)                      ! (nk, 9), or of size zero
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t) :: dp(0:nspecies)
-    call operator_at(ip, nk, ks, sg, geom(ip)%u, curl(:, :, :, ip), opt, dr, di, dp)
+    type(gradz_t) :: gz(0:nspecies)
+    call operator_at(ip, nk, ks, sg, geom(ip)%u, curl(:, :, :, ip), opt, dr, di, dp, gz)
   end subroutine wave_operator
 
   ! u, cc: rotation of the current and coefficients of the curl part. With the unit matrix and
   ! zero, D(k, c, r) is i sigma(r, c)/(eps0 omega) in the frame of the magnetic field.
-  subroutine operator_at(ip, nk, ks, sg, u, cc, opt, dr, di, dp)
+  subroutine operator_at(ip, nk, ks, sg, u, cc, opt, dr, di, dp, gz)
     integer, intent(in) :: ip, nk, ks(nk)
     complex(r8), intent(in) :: sg(:, :), cc(6, 3, 3)
     real(r8), intent(in) :: u(3, 3)
     type(options_t), intent(in) :: opt
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t), intent(inout) :: dp(0:nspecies)      ! work space
+    type(gradz_t), intent(in) :: gz(0:nspecies)              ! from gradient_tables, for opt%half /= 0
     type(modes_t) :: md
     real(r8) :: s(nblock, 0:11), sgb(nblock, 18), x(nblock), y(nblock)
     logical :: has_sg
@@ -281,7 +304,7 @@ contains
           if (dist(is)) then
              call dist_sums(n, md, opt, df(is), dp(is), s)
           else if (.not. old(is)) then
-             call species_sums(n, md, geom(ip), opt, sp(is), ztab, ip, s)
+             call species_sums(n, md, geom(ip), opt, sp(is), ztab, gz(is), ip, s)
           end if
        end do
        if (has_sg) then
@@ -452,7 +475,7 @@ contains
     real(r8) :: f, norm2
     integer :: ip, i, j, q, c, x, l
     ip = ifree(k)
-    call operator_at(ip, nmodes, w%all, sg, geom(ip)%u, curl(:, :, :, ip), opt, w%dr, w%di, w%dp)
+    call operator_at(ip, nmodes, w%all, sg, geom(ip)%u, curl(:, :, :, ip), opt, w%dr, w%di, w%dp, w%gz)
     i = (ip-1)/ny; j = mod(ip-1, ny)
     do q = 1, nfree                                          ! place of r_q - r_p in the FFT
        l = rowperm(q) - 1
@@ -501,11 +524,11 @@ contains
     type(eq_work_t) :: w
     complex(r8) :: cc(6, 3, 3), none(0, 0), v, m(3, 3)
     real(r8) :: f, norm2
-    integer :: k0, n, l, k, ip, i, j, iq, jq, q, c, r, x
+    integer :: k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, h
     o = sigma_options()
     cc = 0
     allocate(buf(3, 3, nb, nfree))
-    !$omp parallel private(w, k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, f, norm2, v, m)
+    !$omp parallel firstprivate(o) private(w, k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, h, f, norm2, v, m)
     call new_eq_work(w)
     !$omp do schedule(static)
     do k = 1, nfree
@@ -517,23 +540,30 @@ contains
        do l = 1, n
           k = k0 + l; ip = ifree(k)
           i = (ip-1)/ny; j = mod(ip-1, ny)
-          call operator_at(ip, nmodes, w%all, none, unit, cc, o, w%dr, w%di, w%dp)
+          call gradient_tables(ip, w%gz)
           f = 0.5_r8/nmodes
-          do r = 1, 3
-             do c = 1, 3
-                call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
-                     w%w1, w%w2, norm2)
-             end do
-             do q = 1, nfree
-                iq = (ifree(q)-1)/ny; jq = mod(ifree(q)-1, ny)
-                x = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))          ! exp(i k.(r_ip - r_q))
+          do h = 1, merge(2, 1, sym_grad)                    ! the two halves differ only with gradients
+             if (sym_grad) o%half = merge(1, -1, h == 1)
+             call operator_at(ip, nmodes, w%all, none, unit, cc, o, w%dr, w%di, w%dp, w%gz)
+             do r = 1, 3
                 do c = 1, 3
-                   v = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)
-                   a(3*(q-1)+c, 3*k-2:3*k) = a(3*(q-1)+c, 3*k-2:3*k) + geom(ip)%u(r, :)*v
+                   call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
+                        w%w1, w%w2, norm2)
                 end do
-                x = fft2_place(ny, modulo(i - iq, nx), modulo(j - jq, ny))          ! exp(i k.(r_q - r_ip))
-                do c = 1, 3
-                   buf(c, r, l, q) = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)*rpt(ip)
+                do q = 1, nfree
+                   iq = (ifree(q)-1)/ny; jq = mod(ifree(q)-1, ny)
+                   if (h == 1) then
+                      x = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))    ! exp(i k.(r_ip - r_q))
+                      do c = 1, 3
+                         v = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)
+                         a(3*(q-1)+c, 3*k-2:3*k) = a(3*(q-1)+c, 3*k-2:3*k) + geom(ip)%u(r, :)*v
+                      end do
+                   end if
+                   if (h == 1 .and. sym_grad) cycle
+                   x = fft2_place(ny, modulo(i - iq, nx), modulo(j - jq, ny))       ! exp(i k.(r_q - r_ip))
+                   do c = 1, 3
+                      buf(c, r, l, q) = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)*rpt(ip)
+                   end do
                 end do
              end do
           end do
@@ -896,14 +926,18 @@ contains
     complex(r8), intent(in) :: ek(nmodes, 3)
     complex(r8), intent(out) :: cur(3, npoints, 0:nspecies), ntilda(npoints)
     complex(r8), allocatable :: e0(:, :), g(:, :, :, :), gs(:, :), e2(:, :)   ! sym_op > 0
-    type(options_t) :: o
+    type(options_t) :: o, o2                                 ! at the point of the current, of the field
     type(modes_t) :: md, md1
     type(dist_point_t) :: dp(0:nspecies)
+    type(gradz_t) :: gz(0:nspecies)
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
     integer :: l, ip, k0, n, is, k, it, nt
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     cur = 0; ntilda = 0
     o = sigma_options()
+    if (sym_grad) o%half = 1
+    o2 = o
+    o2%half = -o%half
     nt = 1
     !$ nt = omp_get_max_threads()
     if (sym_op > 0) then
@@ -916,10 +950,11 @@ contains
     it = 0
     !$ it = omp_get_thread_num()
     ! (static, so that the sums over threads are always the same)
-    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, md1, dp, e, s, none, v, is, k)
+    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, md1, dp, gz, e, s, none, v, is, k)
     do l = 1, size(ips)
        ip = ips(l)
        call dist_tables(ip, 1, dp)
+       call gradient_tables(ip, gz)
        c = 0; a = 0; b = 0
        do k0 = 0, nmodes - 1, nblock
           n = min(nblock, nmodes - k0)
@@ -933,9 +968,13 @@ contains
                 call dist_kz(is, ip, n, md1)
                 call dist_sums(n, md1, o, df(is), dp(is), s)
              else
-                call species_sums(n, md, geom(ip), o, sp(is), ztab, ip, s)
+                call species_sums(n, md, geom(ip), o, sp(is), ztab, gz(is), ip, s)
              end if
              call current_block(n, md, s, .false., none, e, c(1, 1, is))
+             if (sym_grad .and. .not. (dist(is) .and. is > 0)) then
+                s = 0
+                call species_sums(n, md, geom(ip), o2, sp(is), ztab, gz(is), ip, s)
+             end if
              if (sym_op > 0) call source_modes(ip, k0, n, md, s, e0(ip, :)*rpt(ip), g(:, :, is, it))
           end do
           if (on(0) .and. .not. old(0)) then

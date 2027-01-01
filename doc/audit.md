@@ -2,7 +2,7 @@
 
 Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave equation) and Jaeger 2006 (quasilinear operator), December 2026. The basic equations are implemented correctly. The errors are in how they are applied to an inhomogeneous plasma, in the mapping to the midplane, and in sums and averages.
 
-**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`). Errors 2 to 8 are not corrected in this branch, because they change the gold files.
+**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` also corrects error 4 for the matrix and the currents. Errors 2 to 8 are not corrected otherwise, because they change the gold files.
 
 Line numbers are those of commit 484d4fc. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
 
@@ -89,7 +89,7 @@ Each part may be justified, but together they prevent E\*·J, `wdot` and the qua
 
 | Paper | Code |
 |---|---|
-| Frank 2022, Eq. 4: mirror force in the parallel motion | Not included |
+| Frank 2022, Eq. 4: mirror force in the parallel motion | Only with `symmetric_op` and `nzfun = 1`, with the coefficient -1/4 (printed: +1/2) |
 | Berry 2016: dk_par/dl for all harmonics | Electron table for l = 0 only, with limited range |
 | Brambilla 1994, Smithe: broadening of k_par | Cut off with y₀ = 1.5 and a lower limit of 0.01, which are in no paper |
 | Jaeger 2001: collocation with all modes | One Nyquist mode (+k only). E = 0 at the plasma boundary for all three components |
@@ -126,4 +126,4 @@ The wave B has the opposite sign of ∇×E/(iω), and the Poynting vector compen
 1. **6, 7, 8 and `total`:** small changes, clear tests. They change the gold files of sums and averages.
 2. **2:** one line. Changes all coefficients for CQL3D.
 3. **3:** two lines. Needs a test case with F > 0 that is better than DIIID-helicon, whose fields are nearly zero.
-4. **1, 4 and 5 together:** the symmetric operator without broadening makes 4 and 5 unnecessary for the matrix. Before it can be the default, it needs several processes, and a converged test case to compare with.
+4. **1, 4 and 5 together:** the symmetric operator, which uses the exact gradient with its sign, makes 4 and 5 unnecessary for the matrix. Before it can be the default, it needs several processes, and a converged test case to compare with.

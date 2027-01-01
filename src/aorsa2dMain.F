@@ -665,9 +665,9 @@ c     only set at interior points with rho below rhomax
 *     ------------------------
       read (63, aorsa2din)
 
-*     symmetric operator (doc/symmetric_operator.md): the average already
-*     contains the gradient of B along the field lines, so the Z function
-*     is that without broadening
+*     symmetric operator (doc/symmetric_operator.md): nzfun = 1 selects
+*     the gradients of B along the field lines, with opposite signs in
+*     the two halves of the average. No broadening in either case
       sym_op = symmetric_op
       if (sym_op .ne. 0) then
          if (sym_op .lt. 0 .or. sym_op .gt. 2)
@@ -680,6 +680,7 @@ c     only set at interior points with rho below rhomax
      &       .or. z2_electron .eq. 2 .or. eta_slo .ne. 0.0)
      &      stop 'symmetric_op: not with nzfun > 1, odd_order,
      & isigma = 0, z2_electron = 2 or slowing-down ions'
+         sym_grad = nzfun .eq. 1
          nzfun = 0
       end if
 
@@ -5101,12 +5102,16 @@ c      write(6,*) "finished plots; starting deallocation"
      &      (pj(is) / pe * 100.0, pw(is) / pe * 100.0, is = 0, 6),
      &      sum(pj) / pe * 100.0, sum(pw) / pe * 100.0,
      &      pa / pe * 100.0, (sum(pj) + pa) / pe * 100.0
+         if (sym_grad) write (out_units(iu), 2102)
       end do
  2101 format(/'Power balance before scaling to prfin. Emitted: ',
      &   1p, e13.5, ' W'/'in % of it:     E*.J     wdot (resonant)'/
      &   0p, 'electrons', 2f11.4/ 6('ion      ', 2f11.4/),
      &   'sum      ', 2f11.4/'artificial', f10.4/
      &   'E*.J + artificial', f11.6/)
+ 2102 format('Warning: wdot and the quasilinear coefficients do not ',
+     &   'contain the gradients of B'/'that are in the matrix and in ',
+     &   'E*.J. Use nzfun = 0 where they have to agree.'/)
       end subroutine power_balance
 
 *     ==================================================================
@@ -5343,9 +5348,14 @@ c      write(6,*) "finished plots; starting deallocation"
       do i = 1, nnodex
          do j = 1, nnodey
             in_plasma = psi(i,j) .le. psilim .or. nboundary .eq. 0
+            call deriv_x(bmod, nxmx, nymx, i, j, nnodex, nnodey, dx,
+     &         dbdx, d2bdx2)
+            call deriv_y(bmod, nxmx, nymx, i, j, nnodex, nnodey, dy,
+     &         dbdy, d2bdy2)
             call wave_point(i, j, urot(i,j,:,:), durot(i,j,:,:,:),
      &         capr(i), xkphi(i), gradprlb(i,j) / bmod(i,j),
-     &         b_grad_b(i, j), in_plasma,
+     &         (urot(i,j,3,1) * dbdx + urot(i,j,3,2) * dbdy)
+     &         / bmod(i,j), b_grad_b(i, j), in_plasma,
      &         .not. e_is_zero(i, j))
          end do
       end do
@@ -5356,7 +5366,7 @@ c      write(6,*) "finished plots; starting deallocation"
       nued = merge(xnuomea, 0.0, rho .gt. 1.0)
       if (eqtype .ne. 'mirror' .and. isigma .ne. 0) nue = nued
 
-      table = use_new_z2 .and. nzfun .eq. 1
+      table = use_new_z2 .and. (nzfun .eq. 1 .or. sym_grad)
       if (table) call wave_table(nmax, mmax, zetai_table, dKdL_table,
      &   ntable, z0_table1, z1_table1, z2_table1)
 
