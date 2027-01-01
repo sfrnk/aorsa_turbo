@@ -473,15 +473,17 @@ Take from src/aorsa2din_mod.f90
 
                                           !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
 
-                                          !                              reactive part absorbs no power. One process only. With nzfun = 1
+                                          !                              reactive part absorbs no power. Also the curl part and the
 
-                                          !                              (default) the gradients of B along the field lines are
+                                          !                              artificial terms (delta0, damping) in a form that conserves power.
 
-                                          !                              included, with nzfun = 0 they are not. No broadening
+                                          !                              One process only. With nzfun = 1 (default) the gradients of B along
 
-                                          !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
+                                          !                              the field lines are included, with nzfun = 0 they are not. No
 
-                                          !                              in a form that conserves power. See symmetric_operator.md
+                                          !                              broadening. See symmetric_operator.md
+
+                                          !-----2 and 3 are reserved for better forms of the plasma term (the run stops)
 
       logical :: use_no_damp = .false.    !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation                                  
 

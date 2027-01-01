@@ -4,17 +4,19 @@ AORSA evaluates the conductivity only at the point where the current flows. Its 
 
 **Status**
 
-- `symmetric_op = 0` (default) is the old operator, with unchanged results. Options 1 and 2 are for one process only.
-- With `symmetric_op = 2`, emitted and absorbed power agree to 8 digits.
-- That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror only option 2 with `nzfun = 1` gives positive E\*·J for all species on both grids tested, but this case is a [cavity](#wham-mirror-is-a-cavity) and no test of convergence.
+- `symmetric_op = 0` (default) is the old operator, with unchanged results. `symmetric_op = 1` is the symmetric operator, for one process only.
+- With `symmetric_op = 1`, emitted and absorbed power agree to 8 digits.
+- That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror only the symmetric operator with `nzfun = 1` gives positive E\*·J for all species on both grids tested, but this case is a [cavity](#wham-mirror-is-a-cavity) and no test of convergence.
 
 | `symmetric_op` | Plasma term | Curl and artificial terms |
 |---|---|---|
 | 0 | At the observation point | As before |
-| 1 | Average of both points (level A) | As before |
-| 2 | Average of both points (level A) | Conservative form |
+| 1 | Average of both points (level A) | Conservative form |
+| 2, 3 | Reserved for [level B](#level-b-product-of-bessel-functions) and [level C](#level-c-mean-k_par), the run stops | |
 
-With options 1 and 2, `nzfun = 1` (the default) adds the gradients of B along the field lines, with opposite signs in the two halves of the average (see [Gradient terms](#gradient-terms-along-b)). `nzfun = 0` leaves them out. There is no broadening in either case.
+**Until January 2027 this was option 2.** Option 1 was the average with the old curl and artificial terms. It was removed, because its power balance is not exact (164 % in WHAM-mirror). In the tables below it is called "plasma term only".
+
+With `symmetric_op = 1`, `nzfun = 1` (the default) adds the gradients of B along the field lines, with opposite signs in the two halves of the average (see [Gradient terms](#gradient-terms-along-b)). `nzfun = 0` leaves them out. There is no broadening in either case.
 
 ## The rule
 
@@ -202,7 +204,7 @@ These are not the same terms as before: `delta0` now has k² instead of k_perp²
 
 For `nphi = 0` the field perpendicular to B has to vanish at R = 0. The operator at one point gives this by itself. With the symmetric operator the field came out largest at the first radial point instead. So for `nphi = 0` the two perpendicular equations at the first radial point (R = Δx/2) are replaced by E_α = 0 and E_β = 0; the equation along **b** stays (`axis_condition`). This is done only if the grid begins at the axis. The balance of emitted and absorbed power stays exact, because a field of zero absorbs nothing there.
 
-WHAM-mirror with `nphi = 0`, option 2, `nzfun = 1`:
+WHAM-mirror with `nphi = 0`, `symmetric_op = 1`, `nzfun = 1`:
 
 | Modes | Condition | Largest \|E₊\| (V/m, not scaled) | At radial point | Electrons, % of the emitted power | Emitted = absorbed, % |
 |---|---|---:|---:|---:|---:|
@@ -245,35 +247,35 @@ So the geometric mean is not recommended. In a tokamak the average is good enoug
 
 ## Measurements
 
-All numbers are in % of the emitted power. In a consistent and resolved solution, E\*·J plus the artificial terms is 100, and E\*·J agrees with the resonant damping of the same field. In options 0 and 1 E\*·J contains the artificial terms.
+All numbers are in % of the emitted power. In a consistent and resolved solution, E\*·J plus the artificial terms is 100, and E\*·J agrees with the resonant damping of the same field. With `symmetric_op = 0` and in the rows "plasma term only", E\*·J contains the artificial terms.
 
 **529-JET-ql, `nphi = -14`:**
 
 | Modes | `symmetric_op` | E\*·J: e | D | He3 | Sum | Artificial | Resonant damping, sum |
 |---|---|---:|---:|---:|---:|---:|---:|
 | 32x32 | 0 | 3.6 | 17.9 | 76.4 | 98.3 | | 102.1 |
-| | 1 | 3.7 | 21.0 | 71.9 | 97.0 | | 94.8 |
-| | 2 | 3.3 | 22.8 | 72.0 | 98.1 | 1.9 | 97.3 |
+| | plasma term only | 3.7 | 21.0 | 71.9 | 97.0 | | 94.8 |
+| | 1 | 3.3 | 22.8 | 72.0 | 98.1 | 1.9 | 97.3 |
 | | Level B | 3.1 | 22.7 | 72.4 | 98.1 | 1.9 | 98.1 |
 | 48x48 | 0 | 4.7 | 26.5 | 56.1 | 88.8 | | 84.4 |
-| | 1 | 5.1 | 33.3 | 49.8 | 89.5 | | 80.0 |
-| | 2 | 4.3 | 48.8 | 38.5 | 91.6 | 8.4 | 85.6 |
+| | plasma term only | 5.1 | 33.3 | 49.8 | 89.5 | | 80.0 |
+| | 1 | 4.3 | 48.8 | 38.5 | 91.6 | 8.4 | 85.6 |
 | 64x64 | 0 | 5.4 | 14.9 | 76.3 | 97.8 | | 97.5 |
-| | 1 | 6.5 | 24.4 | 64.4 | 97.0 | | 86.4 |
-| | 2 | 5.7 | 32.8 | 52.9 | 91.5 | 8.5 | 84.4 |
+| | plasma term only | 6.5 | 24.4 | 64.4 | 97.0 | | 86.4 |
+| | 1 | 5.7 | 32.8 | 52.9 | 91.5 | 8.5 | 84.4 |
 | | Level B | 6.0 | 36.6 | 48.4 | 91.0 | 9.1 | 91.0 |
 | 96x96 | 0 | 9.3 | 14.5 | 68.0 | 94.5 | | 85.0 |
-| | 1 | 11.1 | 22.5 | 59.1 | 96.0 | | 92.2 |
-| | 2 | 6.7 | 22.7 | 54.8 | 84.3 | 15.7 | 97.2 |
+| | plasma term only | 11.1 | 22.5 | 59.1 | 96.0 | | 92.2 |
+| | 1 | 6.7 | 22.7 | 54.8 | 84.3 | 15.7 | 97.2 |
 
 - The old operator gives D the least power on every grid. With `nphi = +14` it is the same: 16.5 → 19.9 % at 32x32, 14.9 → 39.2 % at 64x64.
 - **No operator is converged.** The power of D changes by a factor of 2 from one grid to the next. So the table shows how sensitive the result is, not how large the error is in a resolved run.
-- The artificial terms are not the reason. Without them (`delta0 = damping = 0`), D has 14.4, 24.5 and 37.6 % at 64x64 modes with options 0, 1 and 2.
+- The artificial terms are not the reason. Without them (`delta0 = damping = 0`), D has 14.4, 24.5 and 37.6 % at 64x64 modes with the old operator, the plasma term only, and the symmetric operator.
 - Level A and level B agree within 3 % (`nphi = -14`) and 7 % (+14) in the fields at 32x32, but differ by 49 % and 44 % at 64x64, where more short waves appear. There the Bessel functions of level B matter.
 
 **WHAM-mirror, sums only:**
 
-| Modes, `nphi` | `symmetric_op` = 0: E\*·J / damping | 2: E\*·J / damping | Level B: e | D | Artificial |
+| Modes, `nphi` | `symmetric_op` = 0: E\*·J / damping | 1: E\*·J / damping | Level B: e | D | Artificial |
 |---|---:|---:|---:|---:|---:|
 | 16x32, 1 | 169 / 491 | 94 / 329 | 17.5 | 75.6 | 7.0 |
 | 16x32, -1 | 80 / 188 | 82 / 646 | 103.7 | -39.0 | 35.3 |
@@ -281,10 +283,10 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 | 32x64, -1 | 184 / 2108 | 28 / 186 | 154.9 | -172.7 | 117.8 |
 
 - The old result is not usable: E\*·J is up to 1.8 times the emitted power, and the resonant damping up to 27 times.
-- Option 2 balances the power, but E\*·J and damping still disagree.
+- The symmetric operator balances the power, but E\*·J and damping still disagree.
 - Level B makes them equal and then shows the next problem: for `nphi = -1` the average damping amplifies the field.
 
-**With the gradient terms**, option 2, antenna current averaged over the cells (so the values without gradients differ from those above). E\*·J / `wdot` in % of the emitted power:
+**With the gradient terms**, `symmetric_op = 1`, antenna current averaged over the cells (so the values without gradients differ from those above). E\*·J / `wdot` in % of the emitted power:
 
 | Case, modes | `nzfun` | e | D | He3 | Sum | Artificial |
 |---|---|---:|---:|---:|---:|---:|
@@ -305,7 +307,7 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 
 ### WHAM-mirror is a cavity
 
-Frequency scan of WHAM-mirror with 32x64 modes, `nphi = 1`, option 2, `nzfun = 1`, and the same antenna current:
+Frequency scan of WHAM-mirror with 32x64 modes, `nphi = 1`, `symmetric_op = 1`, `nzfun = 1`, and the same antenna current:
 
 | MHz | \|E\|² for \|z\| < 0.45 m, relative to 24 MHz | Emitted power (W) | Artificial, % of it |
 |---:|---:|---:|---:|
@@ -329,12 +331,12 @@ So the WHAM-mirror values in this document show large errors (power balance, neg
 | `gradient_z.f90`, `gradient_tables` in `wave_solver.f90` | Gradient terms of the ions |
 | `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
 | `axis_condition`, `on_axis` | E_perp = 0 next to the axis of a mirror for `nphi = 0` |
-| `add_curl`, `add_conservative` | Curl and artificial terms for options 1 and 2 |
+| `add_conservative` | Curl and artificial terms |
 | `wave_currents`, `source_modes` | Current with both halves |
 | `wave_artificial` | Power of `delta0` |
 | `power_balance` in `aorsa2dMain.F` | Prints emitted power, E\*·J and `wdot` of each species, before the scaling to `prfin` |
 
-The fill takes about twice as long, with the gradient terms 3 to 4 times as long again, and then also the currents. The solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (option 0), 3.2 s (1), 3.6 s (2), solution 27 s.
+The fill takes about twice as long, with the gradient terms 3 to 4 times as long again, and then also the currents. The solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s.
 
 The solver is the same: with damping the matrix is not Hermitian. `checkx`, `checky` and `checkz` still use the old equations, so they do not vanish with this option.
 
@@ -346,14 +348,14 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 
 | Check | Result |
 |---|---|
-| Fortran: emitted = absorbed power, option 2 | 100.00000 % in 529-JET-ql (32 to 96 modes) and WHAM-mirror (16x32 and 32x64) |
-| Fortran against an independent Python program, E_α and E_β | 0.06 % (old operator), 0.8 % (options 1 and 2, and `nzfun = 0`). The latter is due to the 5 digits of B that Python reads |
+| Fortran: emitted = absorbed power, `symmetric_op = 1` | 100.00000 % in 529-JET-ql (32 to 96 modes) and WHAM-mirror (16x32 and 32x64) |
+| Fortran against an independent Python program, E_α and E_β | 0.06 % (old operator), 0.8 % (symmetric operator, `nzfun = 0`). The latter is due to the 5 digits of B that Python reads |
 | Level B: C program against the full matrix | 8e-7 or better |
 | Level B for **k**₁ = **k**₂ against σ | 7 digits |
 | Number of threads, 1 or 3 | Identical fields |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
-The regression case `WHAM-mirror-sym` covers option 2 with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1.
+The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1.
 
 ## Open points
 
@@ -363,10 +365,10 @@ In this order:
 2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation. The gradient terms need no exchange, and the condition on the axis is applied after both are added.
 3. **Cases that can show convergence.** 529-JET-ql does not: the power of D changes by a factor of 2 from grid to grid, with and without gradient terms. WHAM-mirror does not, because it is a cavity. Needed are a tokamak and a mirror with stronger damping, or averages over several frequencies. Without them the option cannot become the default.
 4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
-5. **Artificial terms.** They absorb more at higher resolution (k² grows) and half of the power in the resonance of WHAM-mirror. Choose `delta0` again for option 2, and keep `xkperp_cutoff` at the same k_perp when the grid changes (it is relative to the largest k_perp).
+5. **Artificial terms.** They absorb more at higher resolution (k² grows) and half of the power in the resonance of WHAM-mirror. Choose `delta0` again for this operator, and keep `xkperp_cutoff` at the same k_perp when the grid changes (it is relative to the largest k_perp).
 6. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
 7. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see [above](#axis-of-a-mirror).
 8. **Speed of the gradient terms.** `gradient_tables` is called for every point in the matrix fill and again for the currents. WHAM-mirror with 32x64 modes on one thread: 45 s for each of them, 8 s for the solution. Tables of species with the same mass, charge and temperature could be shared. Keeping them for the currents needs memory, so estimate it first.
-9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `symmetric_op = 1`, or `nzfun = 0` with option 2.
+9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `nzfun = 0` with the symmetric operator.
 10. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
 11. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.

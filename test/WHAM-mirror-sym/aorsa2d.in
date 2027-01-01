@@ -2,7 +2,7 @@
  ! here to show changes in the results, not to be physical.
  !
  ! The same input as in WHAM-mirror, but with the symmetric operator
- ! (symmetric_op = 2) and the gradients of B along the field lines (nzfun = 1).
+ ! (symmetric_op = 1) and the gradients of B along the field lines (nzfun = 1).
  ! It needs one process and use_new_wdot = .false. The first toroidal mode,
  ! nphi = 0, has the condition on the axis (E_perp = 0 at the first point).
  !
@@ -97,7 +97,7 @@
  nzeta_wdote = 51,
  nzeta_wdoti = 51,
  use_new_wdot = .false.,
- symmetric_op = 2,
+ symmetric_op = 1,
  nzfun = 1,
  nuper = 33,
  nupar = 65,

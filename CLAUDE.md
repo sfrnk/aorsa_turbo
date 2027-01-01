@@ -37,7 +37,7 @@ test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whis
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
-test/WHAM-mirror-sym/test.sh        # 1 rank, 20 seconds: symmetric_op = 2 and nzfun = 1, nphi = 0 and 1
+test/WHAM-mirror-sym/test.sh        # 1 rank, 20 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
@@ -73,8 +73,8 @@ here once it is covered.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
-- [ ] Symmetric operator: `symmetric_op = 1`, `nzfun = 0` with option 2, collisions, CQL3D distributions, and a
-      tokamak. WHAM-mirror-sym has only option 2 with `nzfun = 1`.
+- [ ] Symmetric operator: `nzfun = 0`, collisions, CQL3D distributions, and a tokamak. WHAM-mirror-sym has only
+      `nzfun = 1`.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
       slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
@@ -143,7 +143,7 @@ quasilinear coefficients.
 
 ### Symmetric operator and mirrors (to do)
 
-`symmetric_op = 2` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. With CQL3D
+`symmetric_op = 1` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. With CQL3D
 use `nzfun = 0`. The list of what is missing, in order, is at the end of `doc/symmetric_operator.md`: first the gradient
 terms in `wdot` and the quasilinear coefficients, then several processes. More points, not only for this operator:
 

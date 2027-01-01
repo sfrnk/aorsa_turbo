@@ -248,11 +248,12 @@
                                         !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
       integer :: symmetric_op = 0       !-----if (symmetric_op .eq. 0) conductivity at the observation point only (default)
                                         !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
-                                        !                              reactive part absorbs no power. One process only. With nzfun = 1
-                                        !                              (default) the gradients of B along the field lines are
-                                        !                              included, with nzfun = 0 they are not. No broadening
-                                        !-----if (symmetric_op .eq. 2) also the curl part and the artificial terms (delta0, damping)
-                                        !                              in a form that conserves power. See doc/symmetric_operator.md
+                                        !                              reactive part absorbs no power. Also the curl part and the
+                                        !                              artificial terms (delta0, damping) in a form that conserves power.
+                                        !                              One process only. With nzfun = 1 (default) the gradients of B along
+                                        !                              the field lines are included, with nzfun = 0 they are not. No
+                                        !                              broadening. See doc/symmetric_operator.md
+                                        !-----2 and 3 are reserved for better forms of the plasma term (the run stops)
       logical :: use_no_damp = .false.  !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation
                                         !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)
       logical :: read_solution = .false.!-----if (read_solution .eq. .true.) skip scalapack solution and read fields from out_fields

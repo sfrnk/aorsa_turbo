@@ -21,9 +21,9 @@
 ! Species that the kernels do not know (old = .true.) are added by the caller, who has to
 ! provide sigma for all modes at a point. For this the matrix is filled in batches.
 !
-! Symmetric operator (sym_op > 0, one process only), see doc/symmetric_operator.md: sigma is
+! Symmetric operator (sym_op = 1, one process only), see doc/symmetric_operator.md: sigma is
 ! the average of its values at r_p and at r_q, so that its reactive part neither absorbs nor
-! generates power. With sym_grad, the gradients along B are added with their sign, which is
+! generates power. The curl and the artificial terms conserve power as well. With sym_grad, the gradients along B are added with their sign, which is
 ! opposite in the two halves (gradient_z.f90). On the axis of a mirror the field perpendicular
 ! to B is set to zero for nphi = 0 (axis_condition).
 !
@@ -51,8 +51,7 @@ module wave_solver
 
   type(options_t), public :: opt
   logical, public :: old(0:nspecies) = .false.
-  integer, public :: sym_op = 0                              ! 1: symmetric plasma term, 2: also the
-                                                             ! curl and the artificial terms
+  integer, public :: sym_op = 0                              ! 1: symmetric operator
   logical, public :: sym_grad = .false.                      ! with the gradients along B
   integer, public :: nmodes = 0, npoints = 0                 ! Fourier modes, grid points
   integer, allocatable, public :: mode_n(:), mode_m(:)       ! mode numbers, in the order used here
@@ -504,12 +503,12 @@ contains
 
   ! --- symmetric operator ---
 
-  ! Options for sigma. With sym_op = 2 the artificial terms are not part of it
+  ! Options for sigma. In the symmetric operator the artificial terms are not part of it
   function sigma_options() result(o)
     type(options_t) :: o
     o = opt
-    if (sym_op == 2) o%delta0 = 0
-    if (sym_op == 2) o%damping = 0
+    if (sym_op > 0) o%delta0 = 0
+    if (sym_op > 0) o%damping = 0
   end function sigma_options
 
   ! The whole matrix. With s(r; d) = 1/N sum over k of i sigma(r, k)/(eps0 omega) exp(i k.d),
@@ -580,8 +579,7 @@ contains
     end do
     !$omp end parallel
     deallocate(buf)
-    if (sym_op == 1) call add_curl
-    if (sym_op == 2) call add_conservative
+    call add_conservative
     call axis_condition
 
     !$omp parallel do private(x, norm2)
@@ -618,42 +616,6 @@ contains
     end do
     if (n > 0) print '(a, i5, a)', ' nphi = 0: no field perpendicular to B at ', n, ' points next to the axis'
   end subroutine axis_condition
-
-  ! The curl part of wave_point: a polynomial in k, with six transforms for all points
-  subroutine add_curl
-    complex(r8), allocatable :: t(:, :)
-    real(r8), dimension(fft2_size(nx, ny)) :: xr, xi, w1, w2
-    real(r8), dimension(nmodes) :: dr, di
-    real(r8) :: norm2
-    integer :: m, k, q, ip, iq, l, c, x
-    allocate(t(6, fft2_size(nx, ny)))
-    di = 0
-    do m = 1, 6
-       select case (m)
-       case (1); dr = 1
-       case (2); dr = kx
-       case (3); dr = ky
-       case (4); dr = kx**2
-       case (5); dr = ky**2
-       case (6); dr = kx*ky
-       end select
-       call fft2(planx, plany, nx, ny, dr, di, xr, xi, w1, w2, norm2)
-       t(m, :) = cmplx(xr, xi, r8)/nmodes
-    end do
-    !$omp parallel do private(q, ip, iq, l, c, x)
-    do k = 1, nfree
-       ip = ifree(k) - 1
-       do q = 1, nfree
-          iq = ifree(q) - 1
-          l = fft2_place(ny, modulo(iq/ny - ip/ny, nx), modulo(mod(iq, ny) - mod(ip, ny), ny))
-          do x = 1, 3
-             do c = 1, 3
-                a(3*(q-1)+c, 3*(k-1)+x) = a(3*(q-1)+c, 3*(k-1)+x) + sum(curl(:, c, x, ip+1)*t(:, l))
-             end do
-          end do
-       end do
-    end do
-  end subroutine add_curl
 
   ! 1 - K^H V K/(V k0**2), where K is the spectral curl of the lab components on the whole grid
   ! and V the volume: its power is zero for any field. And the artificial terms, in a form
@@ -741,7 +703,7 @@ contains
     end do
   end subroutine add_conservative
 
-  ! Power absorbed by the artificial term delta0 of sym_op = 2, sum over points of R times the
+  ! Power absorbed by the artificial term delta0 of sym_op = 1, sum over points of R times the
   ! power density, for the field e(point, component) in the frame of the magnetic field
   function wave_artificial(e) result(pow)
     complex(r8), intent(in) :: e(npoints, 3)
@@ -749,7 +711,7 @@ contains
     real(r8) :: pow
     integer :: c
     pow = 0
-    if (sym_op /= 2) return
+    if (sym_op == 0) return
     do c = 1, 3
        f(:, c) = e(:, c)*sqrt(rpt)
        pow = pow + sum(abs(f(:, c)*geom%kphi)**2)

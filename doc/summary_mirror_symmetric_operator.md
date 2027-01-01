@@ -13,14 +13,14 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 | What you remembered | What the code does now | Active by default? |
 |---|---|---|
 | Broadening of the resonances by the variation of B along the orbits was added for mirrors | Two separate steps. **(a)** The broadening that the code always had (Brambilla's effective k_par) used a tokamak formula for the gradient of B, which was about 10 times too large in WHAM. Since 9eb62d3 it uses the true abs(b·∇B) in a mirror. **(b)** With the new symmetric operator, the broadening of the Maxwellian ions is replaced by the resonance integral itself, with the sign of the gradient and with the mirror force (`gradient_z.f90`). Section 3 | (a) yes, for `eqtype = 'mirror'` with `nzfun = 1` and the old operator. (b) no |
-| The dielectric operator was symmetrized | New input `symmetric_op`. With 1 the plasma current uses the average of the conductivity at the two points that it connects, so its reactive part absorbs no power. With 2 the curl-curl term and the artificial terms also conserve power exactly. The operator is not Hermitian: the damping stays. Section 4 | No. `symmetric_op = 0` is the old operator, with unchanged results |
-| The boundary condition at the axis was changed to E_perp = 0 in a mirror | Only for `nphi = 0`, only with `symmetric_op` 1 or 2, and at the first radial grid point (R = Δx/2), not at R = 0. Other toroidal modes have no condition. Section 5 | No |
+| The dielectric operator was symmetrized | New input `symmetric_op`. With 1 (until January 2027: 2) the plasma current uses the average of the conductivity at the two points that it connects, so its reactive part absorbs no power, and the curl-curl term and the artificial terms conserve power exactly. The operator is not Hermitian: the damping stays. Section 4 | No. `symmetric_op = 0` is the old operator, with unchanged results |
+| The boundary condition at the axis was changed to E_perp = 0 in a mirror | Only for `nphi = 0`, only with `symmetric_op = 1`, and at the first radial grid point (R = Δx/2), not at R = 0. Other toroidal modes have no condition. Section 5 | No |
 | The antenna boundary conditions were changed so that the grid resolves them | The antenna is not a boundary condition. It is a given current on the right-hand side of the wave equation. Its profile is now averaged over each grid cell instead of sampled at the grid points, so a layer thinner than a cell no longer has a different current on every grid. A second change: the antenna term uses the real frequency. Section 6 | Yes, for every run. All gold files changed |
 | Various smaller bug fixes | One in these commits (the real frequency). About a dozen in the days before, several of them for mirrors. The audit found 8 errors and 14 smaller ones, and **most of these are documented but not corrected**. Section 7 | |
 
 ### 1.2 Six things to know before using it
 
-1. **Recommended setting for a wave run in a mirror:** `symmetric_op = 2`, `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
+1. **Recommended setting for a wave run in a mirror:** `symmetric_op = 1`, `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
 2. **With `nzfun = 1` the fields and E\*·J contain the gradient terms, but `wdot` and the quasilinear coefficients B, C, E, F do not.** They then disagree (checked: `wdot` is 115 % of the emitted power in 529-JET-ql and 656 % in WHAM-mirror). For the coupling to CQL3D use `nzfun = 0` until this is done. It is item 3 of section 10.
 3. **Exact power balance does not mean that a result is right.** No case is converged: in 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option needs one process.** The matrix of a 128x128 grid with all points inside the plasma has 38 GB, so the resolution is limited by the memory of one node.
@@ -233,7 +233,7 @@ This step keeps the absolute value, so error 4 remains in it.
 
 ### 3.4 Step 2 (b846480): the resonance integral itself, with its signs and the mirror force
 
-Only with `symmetric_op` 1 or 2 and `nzfun = 1`, and only for the harmonics l ≠ 0 of Maxwellian ions.
+Only with `symmetric_op = 1` and `nzfun = 1`, and only for the harmonics l ≠ 0 of Maxwellian ions.
 
 Instead of an effective k_par, the code integrates the phase of section 3.1 over a Maxwellian. The integral over v_par can be done by hand. The integral over v_perp is done with the weight v_perp^(2 abs(l)), which is the Bessel factor for small gyroradii. The result replaces z0/k_par:
 
@@ -266,7 +266,7 @@ The electrons keep their table with dk_par/dl (Berry 2016, Eq. A6 to A9), if `z2
 | Tables against direct integration with 100000 steps, 5 sets of parameters (`test/gradient_z_check.f90`) | Largest error 1.6e-4 to 4.3e-4, for values of 1.5 to 2.3 | checked |
 | 1D test along the axis of a mirror against full orbits with the mirror force: error of the absorbed power of random wave packets with k_par < 3.2 κ | No gradients 23 %. Brambilla's broadening in both halves 23 %. Opposite signs 11 %. With the mirror force 7 % | notes |
 | The same test, k_par < 1.3 κ | 26 %, 11 %, 2.2 %, 1.7 % | notes |
-| WHAM-mirror, 16x32 and 32x64 modes | E\*·J of all species is positive on both grids only with option 2 and `nzfun = 1` | notes |
+| WHAM-mirror, 16x32 and 32x64 modes | E\*·J of all species is positive on both grids only with `symmetric_op = 1` and `nzfun = 1` | notes |
 
 The programs of the 1D tests are not in the repository (section 10, item 10).
 
@@ -338,11 +338,11 @@ Better forms exist and are not in the code:
 - **Level B:** the product of the two Bessel functions J_l(k_perp,1) J_l(k_perp,2), as in `wdot` (Jaeger 2006, Eq. 12). With it E\*·J equals `wdot` for each species, not only in total.
 - **Level C:** the Z function at the mean of both k_par, which is exact for a linear gradient.
 
-### 4.3 The curl-curl term (`symmetric_op = 2`)
+### 4.3 The curl-curl term
 
 The coefficients of the old curl term are right (`audit.md`), but it is applied with smoothed derivatives of the rotation matrix, for which the product rule does not hold exactly on the grid. So the discrete term absorbs or generates power: 2 % of the emitted power in 529-JET-ql, 67 % in WHAM-mirror (notes).
 
-Option 2 replaces it by the form
+The symmetric operator replaces it by the form
 
 ```math
 \mathbf E-\frac{1}{k_0^2}\,V^{-1}K^HVK\,\mathbf E
@@ -350,13 +350,13 @@ Option 2 replaces it by the form
 
 where K is the spectral curl of the lab components on the whole grid and V = R the volume weight. The power of this term is zero for any field, by construction. It needs no derivatives of the rotation matrix and is cheaper than the old form. The matrix elements are in `symmetric_operator.md`; the code is `add_conservative`.
 
-With option 1 the curl term is the old one (`add_curl`). Then the balance is not exact: 95.9 % in 529-JET-ql and 164 % in WHAM-mirror (checked, section 4.7). **Option 1 is of no use in a mirror.**
+Until January 2027 there was also an option with the symmetric plasma term and the old curl term (`symmetric_op = 1` then; the operator described here was 2). Its balance was not exact: 95.9 % in 529-JET-ql and 164 % in WHAM-mirror (section 4.7, "plasma term only"). So it was removed, and the numbers changed.
 
-### 4.4 The artificial terms (`symmetric_op = 2`)
+### 4.4 The artificial terms
 
-In the old code `delta0` and `damping` are part of σ. An average of two damping rates can generate power. Option 2 takes them out of σ and adds them in a form that cannot:
+In the old code `delta0` and `damping` are part of σ. An average of two damping rates can generate power. The symmetric operator takes them out of σ and adds them in a form that cannot:
 
-| Term | Old form | With option 2 |
+| Term | Old form | With `symmetric_op = 1` |
 |---|---|---|
 | `delta0` | `delta0` k_perp²/k₀² in σ_xx, σ_yy and σ_zz of every species | `delta0` k²/k₀², with k_φ², times the number of species, on all three components. Absorbs. Its power is printed as "artificial" |
 | `damping` | Multiplies all of σ_zz of the electrons, with its reactive part, by up to 1 + `damping` = 501 | An extra inertia of cold electrons along **b** above the cutoff. Reactive: absorbs nothing |
@@ -381,21 +381,21 @@ Warning: wdot and the quasilinear coefficients do not contain the gradients of B
 that are in the matrix and in E*.J. Use nzfun = 0 where they have to agree.
 ```
 
-(WHAM-mirror-sym, `nphi = 1`.) The last line has to be 100 with option 2. The column `wdot` is the old resonant power of the same field.
+(WHAM-mirror-sym, `nphi = 1`.) The last line has to be 100. The column `wdot` is the old resonant power of the same field.
 
 ### 4.6 The option and its restrictions
 
 | `symmetric_op` | Plasma term | Curl and artificial terms |
 |---|---|---|
 | 0 (default) | σ at the observation point | As before |
-| 1 | Average of both points | As before |
-| 2 | Average of both points | Forms that conserve power |
+| 1 | Average of both points (level A) | Forms that conserve power |
+| 2, 3 | Reserved for levels B and C (section 4.2), the run stops | |
 
-With 1 and 2: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
+With 1: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
 
 The run stops if `symmetric_op` is combined with: more than one process, `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It does **not** stop for a CQL3D species that needs the old routines (section 8.3).
 
-Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (option 0), 3.6 s (option 2), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution.
+Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution.
 
 `checkx`, `checky` and `checkz` in the output still test the old equations and do not vanish with this option.
 
@@ -408,9 +408,9 @@ All numbers are in % of the emitted power. The rows marked "checked" were run ag
 | `symmetric_op` | `nzfun` | E\*·J: e | D | He3 | Sum | Artificial | Sum + artificial | `wdot`, sum |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | 0 | 1 | 3.3 | 21.2 | 71.2 | 96.4 | in E\*·J | 96.4 | 97.5 |
-| 1 | 0 | 3.4 | 25.8 | 66.2 | 95.9 | in E\*·J | 95.9 | 94.6 |
-| 2 | 0 | 2.9 | 27.8 | 67.0 | 97.8 | 2.2 | 100.000000 | 98.0 |
-| 2 | 1 | 3.0 | 25.7 | 69.1 | 97.7 | 2.3 | 100.000000 | 115.4 |
+| plasma term only | 0 | 3.4 | 25.8 | 66.2 | 95.9 | in E\*·J | 95.9 | 94.6 |
+| 1 | 0 | 2.9 | 27.8 | 67.0 | 97.8 | 2.2 | 100.000000 | 98.0 |
+| 1 | 1 | 3.0 | 25.7 | 69.1 | 97.7 | 2.3 | 100.000000 | 115.4 |
 
 **WHAM-mirror, 16x32 modes, `nphi = 1`** (checked; D is the sum of the six deuterium species):
 
@@ -418,30 +418,30 @@ All numbers are in % of the emitted power. The rows marked "checked" were run ag
 |---|---|---:|---:|---:|---:|---:|---:|
 | 0 | 1 | 8.2 | 150.7 | 158.9 | in E\*·J | 158.9 | 414 |
 | 0 | 0 | 82.6 | 19.1 | 101.7 | in E\*·J | 101.7 | 1543 |
-| 1 | 1 | 1.1 | 163.4 | 164.5 | in E\*·J | 164.5 | 357 |
-| 2 | 0 | 11.6 | 82.0 | 93.6 | 6.4 | 100.000000 | 324 |
-| 2 | 1 | 6.0 | 88.2 | 94.2 | 5.8 | 99.999999 | 656 |
+| plasma term only | 1 | 1.1 | 163.4 | 164.5 | in E\*·J | 164.5 | 357 |
+| 1 | 0 | 11.6 | 82.0 | 93.6 | 6.4 | 100.000000 | 324 |
+| 1 | 1 | 6.0 | 88.2 | 94.2 | 5.8 | 99.999999 | 656 |
 
-(The rows with option 0 are from the lines "total power absorbed" and "real power emitted" of the standard output, which use the weights of `total`.)
+(The rows with `symmetric_op = 0` are from the lines "total power absorbed" and "real power emitted" of the standard output, which use the weights of `total`.)
 
 What these tables show:
 
-- **Option 2 balances the power to 8 digits.** Nothing else does.
-- **In the mirror the old operator is not usable.** Its E\*·J is 1.6 times the emitted power, and the share of the electrons is 5 % of the absorbed power with broadening and 81 % without. With option 2 the electrons have 6 or 12 % of the emitted power.
+- **The symmetric operator balances the power to 8 digits.** Nothing else does.
+- **In the mirror the old operator is not usable.** Its E\*·J is 1.6 times the emitted power, and the share of the electrons is 5 % of the absorbed power with broadening and 81 % without. With the symmetric operator the electrons have 6 or 12 % of the emitted power.
 - **In the tokamak the old operator is off by a few percent in total, but the split changes:** D goes from 21 to 26 or 28 %.
 - **`wdot` agrees with E\*·J in the tokamak with `nzfun = 0`** (98.0 against 97.8) and not with `nzfun = 1` (115.4).
 - **In the mirror `wdot` never agrees with E\*·J,** not even without gradient terms (324 against 94). There the difference between level A and level B matters (one or two Bessel functions), and the case is not resolved.
 
 From the notes, not run again:
 
-- 529-JET-ql at 32, 48, 64 and 96 modes: with option 2 and `nzfun = 0` D has 27.8, 48.5 and 31.2 % at 32, 48 and 64 modes. With the old operator (before the change of the antenna) 17.9, 26.5, 14.9, 14.5 %. **No operator is converged.** The old one gives D the least power on every grid.
+- 529-JET-ql at 32, 48, 64 and 96 modes: with the symmetric operator and `nzfun = 0` D has 27.8, 48.5 and 31.2 % at 32, 48 and 64 modes. With the old operator (before the change of the antenna) 17.9, 26.5, 14.9, 14.5 %. **No operator is converged.** The old one gives D the least power on every grid.
 - Level B and level A agree within 3 to 7 % in the fields at 32x32 and differ by 44 to 49 % at 64x64, where more short waves appear.
 - In WHAM-mirror with `nphi = -1`, level B gives a negative power for D: see 4.8.
 
 ### 4.8 Limits
 
 - **The damping is not always positive.** The average ½[D(k₁) + D(k₂)] of two damping rates can be negative for a field with a wide spectrum of k_par. This is in levels A and B, in `wdot` and in the quasilinear operator. It does not violate the balance, but such a field is amplified. The smallest eigenvalue of the damping matrix in WHAM-mirror is -0.2 (e) and -0.3 to -0.35 (D) of the largest. The papers know the problem: Brambilla 1994 (section 3, on Im Z̃), Frank 2022 (conclusions), Jaeger 2006 (after Eq. 17, with bins in k_par as a remedy). The gradient terms help: in the 1D test the smallest eigenvalue goes from -0.017 to -0.004 of the largest. A geometric mean is never negative but is not more accurate, and is not recommended.
-- **WHAM-mirror is a cavity.** A frequency scan at fixed antenna current (32x64 modes, `nphi = 1`, option 2, `nzfun = 1`) shows a standing wave in the central cell with a resonance at 26.42 MHz and Q of about 280. At 26.45 MHz the energy in the central cell is 1000 times that at 24 MHz. The case runs at 26 MHz, on the side of this peak: 2 to 3.5 % more density puts it on the peak. The artificial terms take half of the power at the peak, so Q is partly numerical. At 16x32 modes the peaks are at other frequencies. So differences between grids or operators in this case can come from a shift of the resonance. Standing modes are not unusual in runs of this code: Green 2011 and Lau 2018 found them between the plasma and the wall of tokamaks.
+- **WHAM-mirror is a cavity.** A frequency scan at fixed antenna current (32x64 modes, `nphi = 1`, `symmetric_op = 1`, `nzfun = 1`) shows a standing wave in the central cell with a resonance at 26.42 MHz and Q of about 280. At 26.45 MHz the energy in the central cell is 1000 times that at 24 MHz. The case runs at 26 MHz, on the side of this peak: 2 to 3.5 % more density puts it on the peak. The artificial terms take half of the power at the peak, so Q is partly numerical. At 16x32 modes the peaks are at other frequencies. So differences between grids or operators in this case can come from a shift of the resonance. Standing modes are not unusual in runs of this code: Green 2011 and Lau 2018 found them between the plasma and the wall of tokamaks.
 - **One process.** Section 10, item 6.
 
 ## 5. The axis of a mirror
@@ -452,13 +452,13 @@ From the notes, not run again:
 
 **What the code does (6d67016).** At the grid points of the first radial column, the two equations perpendicular to **B** are replaced by E_α = 0 and E_β = 0. The equation along **b** stays (`axis_condition` and `on_axis` in `wave_solver.f90`). This is done only if
 
-- `symmetric_op` is 1 or 2,
+- `symmetric_op` is 1,
 - k_φ = 0, that is `nphi = 0`,
 - the grid begins at the axis: the first R is smaller than Δx.
 
 The run prints "nphi = 0: no field perpendicular to B at 32 points next to the axis". The balance of emitted and absorbed power stays exact, because a field of zero absorbs nothing.
 
-**Effect** in WHAM-mirror with `nphi = 0`, option 2, `nzfun = 1` (notes; the row "16x32, with" is the regression case, and its share of the electrons was checked):
+**Effect** in WHAM-mirror with `nphi = 0`, `symmetric_op = 1`, `nzfun = 1` (notes; the row "16x32, with" is the regression case, and its share of the electrons was checked):
 
 | Modes | Condition | Largest abs(E₊), V/m, not scaled | At radial point | Electrons, % of emitted |
 |---|---|---:|---:|---:|
@@ -592,13 +592,13 @@ The tables of section 4.7, and:
 
 | Case | Setting | E\*·J + artificial |
 |---|---|---:|
-| 529-JET-ql | option 2, `nzfun = 0`, `upshift = 0` | 100.000000 |
+| 529-JET-ql | symmetric, `nzfun = 0`, `upshift = 0` | 100.000000 |
 
 `upshift` other than 1 was listed as not tested with the option. For `upshift = 0` the balance holds.
 
 ### 8.3 Two new defects with CQL3D species
 
-Case 529-JET-cql3d (deuterium from a CQL3D file) on one process, with `symmetric_op = 2`, and with `nzfun = 0` unless the row says otherwise:
+Case 529-JET-cql3d (deuterium from a CQL3D file) on one process, with the symmetric operator, and with `nzfun = 0` unless the row says otherwise:
 
 | Build | Setting | E\*·J: D | Sum | Artificial | Sum + artificial |
 |---|---|---:|---:|---:|---:|
@@ -624,7 +624,7 @@ The 1D tests against exact orbits, the comparison with the separate Python progr
 **A wave run in a mirror:**
 
 ```
- symmetric_op = 2,
+ symmetric_op = 1,
  nzfun = 1,
  use_new_wdot = .false.,
  nprow = 1,
@@ -634,7 +634,7 @@ The 1D tests against exact orbits, the comparison with the separate Python progr
 with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n 1`.
 
 - Take the power of the species from the block "Power balance" in `out15` or the standard output. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power are of no use with `nzfun = 1`.
-- `delta0` and `damping` have another meaning with option 2 (section 4.4). Look at the line "artificial": it is the power that `delta0` absorbs.
+- `delta0` and `damping` have another meaning with the symmetric operator (section 4.4). Look at the line "artificial": it is the power that `delta0` absorbs.
 - When you change the grid, keep the cutoff at the same k_perp: `xkperp_cutoff` is relative to the largest k_perp of the grid, so it has to go down as the grid gets finer.
 
 **For the coupling to CQL3D:** `nzfun = 0`, and keep `nkperp` > 0 and `nupar` odd (section 8.3). Until defect 2 is corrected, expect the balance to be off by about 1 %.
@@ -645,7 +645,7 @@ with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n
 2. Vary the frequency by a few percent at fixed antenna current. A weakly damped central cell is a cavity, and its powers then depend on details.
 3. Do not take a difference between two grids or two operators as an error of either before you have done 2.
 
-**Regression case:** `test/WHAM-mirror-sym/test.sh` (one process, 20 s): option 2 with `nzfun = 1`, for `nphi` = 0 and 1.
+**Regression case:** `test/WHAM-mirror-sym/test.sh` (one process, 20 s): `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 and 1.
 
 ## 10. Next steps
 
@@ -659,8 +659,8 @@ In this order. Each item says why, where, and how to know that it is done.
 
 **2. Close the two defects of section 8.3.**
 - Stop in `aorsa2dMain.F` if `symmetric_op` is not 0 and any species is `old`. One line, no change of results.
-- Use the same k_par in the matrix and in the currents for the species after a CQL3D species: two lines in `operator_at`, tried in a scratch copy. For `symmetric_op` 1 and 2 only, it changes no gold file. For all runs it changes those of 529-JET-cql3d and removes a known bug; that is its own commit and your decision.
-- Done when 529-JET-cql3d with option 2 gives 100.0000, and a regression case with a CQL3D species and option 2 exists.
+- Use the same k_par in the matrix and in the currents for the species after a CQL3D species: two lines in `operator_at`, tried in a scratch copy. For the symmetric operator only, it changes no gold file. For all runs it changes those of 529-JET-cql3d and removes a known bug; that is its own commit and your decision.
+- Done when 529-JET-cql3d with `symmetric_op = 1` gives 100.0000, and a regression case for this exists.
 
 ### Second: needed before the results can be used
 
@@ -687,11 +687,11 @@ In this order. Each item says why, where, and how to know that it is done.
 **6. Several processes.**
 - One process holds the whole matrix: 16 bytes times (3 × points in the plasma)². That is 38 GB for 128x128, and about 230x230 on a node with 512 GB. So one process on one large node goes farther than it sounds, if the threads scale there (they have only run on one laptop; see "Perlmutter" in `CLAUDE.md`). Several nodes need the following.
 - What: a grid point gives one row and one column of the matrix. The rows are exchanged along `comm_col` as now. The columns need a second exchange along `comm_row`, so twice the data is sent. `rowscale` can be calculated only after both are added. The gradient tables need no exchange, and the condition at the axis is applied after both.
-- Done when option 2 gives the same fields on 1 and 4 processes to 1e-8.
+- Done when `symmetric_op = 1` gives the same fields on 1 and 4 processes to 1e-8.
 
-**7. Regression cases for what is not covered.** `symmetric_op = 1`; option 2 with `nzfun = 0`; collisions (`iprofile = 5`); a CQL3D species; a tokamak; `upshift` other than 1.
+**7. Regression cases for what is not covered.** All with `symmetric_op = 1`: `nzfun = 0`; collisions (`iprofile = 5`); a CQL3D species; a tokamak; `upshift` other than 1.
 
-**8. Choose the artificial terms again for option 2.** `delta0` now grows with k², so it absorbs more on finer grids (2 % at 32x32 and 16 % at 96x96 in 529-JET-ql), and half of the power in the resonance of WHAM-mirror. Decide whether `delta0` should still act once per species.
+**8. Choose the artificial terms again.** `delta0` now grows with k², so it absorbs more on finer grids (2 % at 32x32 and 16 % at 96x96 in 529-JET-ql), and half of the power in the resonance of WHAM-mirror. Decide whether `delta0` should still act once per species.
 
 **9. Speed of the gradient terms.** The tables are made for every point in the fill and again for the currents. Species with the same mass, charge and temperature could share them (in WHAM-mirror all six). Keeping them for the currents needs memory; estimate it first.
 
@@ -718,13 +718,13 @@ In the order of `audit.md`:
 1. Errors 6, 7, 8 and `total`: small changes with clear tests. They change the gold files of sums and averages.
 2. Error 2: with item 3 above.
 3. Error 3: two lines (F → -F and `signb` = 1; removing `abs` alone is not a correction). It needs a test case with F > 0 that is better than DIIID-helicon.
-4. Errors 1, 4 and 5 for the default operator: only by making `symmetric_op = 2` the default, after items 3 to 8.
+4. Errors 1, 4 and 5 for the default operator: only by making `symmetric_op = 1` the default, after items 3 to 8.
 5. The sum over toroidal modes with `nphi_array = 1, 0`: `nt .eq. 1` alone in the condition for the head of `fpm`.
 
 ### Decisions that are yours
 
 - Merge `symmetric-operator` into `turbo`, now or after items 2 and 3.
-- `symmetric_op = 2` as the default, and when.
+- `symmetric_op = 1` as the default, and when.
 - Whether the corrections of the audit may change the gold files, one by one.
 - The model near the axis (item 11): a modelling choice.
 - What `delta0` should mean with several species.
@@ -753,7 +753,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 | File | What is new |
 |---|---|
 | `src/gradient_z.f90` | New. Tables of the resonance integrals (section 3.5) |
-| `src/wave_solver.f90` | `symmetric_fill`, `gradient_tables`, `axis_condition`, `on_axis`, `add_curl`, `add_conservative`, `wave_artificial`, `source_modes`; both halves in `wave_currents`; `dlnb` in `wave_point` |
+| `src/wave_solver.f90` | `symmetric_fill`, `gradient_tables`, `axis_condition`, `on_axis`, `add_conservative`, `wave_artificial`, `source_modes`; both halves in `wave_currents`; `dlnb` in `wave_point` |
 | `src/sigma_kernel.f90` | `options_t%half` (which half), `geometry_t%dlnb`; `species_sums` calls `gradz`; sign of dk_par/dl for the electron table |
 | `src/aorsa2dMain.F` | Input checks for `symmetric_op`; `power_balance`; `antenna_shape`; real frequency in the antenna term; exact **b**·∇B/B passed to `wave_point` |
 | `src/aorsa2din_mod.f90`, `doc/aorsa2d_namelist_descriptions.md` | Input `symmetric_op`; new meaning of `nzfun` with it |
@@ -765,7 +765,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 
 | Input | Default | Meaning |
 |---|---|---|
-| `symmetric_op` | 0 | 0: old operator. 1: symmetric plasma term. 2: also curl and artificial terms (section 4.6) |
+| `symmetric_op` | 0 | 0: old operator. 1: symmetric operator (section 4.6), the former 2. 2 and 3: reserved |
 | `nzfun` | 1 | Without `symmetric_op`: 0 no broadening, 1 Brambilla's effective k_par. With it: 0 no gradient terms, 1 gradient terms with their signs |
 | `z2_electron` | 0 | 1: electron table with dk_par/dl (Berry 2016). 0: plain Z function, as in the WHAM cases |
 | `use_new_wdot` | `.false.` | `.true.` adds the non-resonant terms to `wdot`. Not allowed with `symmetric_op` |
