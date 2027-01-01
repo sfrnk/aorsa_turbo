@@ -138,7 +138,7 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   starts from other values than the first.
 - `i_antenna` 2 to 4 use `random_number`, so results differ from run to run.
 - With `curved_ant` and `rant` > 0 the antenna is at the flux surface of the grid point next to `rant`, not at `rant`.
-  It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET).
+  It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET). `rant = 0` with `psiant` avoids this.
 
 ### Errors from the audit
 
@@ -160,6 +160,9 @@ at the end of `doc/symmetric_operator.md`. More points, not only for this operat
   Also vary the frequency by a few percent at fixed antenna current: a weakly damped central cell is a cavity, and its
   powers then depend on details.
 - There is no mirror case for convergence studies yet. It needs stronger damping than WHAM-mirror.
+- `examples/JET-minority` (D(H) in JET, `run.py` and `plot.py`, not a test) is a tokamak case that converges: each
+  species within 1 point from 48x48 to 96x96 modes. Its D absorbs at the second harmonic, with 5 % in E*.J and 11 % in
+  `wdot`, like the higher harmonics in WHAM-mirror.
 
 ### Open questions
 

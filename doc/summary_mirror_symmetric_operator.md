@@ -21,8 +21,8 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 ### 1.2 Six things to know before using it
 
 1. **Recommended setting for a wave run in a mirror:** `symmetric_op = 1`, `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
-2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they still do not** (867 against 88 % of the emitted power for D), because of the fourth harmonic and not because of the gradients. Before using B, C, E, F of a mirror, compare the two columns of the block "Power balance".
-3. **Exact power balance does not mean that a result is right.** No case is converged: in 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
+2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they still do not** (867 against 88 % of the emitted power for D), because of the fourth harmonic and not because of the gradients. Before using B, C, E, F of a mirror, compare the two columns of the block "Power balance". The second harmonic of D in the new example `examples/JET-minority` has it too: 5 % in E\*·J, 11 % in `wdot`.
+3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option needs one process.** The matrix of a 128x128 grid with all points inside the plasma has 38 GB, so the resolution is limited by the memory of one node.
 5. **One defect with CQL3D species is left** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. The second one, a power balance that was off by 0.7 to 1.3 %, is gone since 21d5c5f: 100.000000 with `nzfun` 0 and 1. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
 6. **The work is not pushed completely and not merged.** See 1.3.
@@ -332,6 +332,7 @@ The programs of the 1D tests are not in the repository (section 10, item 10).
 **What is left:**
 
 - **The mirror.** With `lmax = 3` the ions agree within 7 points, with the fourth harmonic they do not (section 4.7). The same happens without gradient terms, so it is the operator of level A and not this change. Level B is the likely correction, which has not been shown.
+- **The second harmonic in a tokamak.** In `examples/JET-minority` E\*·J and `wdot` of D are 5.4 and 11.2 %, without gradient terms 5.2 and 13.6 %. H and the electrons agree within 1 point.
 - **Electrons** keep the old resonance in `wdot` and in B, C, E, F. In WHAM-mirror they do not agree with E\*·J.
 - **Species with a CQL3D distribution** have no gradient terms anywhere. When a species changes from Maxwellian to CQL3D in an iteration, its resonances change too.
 - **B and F can be negative.** They are written as they are, since CQL3D accepts that.
@@ -736,6 +737,7 @@ In this order. Each item says why, where, and how to know that it is done.
 **3. Gradient terms in `wdot` and in the quasilinear coefficients: done** in January 2027, see section 3.8. In 529-JET-ql at 32x32 E\*·J and `wdot` agree within 1 point for each species, and the quasilinear power over `wdot` is 0.97 and 0.96 for the ions. What came out of it: in WHAM-mirror E\*·J and `wdot` differ by a factor of 10 as soon as the fourth harmonic is included, with and without gradient terms. So for the coupling of a mirror to CQL3D **level B** (section 4.2) now matters more than before. First show with the program for level B that it closes this gap.
 
 **4. A mirror case and a tokamak case that can show convergence.**
+- The tokamak case exists since January 2027: `examples/JET-minority`, hydrogen minority heating. From 48x48 to 96x96 modes each species changes by less than 1 point. The mirror case is still missing.
 - Why: without them nothing can be said about accuracy, and the option cannot become the default. 529-JET-ql is not converged at 96x96. WHAM-mirror is a cavity.
 - What: cases with strong damping in one pass, so that no standing wave forms. For the mirror, a case where most of the power is absorbed before the wave returns from the resonance; or the average over several frequencies.
 - Done when the power of each species changes by less than about 2 points between two grids that differ by a factor of 1.5.

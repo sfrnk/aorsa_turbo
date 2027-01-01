@@ -129,5 +129,5 @@ This directory contains the stable release of AORSA.
 | `src` | Source code. `src/CQL3D_SETUP` reads CQL3D distribution functions |
 | `machines` | One `makeopts.<system>` for each computer, the `compileropts.<compiler>` they share, and module and batch scripts. Run `sbatch machines/batchscript.perlmutter` from this directory |
 | `test` | Regression tests, see [test/README.md](test/README.md) |
-| `examples` | Example inputs |
+| `examples` | Example inputs. To start with: [examples/JET-minority](examples/JET-minority/README.md), a tokamak case with scripts to change inputs, compare runs and plot them |
 | `doc` | The inputs in `aorsa2d.in` ([doc/aorsa2d_namelist_descriptions.md](doc/aorsa2d_namelist_descriptions.md)), errors found in a comparison with the papers ([doc/audit.md](doc/audit.md)), the symmetric wave operator and what is missing there ([doc/symmetric_operator.md](doc/symmetric_operator.md)), and publications on AORSA and its methods (`doc/papers`) |

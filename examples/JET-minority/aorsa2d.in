@@ -1,0 +1,89 @@
+ &aorsa2din
+
+ ! Hydrogen minority heating, D(H), in JET: 5 % H in D, 3.2 T, 2 MA, 49 MHz. See README.md.
+ ! All inputs: doc/aorsa2d_namelist_descriptions.md
+
+ ! ---- Wave
+ freqcy = 49.0e+06,           ! Hz. Resonance of H at R = 2.97 m, next to the magnetic axis (2.98 m)
+ nphi_array = -27,            ! toroidal mode number (dipole phasing). Below |nphi| = 20 D is wrong, see README.md
+ nphi_number = 1,
+ prfin = 4.0e+06,             ! W, all powers and fields are scaled to this
+
+ ! ---- Electrons: n = xnlim + (xn0 - xnlim) (1 - rho**betan)**alphan, the same for T (eV)
+ xn0 = 4.0e+19,
+ xnlim = 0.8e+19,
+ alphan = 0.5,
+ betan = 2.0,
+ te0 = 5.0e+03,
+ telim = 0.2e+03,
+ alphate = 1.5,
+ betate = 2.0,
+
+ ! ---- Ion 1: D. Its density follows from the others (charge neutrality)
+ amu1 = 2.0,
+ z1 = 1.0,
+ ti0 = 5.0e+03,
+ tilim = 0.2e+03,
+ alphati = 1.5,
+ betati = 2.0,
+
+ ! ---- Ion 2: H, 5 % of the electron density. Change xn2 and xn2lim together
+ amu2 = 1.0,
+ z2 = 1.0,
+ xn2 = 2.0e+18,
+ xn2lim = 0.4e+18,
+ alphan2 = 0.5,
+ betan2 = 2.0,
+ ti02 = 5.0e+03,
+ ti2lim = 0.2e+03,
+ alphati2 = 1.5,
+ betati2 = 2.0,
+
+ ! ---- Equilibrium and boundary
+ eqdsk = 'g_p90753_t51',
+ n_prof_flux = 1,             ! rho = sqrt(toroidal flux)
+ iprofile = 3,                ! profiles from the formula above
+ nboundary = 1,               ! E = 0 outside of psi = psilim
+ psilim = 0.999,
+
+ ! ---- Grid. The box is a few cm larger than the plasma
+ nmodesx = 64,
+ nmodesy = 64,
+ rwleft = 1.85,
+ rwright = 3.92,
+ ybottom = -1.60,
+ ytop = 1.65,
+
+ ! ---- Antenna: a current cos(k0 antlc (Z - yant)) along the flux surface psiant
+ rant = 0.0,                  ! 0: use psiant. Otherwise psiant is the nearest grid point, so it moves with the grid
+ psiant = 0.95,
+ dpsiant0 = 0.025,
+ curved_ant = .true.,
+ i_antenna = 1,
+ yant = 0.1,
+ antlen = 1.55,
+ antlc = 1.67,
+
+ ! ---- Operator
+ symmetric_op = 1,            ! 0: the old operator
+ nzfun = 1,                   ! gradients of B along the field lines, 0: without them
+ z2_electron = 1,
+ lmax = 3,                    ! harmonics of the ions
+ upshift = 1,
+ use_new_wdot = .false.,
+
+ ! ---- Artificial damping of waves that the grid does not resolve
+ delta0 = 4.0e-05,
+ damping = 500.0,
+ xkperp_cutoff = 0.9,
+
+ ! ---- wdot and the quasilinear coefficients
+ nzeta_wdote = 51,            ! 0: no wdot for electrons (ions: nzeta_wdoti). Faster
+ nzeta_wdoti = 51,
+ nuper = 33,
+ nupar = 65,
+
+ ! ---- One process with threads (needed for symmetric_op = 1)
+ nprow = 1,
+ npcol = 1,
+ /
