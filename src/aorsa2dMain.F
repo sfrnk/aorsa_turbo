@@ -3131,8 +3131,8 @@ c              if (nperp .gt. 1.0) then
       do n = 1, nnoderho
          do m = 1, mnodetheta
 
-            xgiv = capr_flux(n, m) - rt - xwleft
-            ygiv = capz_flux(n, m) - ybottom
+            xgiv = capr_flux(n, m) - capr(1)
+            ygiv = capz_flux(n, m) - y(1)
 
             call intplt(xgiv, ygiv, fout, nnodex, nnodey, eplus,
      &         nxmx, nymx, dx, dy)
