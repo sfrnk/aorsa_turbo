@@ -1,0 +1,129 @@
+# Audit of AORSA2D against its references
+
+Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave equation) and Jaeger 2006 (quasilinear operator), December 2026. The basic equations are implemented correctly. The errors are in how they are applied to an inhomogeneous plasma, in the mapping to the midplane, and in sums and averages.
+
+**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`). Errors 2 to 8 are not corrected in this branch, because they change the gold files.
+
+Line numbers are those of commit 484d4fc. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
+
+## Errors
+
+| | Error | Where | Effect | |
+|---|---|---|---|---|
+| 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M |
+| 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M |
+| 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M |
+| 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M |
+| 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M |
+| 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M |
+| 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M |
+| 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M |
+
+In the sum over modes, 2.6 % remain after the correction of error 6. Part of it is the missing toroidal interval in `total_3d` (`CLAUDE.md`).
+
+### Error 2
+
+With the factor, quasilinear power over `wdot` is closer to 1 for D and e, but not for He3:
+
+| | e | D | He3 |
+|---|---:|---:|---:|
+| 529-JET-ql, now | 0.69 | 0.82 | 1.06 |
+| 529-JET-ql, with √ψ | 0.72 | 1.05 | 1.10 |
+| WHAM-mirror, D, now → with √ψ | | 0.49 → 0.69 | |
+
+A numerical test of the mapping alone loses exactly 1/√ψ. An AORSA source of 2014 has the factor, but commented out (`factor = 1.0`).
+
+### Error 3
+
+AORSA's coordinates (R, Z, φ) are right-handed, so its φ is opposite to that of a g-file (R, φ, Z), and F should enter as -F. The code uses |F|:
+
+- **F < 0** (JET, DIIID-whistler): right.
+- **F > 0** (DIIID-helicon): B_φ is reversed. This is the same as turning the plasma and the antenna upside down. Reversing F in the g-file changes nothing in the output.
+
+**Removing `abs` alone is not a correction.** `aorsa2dMain.F:2388` multiplies Ω by the sign of B₀, although **b** and the rotation matrix already have the direction of B. The two reversals cancel: the result is the old one for the opposite sign of `nphi`, apart from the signs of E_φ and E_β. Both lines have to change: F → -F, and `signb` = 1.
+
+Test: 529-JET-ql with F reversed, against the mirrored equilibrium and antenna in the unchanged code. Geometry and B agree exactly. Difference of the fields (rms; `delta0 = 0.03` to suppress waves that the grid does not resolve):
+
+| | E_x | E_y | E_b |
+|---|---:|---:|---:|
+| Both lines changed | 5 % | 3 % | 9 % |
+| Only `abs` removed | 45 % | 24 % | 59 % |
+| Code now | 50 % | 26 % | 59 % |
+
+The remaining differences are not explained in detail. The Nyquist mode, which the code has for +k only, and the radial position of the antenna are not mirrored. With the `delta0` of the test case, the emitted power differs by 4 % (32x32) and 0.7 % (64x64).
+
+The sign of psi in the g-file does not change the plasma, but it decides what the sign of `nphi` means: `nphi` > 0 is in the direction of the plasma current if psi increases outwards (all test cases), otherwise against it (D).
+
+## Smaller errors
+
+| Error | Where | |
+|---|---|---|
+| `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW | `aorsa2dMain.F:5111` | M |
+| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R |
+| Toroidal modes with \|n\| > 50 have the weight 0, without a message | `aorsa2dSum.f90:23` | R |
+| Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow | `aorsa2dMain.F:2336` | R |
+| Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R |
+| `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R |
+| The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R |
+| The antenna current is divided by the complex frequency ω(1 + iν), if `xnuome` > 0 | `aorsa2dMain.F:2403` | R |
+| Field lines start at the corner of a grid cell (+dx/2, +dy/2), but the result is stored at the grid point | `eqdsk_setup.f:1179` | R |
+| `nmin_sp` scales with the edge density of each species, so it is 0 where that is not given | `aorsa2dMain.F:1976` | R |
+| Single pass absorption is integrated over the whole width of the grid | `aorsa2dMain.F:2433, 3104` | R |
+| Slowing-down ions: σ_xz and σ_yz have the wrong sign for k_par < 0, because only \|k_par\| is used | `slowDown.f:123` | D |
+| Slowing-down ions: always the mass of an alpha particle, and the critical energy is 59 T_e instead of 33 T_e | `slowDown.f:298, 308` | D |
+| Wrong labels: "watts/m" for W, "antenna current" | output | R |
+
+## Inconsistencies inside the code
+
+Each part may be justified, but together they prevent E\*·J, `wdot` and the quasilinear power from agreeing:
+
+- The matrix uses the Z table with dk_par/dl for electrons. `wdot` uses the plain Z function.
+- The quasilinear operator, and the matrix for CQL3D distributions, broaden all harmonics as if l = 1.
+- `delta0` and the collisions in the core and in mirrors are in E\*·J, but not in `wdot`.
+- For species with a CQL3D distribution, the matrix uses k_φ in U, the quasilinear operator the true k_par.
+- Collisions of electrons apply only for ρ > 1 in tokamaks, those of ions everywhere.
+- **`use_new_wdot` contains the one-point reactive terms.** It then agrees with E\*·J and hides error 1.
+- **The discrete curl term does not conserve power.** With `delta0` and `damping` inside E\*·J, emitted minus absorbed power is exactly the power of the curl term: 2 % in 529-JET-ql, 67 % in WHAM-mirror.
+
+## Differences from the papers
+
+| Paper | Code |
+|---|---|
+| Frank 2022, Eq. 4: mirror force in the parallel motion | Not included |
+| Berry 2016: dk_par/dl for all harmonics | Electron table for l = 0 only, with limited range |
+| Brambilla 1994, Smithe: broadening of k_par | Cut off with y₀ = 1.5 and a lower limit of 0.01, which are in no paper |
+| Jaeger 2001: collocation with all modes | One Nyquist mode (+k only). E = 0 at the plasma boundary for all three components |
+| Lau 2018: setup for helicon and whistler waves | Other defaults: `z2_electron = 0`, `use_new_wdot = .false.`, `lmax = 5`, `n_prof_flux = 0`, `nboundary = 1`, `scrape = 100` |
+| Not in any paper | `damping` at high k_perp (multiplies all of σ_zz of the electrons by up to 501), `delta0`, `upshift` |
+
+None of the papers discusses the symmetry of the operator, or compares emitted with absorbed power.
+
+### Misprints in the papers, where the code is right
+
+- Jaeger 2001, Eq. 16: σ₄ and σ₅ need the signed k_par.
+- Jaeger 2006: element (2,1) in Eq. 12, the limits of the angle in Eq. 20 and 21, and the order of E₊ and E₋ in Eq. 8 and 13.
+- Brambilla 1994, Eq. 12 is inverted.
+
+## What agrees
+
+| Part | How it was checked |
+|---|---|
+| Curl-curl coefficients, rotation matrix and its derivatives | D |
+| Hot conductivity, Jaeger 2001 Eq. 15-16 | M: integral along the orbits, 2e-6 |
+| Fields of the whole solver | M: separate Python program, 0.1 % for E_α and E_β and 0.8 % for E_b in 529-JET-ql; about 2 % in WHAM-mirror |
+| Curl-curl applied to a smooth field | M: 0.2 to 0.9 % |
+| Electron table with dk_par/dl, Berry 2016 Eq. A6-A9, and the sign of dk_par/dl | D |
+| Local quasilinear operator and `wdot`, Jaeger 2006 Eq. 14-22, Berry 2016 Eq. B11 | D |
+| B from psi (except for the sign of F), cold S, D, R, L, volumes and averages apart from errors 7 and 8 | D |
+| Power scaling for one mode, emitted power, Poynting vector, Ehst-Karney efficiency, Coulomb logarithm, definitions of E₊ and E₋ | D |
+
+The wave B has the opposite sign of ∇×E/(iω), and the Poynting vector compensates for it.
+
+**Not checked:** `orbit.f`, `CQL3D_SETUP/`, `mets2aorsa.f90` in detail, the root finder in `fourier.f`, plots, and results on several toroidal modes beyond the total power.
+
+## Order of corrections
+
+1. **6, 7, 8 and `total`:** small changes, clear tests. They change the gold files of sums and averages.
+2. **2:** one line. Changes all coefficients for CQL3D.
+3. **3:** two lines. Needs a test case with F > 0 that is better than DIIID-helicon, whose fields are nearly zero.
+4. **1, 4 and 5 together:** the symmetric operator without broadening makes 4 and 5 unnecessary for the matrix. Before it can be the default, it needs several processes, and a converged test case to compare with.

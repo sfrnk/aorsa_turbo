@@ -1,0 +1,276 @@
+# Symmetric form of the wave operator
+
+AORSA evaluates the conductivity only at the point where the current flows. Its reactive part then absorbs or generates power. This note derives a form in which it does not, for all terms of the wave equation, and describes the option `symmetric_op`, which implements the cheapest form (level A below). TORIC had the same error (`doc/Symmetric_operator.md` there, corrected in December 2026).
+
+**Status**
+
+- `symmetric_op = 0` (default) is the old operator, with unchanged results. Options 1 and 2 are for one process only.
+- With `symmetric_op = 2`, emitted and absorbed power agree to 8 digits.
+- That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror, no form tested gives a usable result (see [Measurements](#measurements)).
+
+| `symmetric_op` | Plasma term | Curl and artificial terms |
+|---|---|---|
+| 0 | At the observation point | As before |
+| 1 | Average of both points (level A) | As before |
+| 2 | Average of both points (level A) | Conservative form |
+
+## The rule
+
+Time dependence exp(-iωt), field components in the local frame (α, β, b). All forms of the plasma current can be written as one bilinear form, with **k**₁ for the test function and **k**₂ for the field:
+
+```math
+P=\frac12\,\mathrm{Re}\int dV\sum_{k_1,k_2}E^*_{k_1}\cdot W(\mathbf r;\mathbf k_1,\mathbf k_2)\cdot E_{k_2}\,e^{i(\mathbf k_2-\mathbf k_1)\cdot\mathbf r}
+```
+
+P is the power absorbed by the species. W has a resistive part (from Im Z, the resonant particles) and a reactive part (from Re Z). The reactive part absorbs nothing, for any field, if
+
+```math
+W_{react}(\mathbf r;\mathbf k_1,\mathbf k_2)=-\big[W_{react}(\mathbf r;\mathbf k_2,\mathbf k_1)\big]^H
+```
+
+The resistive part has to be equal to its conjugate transpose, and should not be negative for a Maxwellian. This is a separate condition, see [Damping](#damping-is-not-always-positive).
+
+In a homogeneous plasma only **k**₁ = **k**₂ contributes, and W = σ(**k**), Eq. 15-16 of Jaeger 2001. These equations are correct in the code. They do not say where to evaluate σ in an inhomogeneous plasma.
+
+## The error
+
+AORSA uses W = σ(**r**, **k**₂). With σ_react = iη, where η is Hermitian, the condition above needs η(**k**₁) = η(**k**₂), which is wrong. The false power is, to first order in the gradients,
+
+```math
+\Delta P=-\frac14\int dV\;E^H\cdot\Big[\frac1R\,\frac{\partial}{\partial\mathbf r}\cdot\Big(R\,\frac{\partial\eta}{\partial\mathbf k}\Big)\Big]\cdot E\qquad(\partial/\partial\mathbf r\text{ at constant }k_x,\,k_y,\,n)
+```
+
+- It contains k_par and k_perp. TORIC, which expands in k_perp, has the k_par part only.
+- It is large where Re Z changes quickly: at the cyclotron resonances.
+- **The output does not show it.** The matrix and E\*·J contain the same error, so they agree with the emitted power. With `use_new_wdot = .true.`, `wdot` contains it as well. Only the resonant `wdot` and the quasilinear power do not.
+
+For the field of 529-JET-ql (4 MW, without broadening), the power of the reactive part alone is:
+
+| | σ at the observation point | σ at the source point | Average |
+|---|---:|---:|---:|
+| D | -42.5 kW | +42.5 kW | 6e-13 kW |
+| He3 | -82.1 kW | +82.1 kW | 4e-12 kW |
+
+## Plasma term
+
+### Level A: average of both points
+
+```math
+W_A=\tfrac12\big[\sigma(\mathbf r,\mathbf k_2)+\sigma(\mathbf r,\mathbf k_1)\big]
+```
+
+Both terms are the same tensor (not transposed), so the damping keeps its form. This is TORIC's ½[M(W) + M(W\*)ᴴ]. On the grid, with N modes:
+
+```math
+S(p,q)=\tfrac12\Big[s(\mathbf r_p;\mathbf r_p-\mathbf r_q)+\frac{R_q}{R_p}\,s(\mathbf r_q;\mathbf r_p-\mathbf r_q)\Big],\qquad s(\mathbf r;\mathbf d)=\frac1N\sum_k\sigma(\mathbf r,\mathbf k)\,e^{i\mathbf k\cdot\mathbf d}
+```
+
+The current at **r**_p is the sum of S(p,q)·E(q) over q. σ must be in the local frame here: the first index belongs to the frame at p and the second to the frame at q. The factor R_q/R_p is the ratio of the volumes. Averaging the matrix in the lab frame, or without this factor, is wrong.
+
+### Level B: product of Bessel functions
+
+Level A has k_perp of one mode in both Bessel functions. The particle has J_l(k₁) where it gives energy to the wave and J_l(k₂) where it takes it (Jaeger 2006, Eq. 10-12), and **r** is its guiding centre. With u = v_perp/α, α² = 2T/m and the angle φ of **k**_perp:
+
+```math
+\mathbf g_l(\mathbf k,u)=\begin{pmatrix}u\,(J^+\cos\varphi-iJ^-\sin\varphi)\\u\,(J^+\sin\varphi+iJ^-\cos\varphi)\\J_l\end{pmatrix}e^{il\varphi},\qquad J^\pm=\tfrac12(J_{l-1}\pm J_{l+1}),\quad J_l=J_l(k_\perp u\,\alpha/\Omega)
+```
+
+Let A = g_α E_α + g_β E_β and B = g_b E_b for each mode. Then
+
+```math
+E^*_{k_1}\cdot W_B\cdot E_{k_2}=-\frac{2i\varepsilon_0\omega_p^2}{\alpha}\sum_l\int_0^\infty\!du^2\,e^{-u^2}\;\begin{pmatrix}A_1\\B_1\end{pmatrix}^{\!H}\tfrac12\big[\mathcal Z_l(k_{\parallel1})+\mathcal Z_l(k_{\parallel2})\big]\begin{pmatrix}A_2\\B_2\end{pmatrix}
+```
+
+```math
+\mathcal Z_l(k_\parallel)=\frac1{k_\parallel}\begin{pmatrix}Z&1+\zeta Z\\1+\zeta Z&\zeta(1+\zeta Z)\end{pmatrix},\qquad\zeta=\frac{\omega-l\Omega}{k_\parallel\alpha},\qquad\mathrm{Im}\,Z=\mathrm{sgn}(k_\parallel)\sqrt\pi\,e^{-\zeta^2}
+```
+
+- For **k**₁ = **k**₂ the integral over u gives exp(-λ) I_l(λ) and this is Eq. 15-16 of Jaeger 2001.
+- The resistive part is the kernel of `wdot` and of the quasilinear operator (Jaeger 2006, Berry 2016). So **E\*·J = `wdot` for each species**, not only in total.
+- Near 1 + ζZ for large ζ use the asymptotic series. Otherwise cancellation spoils modes with k_par = 0.
+
+### Level C: mean k_par
+
+For a linear change of Ω along B, a particle that moves from s′ to s in the time t collects the phase lΩt with Ω at the midpoint (s+s′)/2. In the bilinear form this is the homogeneous response with the mean of both k_par:
+
+```math
+W_C:\quad\tfrac12\big[\mathcal Z_l(k_{\parallel1})+\mathcal Z_l(k_{\parallel2})\big]\;\to\;\mathcal Z_l\big(\tfrac12(k_{\parallel1}+k_{\parallel2})\big)
+```
+
+This is exact for a linear gradient. Levels A and B agree with it up to (Δk_par)²/8 ∂²Z/∂k_par², the old operator only to zeroth order. The mean does not separate into a function of **k**₁ times one of **k**₂, which makes level C expensive.
+
+## Gradient terms along B
+
+The same exact response can be written with σ at one end of the path. This is where the broadening of ions (Brambilla 1994, Smithe) and dk_par/dl in the electron table (Berry 2016) come from:
+
+```math
+\frac{Z}{k_\parallel\alpha}\;\to\;i\int_0^\infty\!dt\;\exp\Big[i(\omega-l\Omega)t-\frac{\alpha^2}4\Big(k_\parallel t\mp\frac{l\,\Omega'}2\,t^2\Big)^{\!2}\Big],\qquad\Omega'=\mathbf b\cdot\nabla\Omega
+```
+
+**The upper sign (-) belongs to the observation point, the lower (+) to the source point.** So in the average there are two correct choices:
+
+1. No gradient terms. The average already contains the first-order effect. `symmetric_op` does this (it sets `nzfun = 0`, also for the electrons).
+2. Gradient terms with opposite signs in the two halves. Then both halves are exact. The split into damping and reactive power is no longer that of Im Z and Re Z.
+
+With the same sign in both halves the first-order error comes back. Test in 1D against the exact kernel, for random wave packets, with γ = lΩ′/(2αk_par²) and a spectrum of half width Δk. Mean error of the complex power in %:
+
+| γ | Δk/k_par | One point | Average | Average, same signs | Average, opposite signs |
+|---:|---:|---:|---:|---:|---:|
+| 0.02 | 0.3 | 1.67 | 0.16 | 2.03 | 0.00 |
+| 0.1 | 0.3 | 2.58 | 0.12 | 2.62 | 0.00 |
+| 0.3 | 0.3 | 0.55 | 0.04 | 0.44 | 0.00 |
+
+The formula for ΔP agrees with these data within about 4 % of ΔP.
+
+**Limit of choice 1:** where k_par goes to zero, γ becomes large and the average is no longer a good approximation. The resonance of such modes is thinner than the grid spacing. In 529-JET-ql, E\*·J of He3 at single points then depends on the fifth digit of B. Choice 2 would avoid this and is not implemented.
+
+The broadening in the code is a further problem: it uses |Ω′| and |l|, so its direction is right in only half of the plane (`audit.md`).
+
+## Curl term
+
+The coefficients of E - ∇×∇×E/k₀² in `wave_point` are right, but the product rule does not hold for collocation with smoothed derivatives of the rotation matrix, so the discrete curl term absorbs or generates power. Conservative form, with **K** the spectral curl of the lab components on the whole grid and V = R the volume:
+
+```math
+\mathbf E-\frac1{k_0^2}\,V^{-1}K^HVK\,\mathbf E
+```
+
+Its power is Im(E^H V E - |V^½ K E|²/k₀²) = 0. In the lab frame (x, y, φ), with E the lab components, G_x and G_y the matrices of ∂/∂x and ∂/∂y between grid points, and p = (i, j), q = (i′, j′), the elements of C = V⁻¹KᴴVK are:
+
+```math
+\begin{aligned}
+C_{xx}&=\delta_{ii'}(G_y^HG_y)_{jj'}+k_\varphi^2\,\delta_{pq}&
+C_{xy}&=-(G_y)^*_{j'j}\,(G_x)_{ii'}\\
+C_{yy}&=\delta_{jj'}\frac1{R_i}(G_x^HRG_x)_{ii'}+k_\varphi^2\,\delta_{pq}&
+C_{yx}&=-\frac{R_{i'}}{R_i}(G_y)_{jj'}\,(G_x)^*_{i'i}\\
+C_{\varphi\varphi}&=\delta_{ii'}(G_y^HG_y)_{jj'}+\delta_{jj'}R_{i'}(G_x^HR^{-1}G_x)_{ii'}&&\\
+C_{x\varphi}&=i\,k_\varphi(i)\,\frac{R_{i'}}{R_i}\,\delta_{jj'}(G_x)_{ii'}&
+C_{\varphi x}&=-i\,k_\varphi(i')\,\delta_{jj'}(G_x)^*_{i'i}\\
+C_{y\varphi}&=i\,k_\varphi\,\delta_{ii'}(G_y)_{jj'}&
+C_{\varphi y}&=-i\,k_\varphi\,\delta_{ii'}(G_y)^*_{j'j}
+\end{aligned}
+```
+
+There is no factor R_i′/R_i in C_φx. All elements are products of 1D matrices, so this is cheaper than the old form and needs no derivatives of the rotation matrix.
+
+## Artificial terms
+
+`delta0` and `damping` were part of σ. `damping` multiplies all of σ_zz of the electrons, including its reactive part, by up to 1 + `damping` = 501 at high k_perp. An average of two rates can generate power: the matrix (0, a/2; a/2, a) has a negative eigenvalue. Instead, with a coefficient c(**r**) ≥ 0 and a function h(**k**) ≥ 0:
+
+```math
+T(p,q)=\sqrt{\frac{R_q}{R_p}}\,\sqrt{c_p\,c_q}\;\frac1N\sum_kh(\mathbf k)\,e^{i\mathbf k\cdot(\mathbf r_p-\mathbf r_q)}\qquad\Rightarrow\qquad P=\frac N2\sum_kh(\mathbf k)\,\Big|\big(\sqrt{cV}E\big)_k\Big|^2\ge0
+```
+
+| Term | h | c | Acts on |
+|---|---|---|---|
+| `delta0` | `delta0` k²/k₀², with k_φ² | ε₀ω times the number of species | α, β, b; absorbs |
+| `damping` | `damping` κ/(1+κ), κ = (k/k_cutoff)¹⁶ | i ε₀ω_pe²/ω | b; reactive, absorbs nothing |
+
+These are not the same terms as before: `delta0` now has k² instead of k_perp², and `damping` is the inertia of cold electrons instead of a multiple of σ_zz. Both are choices, not derived from anything.
+
+## Power balance and consistency
+
+For any solution, up to rounding:
+
+```math
+-\frac12\mathrm{Re}\int dV\,E^*\cdot J_{ant}=\sum_s\frac12\mathrm{Re}\int dV\,E^*\cdot J_s+P_{\delta_0}
+```
+
+- **Current:** J_s must come from the same operator. The second half is, for each mode, a sum over the source points, then a transform back: J(**r**_p) = 1/(2R_p) Σ_k exp(i**k**·**r**_p) 1/N Σ_q R_q σ(**r**_q,**k**)·E_q exp(-i**k**·**r**_q).
+- **`wdot` and the quasilinear coefficients** need no change. Re[...] of their one-sided form is the average of both k_par. They must use the same Z as the matrix, so no broadening with `symmetric_op`.
+- **`use_new_wdot`** contains the one-point reactive terms and is not allowed together with `symmetric_op`.
+- **Non-Maxwellian f:** level A holds without change, with the principal value as reactive and the residue as resistive part. f must be the one of the point where σ is evaluated. Not tested.
+
+## Damping is not always positive
+
+The average ½[D(k₁) + D(k₂)] of the damping, which is in levels A and B, in `wdot` and in the quasilinear operator, can be negative for a field with a wide spectrum of k_par. This does not violate the power balance, but such a field is amplified. The smallest eigenvalue of the damping matrix (level B) in WHAM-mirror is -0.2 (e) and -0.3 to -0.35 (D) of the largest.
+
+A geometric mean √(D(k₁)D(k₂)) is never negative, but it is not more accurate. Resonant damping of the saved fields in kW:
+
+| | Average (= `wdot`) | Geometric | Geometric, k_par of equal sign only | Level C |
+|---|---:|---:|---:|---:|
+| 529-JET-ql, D | 1045 | 1029 | 1029 | 1042 |
+| 529-JET-ql, He3 | 3338 | 3406 | 3427 | 3392 |
+| WHAM-mirror, e | 179 | 213 | 203 | 234 |
+| WHAM-mirror, D | 101 | 181 | 391 | 104 |
+
+So the geometric mean is not recommended. In a tokamak the average is good enough. In a mirror the spectrum of k_par is wide, and the remedy is probably level C or a better resolution.
+
+## Measurements
+
+All numbers are in % of the emitted power. In a consistent and resolved solution, E\*·J plus the artificial terms is 100, and E\*·J agrees with the resonant damping of the same field. In options 0 and 1 E\*·J contains the artificial terms.
+
+**529-JET-ql, `nphi = -14`:**
+
+| Modes | `symmetric_op` | E\*·J: e | D | He3 | Sum | Artificial | Resonant damping, sum |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 32x32 | 0 | 3.6 | 17.9 | 76.4 | 98.3 | | 102.1 |
+| | 1 | 3.7 | 21.0 | 71.9 | 97.0 | | 94.8 |
+| | 2 | 3.3 | 22.8 | 72.0 | 98.1 | 1.9 | 97.3 |
+| | Level B | 3.1 | 22.7 | 72.4 | 98.1 | 1.9 | 98.1 |
+| 48x48 | 0 | 4.7 | 26.5 | 56.1 | 88.8 | | 84.4 |
+| | 1 | 5.1 | 33.3 | 49.8 | 89.5 | | 80.0 |
+| | 2 | 4.3 | 48.8 | 38.5 | 91.6 | 8.4 | 85.6 |
+| 64x64 | 0 | 5.4 | 14.9 | 76.3 | 97.8 | | 97.5 |
+| | 1 | 6.5 | 24.4 | 64.4 | 97.0 | | 86.4 |
+| | 2 | 5.7 | 32.8 | 52.9 | 91.5 | 8.5 | 84.4 |
+| | Level B | 6.0 | 36.6 | 48.4 | 91.0 | 9.1 | 91.0 |
+| 96x96 | 0 | 9.3 | 14.5 | 68.0 | 94.5 | | 85.0 |
+| | 1 | 11.1 | 22.5 | 59.1 | 96.0 | | 92.2 |
+| | 2 | 6.7 | 22.7 | 54.8 | 84.3 | 15.7 | 97.2 |
+
+- The old operator gives D the least power on every grid. With `nphi = +14` it is the same: 16.5 → 19.9 % at 32x32, 14.9 → 39.2 % at 64x64.
+- **No operator is converged.** The power of D changes by a factor of 2 from one grid to the next. So the table shows how sensitive the result is, not how large the error is in a resolved run.
+- The artificial terms are not the reason. Without them (`delta0 = damping = 0`), D has 14.4, 24.5 and 37.6 % at 64x64 modes with options 0, 1 and 2.
+- Level A and level B agree within 3 % (`nphi = -14`) and 7 % (+14) in the fields at 32x32, but differ by 49 % and 44 % at 64x64, where more short waves appear. There the Bessel functions of level B matter.
+
+**WHAM-mirror, sums only:**
+
+| Modes, `nphi` | `symmetric_op` = 0: E\*·J / damping | 2: E\*·J / damping | Level B: e | D | Artificial |
+|---|---:|---:|---:|---:|---:|
+| 16x32, 1 | 169 / 491 | 94 / 329 | 17.5 | 75.6 | 7.0 |
+| 16x32, -1 | 80 / 188 | 82 / 646 | 103.7 | -39.0 | 35.3 |
+| 32x64, 1 | 175 / 2687 | 35 / 123 | 17.6 | 64.9 | 17.5 |
+| 32x64, -1 | 184 / 2108 | 28 / 186 | 154.9 | -172.7 | 117.8 |
+
+- The old result is not usable: E\*·J is up to 1.8 times the emitted power, and the resonant damping up to 27 times.
+- Option 2 balances the power, but E\*·J and damping still disagree.
+- Level B makes them equal and then shows the next problem: for `nphi = -1` the average damping amplifies the field.
+
+## Implementation
+
+| Where | What |
+|---|---|
+| `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
+| `add_curl`, `add_conservative` | Curl and artificial terms for options 1 and 2 |
+| `wave_currents`, `source_modes` | Current with both halves |
+| `wave_artificial` | Power of `delta0` |
+| `power_balance` in `aorsa2dMain.F` | Prints emitted power, E\*·J and `wdot` of each species, before the scaling to `prfin` |
+
+The fill takes about twice as long, the solution does not change. 529-JET-ql with 96x96 modes and 12 threads: fill 1.7 s (option 0), 3.2 s (1), 3.6 s (2), solution 27 s.
+
+The solver is the same: with damping the matrix is not Hermitian. `checkx`, `checky` and `checkz` still use the old equations, so they do not vanish with this option.
+
+**Several processes (not written).** A point gives a row and a column of the matrix. The rows are exchanged along `comm_col` as now. The columns need a second exchange along `comm_row`, so twice the data is sent. `rowscale` can be calculated only after both are added.
+
+**Level B (not in the code).** As a full matrix it costs about as much as one LU for every harmonic and every u, 10 to 100 in total. It is much cheaper to solve it iteratively: GMRES, with the LU of level A as preconditioner and level B applied by sums over modes. The test program needed 9 iterations (JET, 32x32), 21 or 22 (64x64) and 54 to 86 (WHAM).
+
+## Checks
+
+| Check | Result |
+|---|---|
+| Fortran: emitted = absorbed power, option 2 | 100.00000 % in 529-JET-ql (32 to 96 modes) and WHAM-mirror (16x32 and 32x64) |
+| Fortran against an independent Python program, E_α and E_β | 0.06 % (old operator), 0.8 % (options 1 and 2, and `nzfun = 0`). The latter is due to the 5 digits of B that Python reads |
+| Level B: C program against the full matrix | 8e-7 or better |
+| Level B for **k**₁ = **k**₂ against σ | 7 digits |
+| Number of threads, 1 or 3 | Identical fields |
+| `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
+
+No regression test covers `symmetric_op` yet.
+
+## Open points
+
+- Gradient terms with opposite signs (choice 2), for modes with small k_par
+- Mirrors: level C, and the effect of resolution
+- Several processes, and level B in the code
+- Collisions, CQL3D distributions and `upshift` other than 1 together with `symmetric_op`: not tested
+- The artificial terms absorb more at higher resolution, because k² grows. `delta0` should be chosen again for option 2
