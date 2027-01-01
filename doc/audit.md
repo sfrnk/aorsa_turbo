@@ -21,7 +21,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 
 ### Error 6
 
-With the factor removed, DIIID-whistler absorbs 0.97 MW (sum over the torus, `total_3d`) for `prfin` = 1 MW, before 0.57 MW. In a mirror R₀ = 0, so the sum was not scaled at all: WHAM-mirror-sym had 0.6 kW instead of 100 kW, now 99.6 kW. The remaining difference is partly the missing toroidal interval in `total_3d` (`CLAUDE.md`).
+With the factor removed, DIIID-whistler absorbs 0.97 MW (sum over the torus, `total_3d`) for `prfin` = 1 MW, before 0.57 MW. In a mirror R₀ = 0, so the sum was not scaled at all: WHAM-mirror-sym had 0.6 kW instead of 100 kW, now 99.6 kW. In both, the integral `total_3d` had the error of `total` (see the smaller errors) and left out the last of the 200 toroidal intervals. With that corrected too, WHAM-mirror-sym has 100.00 kW. DIIID-whistler still has 0.97 MW, because the fields come from `fpm` with 5 digits and the reactive power is 4e4 times the absorbed power. Its table in `out_swim`, from the powers of the modes, has 1.000 MW.
 
 ### Error 7
 

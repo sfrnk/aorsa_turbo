@@ -127,8 +127,10 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - With one toroidal mode, the plasma current `xjpx`, `xjpy`, `xjpz` in `fpm` and `bharvey_3d` and the Poynting vector
   `spx`, `spy`, `spz` (plots, `Poynting_2D.vtk`) are not scaled to `prfin`, unlike the fields next to them.
 - `aorsa2dSum.f90`: the Poynting vector in `E_sum_3D.vtk` is calculated before the fields are scaled to `prfin`;
-  `total_3d` leaves out the last toroidal interval (0.5 % of the torus); `kshift` is one grid point (1.8 degrees) too
-  large in half of the plane, so the toroidal pictures have a jump. All three are marked in the source.
+  `kshift` is one grid point (1.8 degrees) too large in half of the plane, so the toroidal pictures have a jump. Both are
+  marked in the source.
+- The mode sum reads fields with 5 digits from `fpm`. Where the reactive power is much larger than the absorbed power
+  (4e4 times in DIIID-whistler), `ptotal` in `out16` is a few percent off. The table in `out_swim` is right.
 - The velocity in the head of `out_cql3d.coef3` and `coef4` is never set. It is that of CQL3D for species 2 to 4, but
   that of `ql_myra_write` for electrons and species 1.
 - `igeom = 2` (Solovev) cannot run: it uses `capr`, `y` and `rlim` before they are set.

@@ -326,24 +326,17 @@ contains
     real function total_3d(f, region)
       real, intent(in) :: f(:, :, :)
       logical, intent(in), optional :: region(:, :)
-      real :: dx, dy, dphi
-      integer :: i, j, k
+      integer :: i, j
       total_3d = 0.0
-      do k = 1, nphi3d - 1                                   ! without the last interval (known bug)
-         dphi = phi3d(k+1) - phi3d(k)
-         do i = 1, nnodex - 1
-            dx = capr(i+1) - capr(i)
-            do j = 1, nnodey - 1
-               dy = capz(j+1) - capz(j)
-               if (present(region)) then
-                  if (.not. region(i, j)) cycle
-               end if
-               total_3d = total_3d + dx*dy*dphi*(capr(i)*f(i, j, k) + capr(i+1)*f(i+1, j, k) &
-                    + capr(i)*f(i, j+1, k) + capr(i+1)*f(i+1, j+1, k) + capr(i)*f(i, j, k+1) &
-                    + capr(i+1)*f(i+1, j, k+1) + capr(i)*f(i, j+1, k+1) + capr(i+1)*f(i+1, j+1, k+1))/8.0
-            end do
+      do j = 1, nnodey
+         do i = 1, nnodex
+            if (present(region)) then
+               if (.not. region(i, j)) cycle
+            end if
+            total_3d = total_3d + capr(i)*sum(f(i, j, :))
          end do
       end do
+      total_3d = total_3d*(capr(2) - capr(1))*(capz(2) - capz(1))*2.0*pi/nphi3d
     end function total_3d
 
     ! --- toroidal cross-section ---
