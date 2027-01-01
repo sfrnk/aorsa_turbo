@@ -3789,7 +3789,8 @@ c           if(nnode_local .le. 0)xjprl(i,j) = redotj_ehst(i,j)
      &        capr, rt, nxmx, nymx , j_cur_max)
       end if
 
-      xjtot = total(xjprl)
+*     a current is the integral over the area, without R
+      xjtot = sum(xjprl(1:nnodex, 1:nnodey)) * dx * dy
 
       do is = 0, 6
          p_sp(is) = total(wdot_sp(:,:,is))
