@@ -577,7 +577,7 @@ Plus the smaller errors in `audit.md`, which are all corrected as well. One matt
 | | after | 10.7, 89.3 (100 kW) | 153.7, 114.6 | 1.07, 1.09 |
 | | after, with negative B and F | | | 0.83, 0.93 |
 
-The power split changes little, because the corrections of errors 4 and 5 act against each other in these cases. What changes most are the quasilinear coefficients, the integrated profiles and the flows. The rows "with negative B and F" are from a copy that does not set them to zero (end of the smaller errors in `audit.md`). In WHAM-mirror `wdot` still does not fit to E\*·J. That is error 1, and only the symmetric operator corrects it.
+The power split changes little, because the corrections of errors 4 and 5 act against each other in these cases. What changes most are the quasilinear coefficients, the integrated profiles and the flows. The rows "with negative B and F" are the code as it is now: it no longer sets them to zero, because CQL3D accepts negative values (end of the smaller errors in `audit.md`). In WHAM-mirror `wdot` still does not fit to E\*·J. That is error 1, and only the symmetric operator corrects it.
 
 **Known bugs in `CLAUDE.md`** that matter for mirrors and for this work:
 

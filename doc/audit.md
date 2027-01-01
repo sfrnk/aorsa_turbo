@@ -70,7 +70,7 @@ In WHAM half of the power of D and most of that of the electrons is at ρ > 1, w
 | 65 x 129, negative values kept | 0.82 | 0.97 | 1.03 | 1.02 |
 | 129 x 257, negative values kept | 0.88 | 1.01 | 1.03 | 1.01 |
 
-This step is still in the code: a Fokker-Planck code may need B and F ≥ 0, so what to do is a decision for the user. An AORSA source of 2014 has the factor √ψ, but commented out (`factor = 1.0`).
+This step is no longer in the code since January 2027, because CQL3D accepts negative values. "As in the code" in the table means before that. An AORSA source of 2014 has the factor √ψ, but commented out (`factor = 1.0`).
 
 ### Error 3
 
@@ -143,7 +143,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | Error | Where | | State |
 |---|---|---|---|
 | `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW. Now the sum over the grid points, as in the power balance. Powers in WHAM-mirror are 6 % smaller, tokamaks do not change | `aorsa2dMain.F:5111` | M | corrected |
-| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin. Quasilinear power over `wdot` in 529-JET-ql: 0.84 (e), 1.18 (D), 1.23 (He3), before 0.78, 1.20 and 1.30. WHAM-mirror: 0.25 and 0.54 (D). What is left above 1 comes from setting negative B and F to zero, see below | `ql_operator.f90`, `midplane_bins` | R | corrected |
+| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin. Quasilinear power over `wdot` in 529-JET-ql: 0.84 (e), 1.18 (D), 1.23 (He3), before 0.78, 1.20 and 1.30. WHAM-mirror: 0.25 and 0.54 (D). What was left above 1 came from setting negative B and F to zero, see below | `ql_operator.f90`, `midplane_bins` | R | corrected |
 | Toroidal modes with \|n\| > 50 have the weight 0, without a message. Now the range follows `nphi_array`, up to 1023. DIIID-whistler with the modes -62 and -65 had no power in the sum | `aorsa2dSum.f90:23` | R | corrected |
 | Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow. ν\* and the flows change by factors | `aorsa2dMain.F:2336` | R | corrected |
 | Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5. No test shows this, because the driven current is always zero (`CLAUDE.md`). In a copy that calculates it, the total in 529-JET-ql changes by 3 %, the profile by up to 7 % | `aorsa2dMain.F:3474, 5488` | R | corrected |
@@ -158,7 +158,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | The fields on the (ρ, θ) grid (`eplus_flux`, `eminus_flux`, `xkperp_flux`, `bmod_flux`) are taken half a cell away from their position, as in error 8. Found in January 2027. Error of B there: 1.2 % in 529-JET-ql, 9 % in WHAM-mirror, now below 0.01 %. Only for plots and `mchoi` | `aorsa2dMain.F:3100` | M | corrected |
 | Wrong labels: "watts/m" for W, "antenna current". These powers and forces are integrals over R and Z only, so they are per radian: now W/rad and N/rad. The antenna current is the integral of \|J\| around the whole torus | output | R | corrected |
 
-**Quasilinear power after all corrections.** `ql_operator.f90` sets negative B and F to zero after the flux surface average. Quasilinear power over `wdot` (bins with ρ < 1) with this step, and in a copy without it:
+**Quasilinear power after all corrections.** `ql_operator.f90` used to set negative B and F to zero after the flux surface average. Quasilinear power over `wdot` (bins with ρ < 1) with this step, and without it, as it is now:
 
 | Case | Velocity mesh | e, D, He3 | The same with negative B and F |
 |---|---|---:|---:|
@@ -167,7 +167,7 @@ This is less than the estimate in the table above (704 to 985 kW), which was mad
 | WHAM-mirror (e, D) | 33x65 | 1.07, 1.09 | 0.83, 0.93 |
 | | 65x129 | 1.31, 1.27 | 0.91, 0.96 |
 
-So the operator is consistent with `wdot`, and the step adds power that grows with the velocity mesh. It is kept, because a Fokker-Planck code may need B and F ≥ 0.
+So the operator is consistent with `wdot`, and the step added power that grows with the velocity mesh. It was removed, because CQL3D accepts negative values. Another Fokker-Planck code may need B and F ≥ 0.
 
 ## Inconsistencies inside the code
 

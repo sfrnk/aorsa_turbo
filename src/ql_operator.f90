@@ -211,15 +211,17 @@ contains
        wdot(i, j) = res(1, ip); fx0(i, j) = res(2, ip); fy0(i, j) = res(3, ip); fz0(i, j) = res(4, ip)
     end do
 
+    ! B and F can be negative: the sum over pairs of modes is not positive at every velocity. They
+    ! used to be set to zero there, which added power.
     bqlavg = 0; cqlavg = 0; eqlavg = 0; fqlavg = 0
     do n = 1, nnoderho
        if (vol(n) == 0) cycle
        a = dldbavg(n)
        do mi = 1, nupar
-          bqlavg(:, mi, n) = max(0._r8, qvol(:, 1, mi, n)/vol(n)*a)
+          bqlavg(:, mi, n) = qvol(:, 1, mi, n)/vol(n)*a
           cqlavg(:, mi, n) = qvol(:, 2, mi, n)/vol(n)*a
           eqlavg(:, mi, n) = qvol(:, 3, mi, n)/vol(n)*a
-          fqlavg(:, mi, n) = max(0._r8, qvol(:, 4, mi, n)/vol(n)*a)
+          fqlavg(:, mi, n) = qvol(:, 4, mi, n)/vol(n)*a
        end do
     end do
 

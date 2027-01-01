@@ -1083,11 +1083,11 @@ end subroutine fieldws
       end if
     end function at_rho
 
-    ! in eV. b: B in cgs units, u: u_parallel (the .001 avoids 0)
+    ! in eV, zero where B < 0. b: B in cgs units, u: u_parallel (the .001 avoids 0)
     elemental real function energy_kick(b, u)
       real(real64), intent(in) :: b
       real, intent(in) :: u
-      energy_kick = real((xmi/q)*sqrt(2.*b/(abs(u + .001)*vc_cgs))*1.0e-04, real32)
+      energy_kick = real((xmi/q)*sqrt(2.*max(b, 0._real64)/(abs(u + .001)*vc_cgs))*1.0e-04, real32)
     end function energy_kick
   end subroutine velocity_space_pages
 
