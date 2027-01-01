@@ -57,7 +57,7 @@ contains
     real(r8), allocatable, dimension(:) :: dper, gpar, fperp, upara
     integer, allocatable :: ip_i(:), ip_j(:), n0(:), m0(:, :)
     integer, allocatable :: list(:), turn(:), added(:)       ! order of the work, see make_list
-    real(r8) :: duperp, dupara, alpha, vc, u0, emax, bratio, psic, qlcoeff, wd, wall, fx, fy, xmax, kmax
+    real(r8) :: duperp, dupara, alpha, vc, u0, emax, bratio, qlcoeff, wd, wall, fx, fy, xmax, kmax
     real(r8) :: a, count_res, count_pts
     integer :: nwork, i, j, k, l, n, ni, mi, ip, nnode, npt
     logical :: want_all
@@ -138,7 +138,7 @@ contains
     call profend('QL setup')
     call profstart('QL points')
     !$omp parallel default(shared) private(w, pt, ratio, dfdup, dfdupar, df0up, df0upar, dper, gpar, fperp, &
-    !$omp    n0, m0, alpha, vc, u0, emax, bratio, psic, qlcoeff, wd, wall, fx, fy, a, i, j, k, n, ip, ni, mi) &
+    !$omp    n0, m0, alpha, vc, u0, emax, bratio, qlcoeff, wd, wall, fx, fy, a, i, j, k, n, ip, ni, mi) &
     !$omp    reduction(+: count_res, count_pts)
     allocate(w)
     call new_work(w, md%nk, sp, nnode)
@@ -155,8 +155,6 @@ contains
        u0 = vc/alpha
        emax = 0.5_r8*xm*vc**2
        bratio = min(1._r8, bmod_mid(i, j)/bmod(i, j))
-       psic = 1.e10_r8
-       if (bratio /= 0) psic = 1/bratio                      ! bounce average factor
 
        if (sp%maxwellian) then
           do ni = 1, nuper
@@ -191,7 +189,7 @@ contains
              k = added(n)
              if (k == turn(l)) exit
           end do
-          call add_point(qlcoeff, psic, n0, m0, ratio, w%used, w%q, qvol(1, 1, 1, n))
+          call add_point(qlcoeff, bratio, n0, m0, ratio, w%used, w%q, qvol(1, 1, 1, n))
           !$omp atomic write seq_cst
           added(n) = k + 1
        end if
@@ -366,22 +364,26 @@ contains
       end do
     end subroutine midplane_bins
 
-    subroutine add_point(f, psic, n0, m0, ratio, used, q, qvol)
-      real(r8), intent(in) :: f, psic, ratio(nuper, nupar), q(nuper, 4, nupar)
+    ! Adds B, C, E and F of a grid point to the bins of its flux surface. The factors map them to the
+    ! midplane (Jaeger 2006, Eq. 23, with psi = B/Bmid = 1/bratio): local u_perp is sqrt(psi) times
+    ! as large, so a midplane bin gets sqrt(psi) times as many of the local mesh points.
+    subroutine add_point(f, bratio, n0, m0, ratio, used, q, qvol)
+      real(r8), intent(in) :: f, bratio, ratio(nuper, nupar), q(nuper, 4, nupar)
       integer, intent(in) :: n0(nuper), m0(nuper, nupar)
       logical, intent(in) :: used(nupar)
       real(r8), intent(inout) :: qvol(nuper, 4, nupar)
-      real(r8) :: fc, fe, ff
+      real(r8) :: fb, fe, ff
       integer :: ni, mi, n, m
-      fc = f/sqrt(psic); fe = f/psic; ff = f/psic**1.5_r8
+      if (bratio <= 0) return                                ! no midplane
+      fb = f/sqrt(bratio); fe = f*sqrt(bratio); ff = f*bratio
       do mi = 1, nupar
          if (.not. used(mi)) cycle
          do ni = 1, nuper
             m = m0(ni, mi)
             if (m < 1) cycle
             n = n0(ni)
-            qvol(n, 1, m) = qvol(n, 1, m) + f*q(ni, 1, mi)
-            qvol(n, 2, m) = qvol(n, 2, m) + fc*ratio(ni, mi)*q(ni, 2, mi)
+            qvol(n, 1, m) = qvol(n, 1, m) + fb*q(ni, 1, mi)
+            qvol(n, 2, m) = qvol(n, 2, m) + f*ratio(ni, mi)*q(ni, 2, mi)
             qvol(n, 3, m) = qvol(n, 3, m) + fe*ratio(ni, mi)*q(ni, 3, mi)
             qvol(n, 4, m) = qvol(n, 4, m) + ff*ratio(ni, mi)**2*q(ni, 4, mi)
          end do

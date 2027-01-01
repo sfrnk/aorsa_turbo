@@ -48,8 +48,8 @@ test/WHAM-mirror-sym/test.sh        # 1 rank, 6 seconds: symmetric_op = 1 and nz
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
 - WHAM-mirror splits its deuterium over ions 1-6: `wdot` of each must be proportional to its density. 529-JET-ql,
   529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
-  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.8-0.9 (D), 1.1 (He3); WHAM 0.14
-  (e), 0.49 (D). Do not tune the code to close these gaps.
+  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.8 (e), 1.0-1.1 (D), 1.2-1.3 (He3); WHAM
+  0.22 (e), 0.69 (D), because much of its power is at rho > 1. Do not tune the code to close these gaps.
 - WHAM-mirror is a cavity on the side of a sharp resonance (`doc/symmetric_operator.md`). Small changes of the grid,
   the density or the operator move its powers a lot. Do not use it to study convergence.
 - For a change that should not alter results, compare all output files with those of the old binary: `test/bench.py CASE
@@ -117,6 +117,9 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `ql_operator.f90` sets `bratio` (midplane B over local B) to 1 without a warning where B is below its midplane value.
   In a mirror with ripples in the central cell this can be half of the volume. B, C, E and F are wrong there: particles
   trapped away from the midplane have no midplane pitch angle.
+- `ql_operator.f90` sets negative B and F to zero after the flux surface average. This adds quasilinear power: 12 %
+  (D) and 27 % (He3) in 529-JET-ql, and more on a finer velocity mesh. Without it the quasilinear power converges to
+  `wdot` (`doc/audit.md`, error 2). Kept, because a Fokker-Planck code may need B and F >= 0: a choice for the user.
 - `rho_ant` in `aorsa2dMain.F` divides by `min(capr(i), 1.e-3)`; `max` was meant. No effect now, `rho_ant` is not used.
 - With one toroidal mode, the plasma current `xjpx`, `xjpy`, `xjpz` in `fpm` and `bharvey_3d` and the Poynting vector
   `spx`, `spy`, `spz` (plots, `Poynting_2D.vtk`) are not scaled to `prfin`, unlike the fields next to them.
@@ -132,12 +135,10 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - With `curved_ant` and `rant` > 0 the antenna is at the flux surface of the grid point next to `rant`, not at `rant`.
   It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET).
 
-### Errors from the audit (not corrected)
+### Errors from the audit
 
-`doc/audit.md` compares the code with the papers. Its errors 2 to 8 and all smaller errors but one are still in the
-code, because correcting them changes the gold files; the order is at its end. Important for CQL3D: error 2, a missing
-factor in the mapping of B, C, E and F to the midplane (quasilinear power 4 to 22 % too small in 529-JET-ql, more in a
-mirror).
+`doc/audit.md` compares the code with the papers. They are corrected one by one; the column "State" shows which are
+still open.
 Errors 4 and 5 are corrected for the matrix and the currents with `symmetric_op` and `nzfun = 1`, not for `wdot` and the
 quasilinear coefficients.
 

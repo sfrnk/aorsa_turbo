@@ -11,7 +11,7 @@ Line numbers are those of commit 484d4fc. Powers were measured before the antenn
 | | Error | Where | Effect | | State |
 |---|---|---|---|---|---|
 | 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M | `symmetric_op = 1` |
-| 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | open |
+| 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | **corrected** |
 | 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | open |
 | 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
 | 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
@@ -50,15 +50,27 @@ In DIIID-whistler much of the power is at the plasma boundary, which the interpo
 
 ### Error 2
 
-With the factor, quasilinear power over `wdot` is closer to 1 for D and e, but not for He3:
+Corrected in `add_point`. The factor follows from the number of local velocity mesh points in a midplane bin. Quasilinear power over `wdot` (sums over all grid points; 33 x 65 velocity mesh of the tests):
 
 | | e | D | He3 |
 |---|---:|---:|---:|
-| 529-JET-ql, now | 0.69 | 0.82 | 1.06 |
-| 529-JET-ql, with √ψ | 0.72 | 1.05 | 1.10 |
-| WHAM-mirror, D, now → with √ψ | | 0.49 → 0.69 | |
+| 529-JET-ql, before | 0.71 | 0.87 | 1.20 |
+| 529-JET-ql, corrected | 0.75 | 1.12 | 1.27 |
+| WHAM-mirror, before → corrected | 0.12 → 0.22 | 0.50 → 0.69 | |
 
-A numerical test of the mapping alone loses exactly 1/√ψ. An AORSA source of 2014 has the factor, but commented out (`factor = 1.0`).
+In WHAM half of the power of D and most of that of the electrons is at ρ > 1, where there are no coefficients. Inside ρ = 1 the ratio for D is 1.01 → 1.39.
+
+**The ratios above 1 come from something else:** `ql_myra_write` sets negative B and F to zero after the flux surface average. The sum over modes is not positive at every velocity, and a finer velocity mesh resolves more of the negative parts, so the added power grows with the mesh. Without this step, and only inside ρ = 1, the corrected ratios go to 1:
+
+| Velocity mesh | JET e | JET D | JET He3 | WHAM D |
+|---|---:|---:|---:|---:|
+| 33 x 65, as in the code | 0.75 | 1.12 | 1.27 | 1.39 |
+| 129 x 257, as in the code | 0.96 | 1.54 | 1.89 | 1.77 |
+| 33 x 65, negative values kept | 0.73 | 0.91 | 1.00 | 1.05 |
+| 65 x 129, negative values kept | 0.82 | 0.97 | 1.03 | 1.02 |
+| 129 x 257, negative values kept | 0.88 | 1.01 | 1.03 | 1.01 |
+
+This step is still in the code: a Fokker-Planck code may need B and F ≥ 0, so what to do is a decision for the user. An AORSA source of 2014 has the factor √ψ, but commented out (`factor = 1.0`).
 
 ### Error 3
 
