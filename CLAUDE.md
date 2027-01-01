@@ -37,7 +37,7 @@ test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whis
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
 test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear power (also 529-JET-cql3d)
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
-test/WHAM-mirror-sym/test.sh        # 1 rank, 8 seconds: the same with symmetric_op = 2 and nzfun = 1
+test/WHAM-mirror-sym/test.sh        # 1 rank, 20 seconds: symmetric_op = 2 and nzfun = 1, nphi = 0 and 1
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
@@ -103,6 +103,9 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
   rounded constants (`q`, `eps0`, `xm`) used elsewhere.
+- The sum over toroidal modes stops with "unexpected format in fpm" if `nphi_array` contains 0 but not as its first mode
+  (`1, 0` fails, `0, 1` works). `aorsa2dMain.F` writes the head of `fpm` if `nphi .eq. nphi1 .or. nt .eq. 1`, so for
+  `nphi1` (0 by default) once more. `nt .eq. 1` alone should be right.
 - `nphi_number > 1`: with `prfin = 0` each mode keeps its amplitude, but the sum is multiplied by 0.
 - The lower hybrid frequency and the slow and fast wave k_perp (`xkperp2_slow`, `xkperp2_fast`) use the density of ion
   species 1 only.
@@ -124,6 +127,17 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `i_antenna` 2 to 4 use `random_number`, so results differ from run to run.
 - With `curved_ant` and `rant` > 0 the antenna is at the flux surface of the grid point next to `rant`, not at `rant`.
   It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET).
+
+### Symmetric operator and mirrors (to do)
+
+`symmetric_op = 2` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. With CQL3D
+use `nzfun = 0`. The list of what is missing, in order, is at the end of `doc/symmetric_operator.md`: first the gradient
+terms in `wdot` and the quasilinear coefficients, then several processes. Two more points do not depend on the operator:
+
+- The density is a function of the flux surface. In a mirror it should also drop towards the throats, for example as
+  sqrt(1 - B/Bmax) with an empty loss cone. Tested in a scratch copy: harmless with the symmetric operator, makes the
+  noise of `symmetric_op = 0` worse. There is no input for it yet.
+- With a new mirror case, first vary `nmodesx` and `nmodesy`, and look at |E+| beyond the last resonance and at the axis.
 
 ### Open questions
 
