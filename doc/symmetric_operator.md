@@ -6,7 +6,7 @@ AORSA evaluates the conductivity only at the point where the current flows. Its 
 
 - `symmetric_op = 0` (default) is the old operator, with unchanged results. Options 1 and 2 are for one process only.
 - With `symmetric_op = 2`, emitted and absorbed power agree to 8 digits.
-- That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror, no form tested gives a usable result (see [Measurements](#measurements)).
+- That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror only option 2 with `nzfun = 1` gives positive E\*·J for all species on both grids tested, but this case is a [cavity](#wham-mirror-is-a-cavity) and no test of convergence.
 
 | `symmetric_op` | Plasma term | Curl and artificial terms |
 |---|---|---|
@@ -211,6 +211,8 @@ WHAM-mirror with `nphi = 0`, option 2, `nzfun = 1`:
 | 32x64 | no | 5.6e4 | 1 | 9.8 | 100.00000 |
 | | yes | 3.2e4 | 2 | 11.4 | 100.00000 |
 
+The false field at the axis is clear in both grids. The share of the electrons is not a measure of the error, because this case is a [cavity](#wham-mirror-is-a-cavity), and `nphi = 0` was not run at other frequencies.
+
 Other toroidal modes have conditions, too, which are not in the code: at R = 0, E_b vanishes for every `nphi` except 0, and the two circular components for every `nphi` except +1 or -1. With `nphi = 1` the largest \|E₊\| in WHAM-mirror is also at the first point, which is allowed for one of the two components only.
 
 ## Power balance and consistency
@@ -239,7 +241,7 @@ A geometric mean √(D(k₁)D(k₂)) is never negative, but it is not more accur
 | WHAM-mirror, e | 179 | 213 | 203 | 234 |
 | WHAM-mirror, D | 101 | 181 | 391 | 104 |
 
-So the geometric mean is not recommended. In a tokamak the average is good enough. In a mirror the spectrum of k_par is wide, and the remedy is probably level C or a better resolution.
+So the geometric mean is not recommended. In a tokamak the average is good enough. In a mirror the spectrum of k_par is wide. There the gradient terms help: in the 1D test [above](#mirror-force) the smallest eigenvalue goes from -0.017 to -0.004 of the largest.
 
 ## Measurements
 
@@ -301,6 +303,25 @@ All numbers are in % of the emitted power. In a consistent and resolved solution
 - 529-JET-ql is still not converged. The power of D changes by a factor of 2 with either choice.
 - `wdot` does not fit to the fields of `nzfun = 1`. The broadening of Brambilla in `wdot` does not change that (652 instead of 656 % in WHAM-mirror, 125 instead of 123 % in 529-JET-ql with 48x48 modes).
 
+### WHAM-mirror is a cavity
+
+Frequency scan of WHAM-mirror with 32x64 modes, `nphi = 1`, option 2, `nzfun = 1`, and the same antenna current:
+
+| MHz | \|E\|² for \|z\| < 0.45 m, relative to 24 MHz | Emitted power (W) | Artificial, % of it |
+|---:|---:|---:|---:|
+| 24.0 | 1 | 0.050 | 5 |
+| 26.0 (the test case) | 20 | 0.059 | 9 |
+| 26.40 | 740 | 0.168 | 32 |
+| 26.45 | 1000 | 0.097 | 52 |
+| 27.0 | 6 | 0.047 | 5 |
+
+- The field in the central cell is a standing wave with a resonance at 26.42 MHz and Q of about 280. The local Q from the hot dispersion relation is 600 or more at the midplane. The artificial terms take half of the power at the peak, so Q is partly numerical.
+- At 26 MHz the case is on the side of this peak. With 2 to 3.5 % more density \|E\|² in the central cell is 13 times larger.
+- Away from the peak 60 to 70 % of the power is absorbed next to the antenna, at the second harmonic.
+- With 16x32 modes the peaks are at other frequencies.
+
+So the WHAM-mirror values in this document show large errors (power balance, negative absorption), but not small ones, and not convergence. Differences between grids or operators can come from a shift of the resonance. **Vary the frequency by a few percent before comparing solutions in a mirror.**
+
 ## Implementation
 
 | Where | What |
@@ -338,12 +359,14 @@ The regression case `WHAM-mirror-sym` covers option 2 with `nzfun = 1`, for `nph
 
 In this order:
 
-1. **`wdot` and the quasilinear coefficients with the gradient terms.** Needed before `nzfun = 1` can be used with CQL3D. Now they do not fit to the fields: `wdot` is 11 to 23 % above the emitted power in 529-JET-ql and 5 to 7 times E\*·J in WHAM-mirror. Until then use `nzfun = 0` for the coupling; the run prints a warning.
-2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation.
-3. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
-4. **A converged tokamak case.** In 529-JET-ql the power of D changes by a factor of 2 from grid to grid, with and without gradient terms. Without such a case the option cannot become the default.
-5. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
-6. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see above.
-7. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. `delta0` should be chosen again for option 2, because the artificial terms absorb more at higher resolution (k² grows).
-8. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
-9. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.
+1. **`wdot` and the quasilinear coefficients with the gradient terms.** Needed before `nzfun = 1` can be used with CQL3D. Now they do not fit to the fields: `wdot` is 11 to 23 % above the emitted power in 529-JET-ql and 5 to 7 times E\*·J in WHAM-mirror. Until then set `nzfun = 0` for the coupling (the default is 1); the run prints a warning. Error 2 of the audit (`audit.md`) is in the same routines.
+2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation. The gradient terms need no exchange, and the condition on the axis is applied after both are added.
+3. **Cases that can show convergence.** 529-JET-ql does not: the power of D changes by a factor of 2 from grid to grid, with and without gradient terms. WHAM-mirror does not, because it is a cavity. Needed are a tokamak and a mirror with stronger damping, or averages over several frequencies. Without them the option cannot become the default.
+4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
+5. **Artificial terms.** They absorb more at higher resolution (k² grows) and half of the power in the resonance of WHAM-mirror. Choose `delta0` again for option 2, and keep `xkperp_cutoff` at the same k_perp when the grid changes (it is relative to the largest k_perp).
+6. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
+7. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see [above](#axis-of-a-mirror).
+8. **Speed of the gradient terms.** `gradient_tables` is called for every point in the matrix fill and again for the currents. WHAM-mirror with 32x64 modes on one thread: 45 s for each of them, 8 s for the solution. Tables of species with the same mass, charge and temperature could be shared. Keeping them for the currents needs memory, so estimate it first.
+9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `symmetric_op = 1`, or `nzfun = 0` with option 2.
+10. **Level B in the code, and level C for mirrors.** Level C is less urgent since the gradient terms have the right signs.
+11. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.

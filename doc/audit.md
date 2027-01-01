@@ -4,7 +4,7 @@ Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave
 
 **The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` also corrects error 4 for the matrix and the currents. Errors 2 to 8 are not corrected otherwise, because they change the gold files.
 
-Line numbers are those of commit 484d4fc. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
+Line numbers are those of commit 484d4fc. Powers were measured before the antenna current was averaged over the grid cells (1aee202), which changed all cases, so they do not match the gold files exactly. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
 
 ## Errors
 
@@ -126,4 +126,4 @@ The wave B has the opposite sign of ∇×E/(iω), and the Poynting vector compen
 1. **6, 7, 8 and `total`:** small changes, clear tests. They change the gold files of sums and averages.
 2. **2:** one line. Changes all coefficients for CQL3D.
 3. **3:** two lines. Needs a test case with F > 0 that is better than DIIID-helicon, whose fields are nearly zero.
-4. **1, 4 and 5 together:** the symmetric operator, which uses the exact gradient with its sign, makes 4 and 5 unnecessary for the matrix. Before it can be the default, it needs several processes, and a converged test case to compare with.
+4. **1, 4 and 5 together:** the symmetric operator, which uses the exact gradient with its sign, makes 4 and 5 unnecessary for the matrix. Before it can be the default, it needs several processes, and a converged test case to compare with. `wdot` and the quasilinear operator still have errors 4 and 5. All open points are at the end of `symmetric_operator.md`.

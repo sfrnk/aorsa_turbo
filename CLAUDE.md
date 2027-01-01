@@ -48,8 +48,10 @@ test/WHAM-mirror-sym/test.sh        # 1 rank, 20 seconds: symmetric_op = 2 and n
   layout must match the order of the writes to unit 38. `out_cql3d.coef1` (B, C, E, F of species 1) has its own layout.
 - WHAM-mirror splits its deuterium over ions 1-6: `wdot` of each must be proportional to its density. 529-JET-ql,
   529-JET-cql3d and WHAM-mirror are not resolved and not meant to be physical. They only show that results
-  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.6-0.7 (D), 1.0-1.1 (He3); WHAM
-  0.43 (e), 1.00 (D). Do not tune the code to close these gaps.
+  changed. Total quasilinear power over `wdot` in the gold files: JET cases 0.7 (e), 0.8-0.9 (D), 1.1 (He3); WHAM 0.14
+  (e), 0.49 (D). Do not tune the code to close these gaps.
+- WHAM-mirror is a cavity on the side of a sharp resonance (`doc/symmetric_operator.md`). Small changes of the grid,
+  the density or the operator move its powers a lot. Do not use it to study convergence.
 - For a change that should not alter results, compare all output files with those of the old binary: `test/bench.py CASE
   --ref OLD --same`, with both built with `OPTIMIZATION="-O1 -ffp-contract=off"` (see test/README.md). `--set` reaches
   options that no case uses.
@@ -64,13 +66,15 @@ current, `vyavg`, `dvydrho` and the slowing-down ions). Add a case before overha
 here once it is covered.
 
 - [ ] Sum over toroidal modes (`aorsa2dSum.f90`, `plot.f`, `nphi_sum_only`): DIIID-whistler has 2 modes and compares the
-      power from E*.J (`out_swim`), which was checked against two runs with one mode. The sums of `wdot`, the fields and
-      the quasilinear coefficients are not compared.
+      power from E*.J (`out_swim`), which was checked against two runs with one mode; WHAM-mirror-sym also has 2. The
+      sums of `wdot`, the fields and the quasilinear coefficients are not compared.
 - [ ] Mirror geometry beyond WHAM-mirror, which has only deuterium, flat profiles, Maxwellian distributions, a
       domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
+- [ ] Symmetric operator: `symmetric_op = 1`, `nzfun = 0` with option 2, collisions, CQL3D distributions, and a
+      tokamak. WHAM-mirror-sym has only option 2 with `nzfun = 1`.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
       slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
@@ -128,16 +132,28 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - With `curved_ant` and `rant` > 0 the antenna is at the flux surface of the grid point next to `rant`, not at `rant`.
   It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET).
 
+### Errors from the audit (not corrected)
+
+`doc/audit.md` compares the code with the papers. Its errors 2 to 8 and all smaller errors but one are still in the
+code, because correcting them changes the gold files; the order is at its end. Important for CQL3D: error 2, a missing
+factor in the mapping of B, C, E and F to the midplane (quasilinear power 4 to 22 % too small in 529-JET-ql, more in a
+mirror).
+Errors 4 and 5 are corrected for the matrix and the currents with `symmetric_op` and `nzfun = 1`, not for `wdot` and the
+quasilinear coefficients.
+
 ### Symmetric operator and mirrors (to do)
 
 `symmetric_op = 2` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. With CQL3D
 use `nzfun = 0`. The list of what is missing, in order, is at the end of `doc/symmetric_operator.md`: first the gradient
-terms in `wdot` and the quasilinear coefficients, then several processes. Two more points do not depend on the operator:
+terms in `wdot` and the quasilinear coefficients, then several processes. More points, not only for this operator:
 
 - The density is a function of the flux surface. In a mirror it should also drop towards the throats, for example as
   sqrt(1 - B/Bmax) with an empty loss cone. Tested in a scratch copy: harmless with the symmetric operator, makes the
   noise of `symmetric_op = 0` worse. There is no input for it yet.
 - With a new mirror case, first vary `nmodesx` and `nmodesy`, and look at |E+| beyond the last resonance and at the axis.
+  Also vary the frequency by a few percent at fixed antenna current: a weakly damped central cell is a cavity, and its
+  powers then depend on details.
+- There is no mirror case for convergence studies yet. It needs stronger damping than WHAM-mirror.
 
 ### Open questions
 
@@ -183,7 +199,8 @@ routines are at the end, after `contains`:
 5. Matrix fill (`wave_solver.f90`): the unknowns are E at the grid points inside the plasma. A 2D FFT over the modes
    turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
    conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes, or from `dist_kernel.f90` for
-   species with a CQL3D distribution. The transpose is stored.
+   species with a CQL3D distribution. The transpose is stored. With `symmetric_op` (`symmetric_fill`) the conductivity
+   is the average of two points, and `gradient_z.f90` has the gradients of B for the ions.
 6. Solve: `lu_mod.f90` on one rank (own threaded LU with `zgemm3m` if the BLAS is OpenBLAS, otherwise `zgetrf`),
    ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
    space (`wave_field`; `fourier.f` only for `root` other than `'none'`).
