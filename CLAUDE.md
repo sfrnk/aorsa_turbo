@@ -121,6 +121,8 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
 - `old_sigma` sets the namelist inputs `xnuome` and `xnuomi` to the values at its last point, so a second toroidal mode
   starts from other values than the first.
 - `i_antenna` 2 to 4 use `random_number`, so results differ from run to run.
+- With `curved_ant` and `rant` > 0 the antenna is at the flux surface of the grid point next to `rant`, not at `rant`.
+  It moves by up to half a cell from one grid to the next (1 to 2 cm in 529-JET).
 
 ### Open questions
 

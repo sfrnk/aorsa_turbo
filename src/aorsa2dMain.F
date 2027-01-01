@@ -112,7 +112,8 @@
 
       real  :: gflops, gflopsp, ops
 
-      real  :: signb, gausspsi, dpsiant, theta_antr
+      real  :: signb, dpsiant, theta_antr
+      real, allocatable :: shape_ant(:,:)
 
       real  :: UminPara, UmaxPara
 
@@ -197,7 +198,7 @@
 
       real  :: xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2), xkperp,
      &   ptot, ptot_core, ptot_edge, pcito2, pcrto2, powtot, pscale,
-     &   gaussian, fedge, fcore, shapey, dthetant, gaussantth, xnustar,
+     &   gaussian, fedge, fcore, dthetant, gaussantth, xnustar,
      &   thetamax, dtheta
 
       real :: wdot_edge, wdot_core, f_wdot_edge, f_wdot_core
@@ -313,7 +314,7 @@
       integer  :: n, m, nphi, ndata
       real :: xant, delta, xnurf, psio, psimag, psi_tor_max
 
-      real  :: r0, xiota0, rholim, deltay, delta_theta, xwleft, xwright,
+      real  :: r0, xiota0, rholim, delta_theta, xwleft, xwright,
      &   psi_lim, psi1
       real  :: xkphi(nxmx), xkphi0, xkphia, xnphi, rlim
       real  :: xkthrho, wphase, vsound, xkthdx, vthe, vphase, rnz, xk0,
@@ -1827,6 +1828,7 @@ c         end do
       dthetant = dthetant0 / 360. * twopi
       yant_max = antlen / 2.0
 
+      if (.not. allocated(shape_ant)) allocate(shape_ant(nxmx, nymx))
       xjx = 0 ; xjy = 0 ; xjz = 0
       nant_loop: do k = 1, nant
 
@@ -1837,6 +1839,9 @@ c         end do
       if(rant .ne. 0.0 .and. k==1 .and. curved_ant) then
          psiant = psi(iant, jant) !change jequat to jant
       end if
+
+      if (i_antenna .eq. 0 .or. i_antenna .eq. 1)
+     &   call antenna_shape(yant(k), shape_ant)
 
       do i = 1, nnodex
          do j = 1, nnodey
@@ -1852,54 +1857,17 @@ c         end do
             delta_theta = theta0(i,j) - theta_antr
             gaussantth = exp(-delta_theta**2 / dthetant**2) !JCW not presently used
 
-*           ------------------------
-*           Curved antenna (default)
-*           ------------------------
-            if(curved_ant) then
-               gausspsi = exp(-( psi(i,j) - psiant)**2 / dpsiant**2)
-            end if
-
-*           ----------------
-*           Straight antenna
-*           -----------------
-            if(.not.curved_ant) then
-               gausspsi   = exp(-(capr(i) -   rant)**2 / dpsiant**2)
-            end if
-
-            shapey = 0.0
-            deltay = y(j) - yant(k)
-
             if(i_antenna .eq. 0 .or. i_antenna .eq. 1) then
-
-               if (capr(i) .gt. rt) then !select lfs in tokamak
-
-*                 ------------------------------------------------
-*                 if(i_antenna .eq. 0) antenna current is Gaussian
-*                 ------------------------------------------------
-
-                  if (i_antenna .eq. 0) then
-                     shapey = exp(- deltay**2 / yant_max**2)
-                  end if
-
-*                 ---------------------------------------------------
-*                 if(i_antenna .eq. 1) antenna current is cos(ky * y)  (DEFAULT)
-*                 ---------------------------------------------------
-c                  antlc = pi / (xk0 * antlen)
-                  if (i_antenna.eq.1 .and. abs(deltay).lt.yant_max)then
-                     shapey = cos(xk0 * antlc * abs(deltay))
-                  end if
-
-               end if
 
                Ix = - dpsidy / gradpsi * cos_antang
                Iy =   dpsidx / gradpsi * cos_antang
                Iz =   sin_antang
 
-               xjx(i,j) = xjx(i,j)+xjantx * shapey  * gausspsi *
+               xjx(i,j) = xjx(i,j)+xjantx * shape_ant(i,j) *
      &             Ix * exp(zi*phaseant(k))*ampant(k)
-               xjy(i,j) = xjy(i,j)+xjanty * shapey  * gausspsi * 
+               xjy(i,j) = xjy(i,j)+xjanty * shape_ant(i,j) * 
      &             Iy * exp(zi*phaseant(k))*ampant(k)
-               xjz(i,j) = xjz(i,j)+xjantz * shapey  * gausspsi * 
+               xjz(i,j) = xjz(i,j)+xjantz * shape_ant(i,j) * 
      &             Iz * exp(zi*phaseant(k))*ampant(k)
             end if
 
@@ -5140,6 +5108,72 @@ c      write(6,*) "finished plots; starting deallocation"
      &   'sum      ', 2f11.4/'artificial', f10.4/
      &   'E*.J + artificial', f11.6/)
       end subroutine power_balance
+
+*     ==================================================================
+*     Shape of the current of an antenna strap at height yk: the average
+*     of its profile over each grid cell. With the values at the grid
+*     points, a layer thinner than the cells has a different current on
+*     every grid. Only the part inside the boundary counts. What lies in
+*     a cell with its center outside, where E = 0, goes to the neighbor
+*     with the smallest psi.
+*     ==================================================================
+      subroutine antenna_shape(yk, sh)
+      real, intent(in) :: yk
+      real, intent(out) :: sh(nxmx, nymx)
+      integer, parameter :: m = 20
+      integer :: i, j, ii, jj, l, n, in, jn, i1, j1
+      real :: s, t, p, r, d, v
+
+      sh = 0.0
+      do i = 1, nnodex
+         if (capr(i) .le. rt) cycle !select lfs in tokamak
+         do j = 1, nnodey
+            v = 0.0
+            do n = 1, m
+               t = (n - 0.5) / m - 0.5
+               d = abs(y(j) + t * dy - yk)
+               if (i_antenna .eq. 1 .and. d .ge. yant_max) cycle
+               jj = max(1, min(nnodey, j + merge(1, -1, t .gt. 0.0)))
+               t = abs(t)
+               do l = 1, m
+                  s = (l - 0.5) / m - 0.5
+                  r = capr(i) + s * dx
+                  ii = max(1, min(nnodex, i + merge(1, -1, s .gt. 0.0)))
+                  s = abs(s)
+                  p = (psi(i,j) * (1.0 - s) + psi(ii,j) * s) * (1.0 - t)
+     &              + (psi(i,jj) * (1.0 - s) + psi(ii,jj) * s) * t
+                  if (nboundary .eq. 1 .and. p .gt. psilim) cycle
+                  if (curved_ant) then
+                     p = exp(-(p - psiant)**2 / dpsiant**2)
+                  else
+                     p = exp(-(r - rant)**2 / dpsiant**2)
+                  end if
+*                 Gaussian (0) or cos(ky * y) (1, default) along y
+                  if (i_antenna .eq. 0) then
+                     p = p * exp(-d**2 / yant_max**2)
+                  else
+                     p = p * cos(xk0 * antlc * d)
+                  end if
+                  v = v + p / m**2
+               end do
+            end do
+            if (v .eq. 0.0) cycle
+            i1 = i
+            j1 = j
+            if (nboundary .eq. 1 .and. psi(i,j) .gt. psilim) then
+               do in = max(1, i - 1), min(nnodex, i + 1)
+                  do jn = max(1, j - 1), min(nnodey, j + 1)
+                     if (psi(in,jn) .lt. psi(i1,j1)) then
+                        i1 = in
+                        j1 = jn
+                     end if
+                  end do
+               end do
+            end if
+            sh(i1,j1) = sh(i1,j1) + v
+         end do
+      end do
+      end subroutine antenna_shape
 
 *     ------------------------------------------------------------------
 *     Flux function on the mesh rhon at the radius r, 0 beyond rholim

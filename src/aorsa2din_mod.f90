@@ -61,7 +61,8 @@
                                       !-----in degrees (default is 0 deg. - vertical straps)
 
       real :: dthetant0 = 40.         !-----antenna width in degrees
-      real :: dpsiant0 = .05
+      real :: dpsiant0 = .05          !-----width of the antenna current in psi. It may be thinner than the grid cells: the
+                                      !     current is averaged over each cell (antenna_shape in aorsa2dMain.F)
       real :: antlen = 1.0
       real :: antlc = .0001           !-----antlc = propagation constant along the antenna = c / vphase
       real :: psilim = .99            ! conducting boundary for nboundary=1
