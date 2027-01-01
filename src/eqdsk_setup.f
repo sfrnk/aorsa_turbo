@@ -1178,8 +1178,10 @@ c     inside the separatrix), use the last scanned point.
       do i = i0, nnodex - 1     !i0 is location of smallest diff
          do j = j0, j0          !search only midplane
 
-            capr_x0 = capr(i) + dx / 2.0
-            capz_x0 = y(j) + dy / 2.0
+*           B at the midplane is that of the grid point, where the line
+*           starts
+            capr_x0 = capr(i)
+            capz_x0 = y(j)
 
             x_extint = capr_x0 - rt
             y_extint = capz_x0
@@ -1314,7 +1316,8 @@ c     inside the separatrix), use the last scanned point.
 *              Numerical dtau integral
 *              -----------------------
                if (n_phi .ge. 2) then
-                  dl_bratio(n_phi) = delta_l * bratio_phi
+                  dl_bratio(n_phi) = delta_l
+     &               * bmod_mid(i, j0) / modb
 
                   argi = 1.0 - modb / modb_init 
      &                        * sinth2_init(n_theta_check, i_psi)
@@ -1392,7 +1395,8 @@ c               h0 = twopi / 720.
 *                Numerical dtau integral
 *                -----------------------
                  if (n_phi .ge. 2) then
-                    dl_bratio(n_phi) = delta_l * bratio_phi
+                    dl_bratio(n_phi) = delta_l
+     &               * bmod_mid(i, j0) / modb
 
                     argi = 1.0 - modb / modb_init 
      &                        * sinth2_init(n_theta_check, i_psi)
@@ -1505,7 +1509,8 @@ c               h0 = twopi / 720.
 *                Numerical dtau integral
 *                -----------------------
                  if (n_phi .ge. 2) then
-                    dl_bratio(n_phi) = delta_l * bratio_phi
+                    dl_bratio(n_phi) = delta_l
+     &               * bmod_mid(i, j0) / modb
 
                     argi = 1.0 - modb / modb_init 
      &                        * sinth2_init(n_theta_check, i_psi)
