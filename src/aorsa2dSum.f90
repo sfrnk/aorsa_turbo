@@ -287,7 +287,7 @@ contains
             n = int(rho(i, j)/drho) + 1
             if (n <= nr .and. n >= 1) then
                dvol(n) = dvol(n) + dx*dy*2.0*pi*capr(i)
-               darea(n) = darea(n) + dx*dy*capr(i)/rt
+               darea(n) = darea(n) + dx*dy
             end if
          end do
       end do
