@@ -188,7 +188,7 @@ contains
             call get_reals(xm(k), digits=10)
          end do
 
-         pabs_weight = power(1)*w*2.*pi*rt
+         pabs_weight = power(1)*w*2.*pi                      ! in power(1) the integral over phi is missing
          pabs_sum = pabs_sum + pabs_weight
          jdriven_sum = jdriven_sum + power(4)*w
          do i = 1, 2

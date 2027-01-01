@@ -545,22 +545,22 @@ The average of the antenna current (section 6.3) removes a dependence on the gri
 
 This is a selection. `git log master..turbo` has all of them.
 
-### 7.3 Found, documented and not fixed
+### 7.3 Errors of the audit and known bugs: state
 
-These are still in the code. The reason in each case: correcting them changes the gold files, which is your decision.
+Since January 2027 the errors of the audit are corrected one by one, each in its own commit with the gold files that it changes. The details and the measured effects are in `audit.md`.
 
 **Errors of the audit** (`audit.md`; numbers as there):
 
-| | Error | Effect |
-|---|---|---|
-| 1 | One-point conductivity | Corrected only with `symmetric_op` |
-| 2 | Factor √ψ missing in the mapping of B, C, E, F to the midplane (Jaeger 2006, Eq. 23; ψ = B/B₀) | Quasilinear power too small: D 22 % in 529-JET-ql; WHAM e 47 %, D 29 % |
-| 3 | The sign of F = R B_φ is dropped | For F > 0 the toroidal field is reversed. Of the test cases only DIIID-helicon |
-| 4 | Broadening with abs(Ω′) and abs(l) | Section 3.2. Corrected for matrix and currents with `symmetric_op` and `nzfun = 1` |
-| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1. Corrected as error 4 |
-| 6 | Sum over toroidal modes scaled to `prfin`/R₀ | DIIID-whistler: 0.60 MW for `prfin` = 1 MW |
-| 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small |
-| 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM |
+| | Error | Effect | State |
+|---|---|---|---|
+| 1 | One-point conductivity | Corrected only with `symmetric_op` | `symmetric_op = 1` |
+| 2 | Factor √ψ missing in the mapping of B, C, E, F to the midplane (Jaeger 2006, Eq. 23; ψ = B/B₀) | Quasilinear power too small: D 22 % in 529-JET-ql; WHAM e 47 %, D 29 % | open |
+| 3 | The sign of F = R B_φ is dropped | For F > 0 the toroidal field is reversed. Of the test cases only DIIID-helicon | open |
+| 4 | Broadening with abs(Ω′) and abs(l) | Section 3.2. Corrected for matrix and currents with `symmetric_op` and `nzfun = 1` | open |
+| 5 | Gradient of B centred at Z = 0 instead of the magnetic axis | Error of the gradient 79 % for ρ < 0.1. Corrected as error 4 | open |
+| 6 | Sum over toroidal modes scaled to `prfin`/R₀ | DIIID-whistler: 0.60 MW for `prfin` = 1 MW | corrected |
+| 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | open |
+| 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | open |
 
 Plus 14 smaller errors in `audit.md`, of which one is corrected (section 7.1). One of them matters for mirrors: `total` counts the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbs 106 kW for `prfin` = 100 kW).
 

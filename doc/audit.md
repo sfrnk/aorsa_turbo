@@ -2,24 +2,26 @@
 
 Comparison of the code with the papers in `doc/papers`, mainly Jaeger 2001 (wave equation) and Jaeger 2006 (quasilinear operator), December 2026. The basic equations are implemented correctly. The errors are in how they are applied to an inhomogeneous plasma, in the mapping to the midplane, and in sums and averages.
 
-**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` also corrects error 4 for the matrix and the currents. Errors 2 to 8 are not corrected otherwise, because they change the gold files.
+**The most important finding is the one-point conductivity (error 1).** It has its own note, `symmetric_operator.md`, and a correction for one process (`symmetric_op`), which with `nzfun = 1` also corrects error 4 for the matrix and the currents. Errors 2 to 8 and the smaller errors are being corrected since January 2027, each in its own commit: see the last column of the tables.
 
 Line numbers are those of commit 484d4fc. Powers were measured before the antenna current was averaged over the grid cells (1aee202), which changed all cases, so they do not match the gold files exactly. Evidence: **M** measured with a patched copy or a separate program, **D** derived, **R** only read in the source. Bugs already listed in `CLAUDE.md` are not repeated.
 
 ## Errors
 
-| | Error | Where | Effect | |
-|---|---|---|---|---|
-| 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M |
-| 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M |
-| 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M |
-| 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M |
-| 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M |
-| 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M |
-| 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M |
-| 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M |
+| | Error | Where | Effect | | State |
+|---|---|---|---|---|---|
+| 1 | The conductivity is evaluated at the observation point only, so its reactive part absorbs power | `wave_solver.f90:431` | False power -5.7 % of E\*·J in 529-JET-ql, -49 % in WHAM-mirror. The power of D in 529-JET-ql changes from 15 to 33 % at 64x64 modes | M | `symmetric_op = 1` |
+| 2 | Factor √ψ missing when B, C, E and F are mapped to the midplane (Jaeger 2006, Eq. 23) | `ql_operator.f90:369`, `add_point` | Quasilinear power too small: D 22 %, e 5 %, He3 4 % in 529-JET-ql; WHAM e 47 %, D 29 % | M | open |
+| 3 | The sign of F = R B_φ is dropped. For F > 0 the toroidal field is reversed | `eqdsk_setup.f:781-782`, `aorsa2dMain.F:2388` | Another plasma, see below. Of the test cases, only DIIID-helicon has F > 0 | M | open |
+| 4 | The broadening of ion resonances uses \|Ω′\| and \|l\|, so its direction is wrong in half of the plane | `zfun_vec.f90`, `sigma.f` (`broadening`), `ql_kernel.f90:399` | For the same field in 529-JET-ql, D 704 kW. With the right sign 985 kW, without broadening 974 kW | M | open |
+| 5 | The gradient of B along **b** is centred at Z = 0, not at the magnetic axis | `aorsa2dMain.F:2594` | Error of the gradient 79 % (rms) for ρ < 0.1, 36 % for ρ = 0.3-0.6. Power split changes by up to 1.3 %, quasilinear power of D by 4 % | M | open |
+| 6 | The sum over toroidal modes is scaled to `prfin` / R₀ instead of `prfin` | `aorsa2dSum.f90:191` | DIIID-whistler: E\*·J is 0.60 MW for `prfin` = 1 MW, and 1.03 MW without the factor | M | **corrected** |
+| 7 | The radial integral applies the trapezoidal rule to sums over bins, so it loses half of the first and last bin | `aorsa2dMain.F:6029`, `rhograte` | Integrated quasilinear power 6 % (He3) and 2 % (e) too small in 529-JET-ql, 10 % (D) in WHAM | M | open |
+| 8 | The weights of the flux surface averages are shifted by half a cell | `rf2x_setup2.f:436, 444` | Integrated profiles 1 to 2 % too small in 529-JET-ql, 11 % (volume) and 20 to 24 % (ions) in WHAM. Total powers do not change | M | open |
 
-In the sum over modes, 2.6 % remain after the correction of error 6. Part of it is the missing toroidal interval in `total_3d` (`CLAUDE.md`).
+### Error 6
+
+With the factor removed, DIIID-whistler absorbs 0.97 MW (sum over the torus, `total_3d`) for `prfin` = 1 MW, before 0.57 MW. In a mirror R₀ = 0, so the sum was not scaled at all: WHAM-mirror-sym had 0.6 kW instead of 100 kW, now 99.6 kW. (The sum of the species powers in `out16` and `out_swim` has error 7 as well.) The remaining difference is partly the missing toroidal interval in `total_3d` (`CLAUDE.md`).
 
 ### Error 2
 
@@ -56,22 +58,22 @@ The sign of psi in the g-file does not change the plasma, but it decides what th
 
 ## Smaller errors
 
-| Error | Where | |
-|---|---|---|
-| `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW | `aorsa2dMain.F:5111` | M |
-| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R |
-| Toroidal modes with \|n\| > 50 have the weight 0, without a message | `aorsa2dSum.f90:23` | R |
-| Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow | `aorsa2dMain.F:2336` | R |
-| Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R |
-| `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R |
-| The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R |
-| The antenna current was divided by the complex frequency ω(1 + iν), if `xnuome` > 0, but not in the emitted power. Corrected | `aorsa2dMain.F:2403` | M |
-| Field lines start at the corner of a grid cell (+dx/2, +dy/2), but the result is stored at the grid point | `eqdsk_setup.f:1179` | R |
-| `nmin_sp` scales with the edge density of each species, so it is 0 where that is not given | `aorsa2dMain.F:1976` | R |
-| Single pass absorption is integrated over the whole width of the grid | `aorsa2dMain.F:2433, 3104` | R |
-| Slowing-down ions: σ_xz and σ_yz have the wrong sign for k_par < 0, because only \|k_par\| is used | `slowDown.f:123` | D |
-| Slowing-down ions: always the mass of an alpha particle, and the critical energy is 59 T_e instead of 33 T_e | `slowDown.f:298, 308` | D |
-| Wrong labels: "watts/m" for W, "antenna current" | output | R |
+| Error | Where | | State |
+|---|---|---|---|
+| `total` counts the first column by half. In a mirror this column is inside the plasma: WHAM-mirror absorbs 106 kW instead of `prfin` = 100 kW | `aorsa2dMain.F:5111` | M | open |
+| The bins of the midplane velocity are rounded down instead of to the nearest, a shift of half a bin | `ql_operator.f90`, `midplane_bins` | R | open |
+| Toroidal modes with \|n\| > 50 have the weight 0, without a message | `aorsa2dSum.f90:23` | R | open |
+| Minor radius `a` uses `x(i) - r0`, but `x` is already relative to r0. For viscosity and flow | `aorsa2dMain.F:2336` | R | open |
+| Minor radius `a` in the current drive efficiency is centred at Z = 0, as in error 5 | `aorsa2dMain.F:3474, 5488` | R | open |
+| `xjtot` integrates the driven current density with the factor R | `aorsa2dMain.F:3834` | R | open |
+| The equation for the poloidal flow has lost factors of R₀ (the version with them is commented out) | `aorsa2dMain.F:3935, 3944` | R | open |
+| The antenna current was divided by the complex frequency ω(1 + iν), if `xnuome` > 0, but not in the emitted power. | `aorsa2dMain.F:2403` | M | corrected (d944210) |
+| Field lines start at the corner of a grid cell (+dx/2, +dy/2), but the result is stored at the grid point | `eqdsk_setup.f:1179` | R | open |
+| `nmin_sp` scales with the edge density of each species, so it is 0 where that is not given | `aorsa2dMain.F:1976` | R | open |
+| Single pass absorption is integrated over the whole width of the grid | `aorsa2dMain.F:2433, 3104` | R | open |
+| Slowing-down ions: σ_xz and σ_yz have the wrong sign for k_par < 0, because only \|k_par\| is used | `slowDown.f:123` | D | open |
+| Slowing-down ions: always the mass of an alpha particle, and the critical energy is 59 T_e instead of 33 T_e | `slowDown.f:298, 308` | D | open |
+| Wrong labels: "watts/m" for W, "antenna current" | output | R | open |
 
 ## Inconsistencies inside the code
 
