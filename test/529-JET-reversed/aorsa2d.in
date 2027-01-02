@@ -17,7 +17,6 @@
  
  upshift = 1,
  curved_ant = .true.,
- yplot = .05,
 
  ybottom = -1.6,
  
@@ -32,8 +31,6 @@
  ydisp = 0.05,
  xkydisp = 5.0,
  
- rmin_zoom = 0.85 
- rmax_zoom = 0.95
  
  psilim  = 0.999  
  

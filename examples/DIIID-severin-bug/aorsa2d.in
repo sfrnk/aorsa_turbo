@@ -7,7 +7,6 @@
     xnuomi = 0.01
     upshift = 1
     curved_ant = .true.
-    yplot = 0.05
     rhomax = 1.0
     rwright = 2.31
     ytop = 1.0

@@ -1,5 +1,5 @@
 ! Full-precision dump of results, to compare two builds (test/compare_dump.py).
-! out38 has only 5 digits. It is written by rank 0 if the environment variable
+! aorsa2d.nc is for users. This is written by rank 0 if the environment variable
 ! AORSA_DUMP gives a file name, otherwise the calls do nothing.
 !
 ! Stream file: for each array its name (32 characters), 1 for real or 2 for

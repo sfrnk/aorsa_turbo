@@ -47,7 +47,7 @@ module wave_solver
   public :: default_threads, wave_setup, wave_point, wave_species, wave_dist, wave_table
   public :: wave_alloc, wave_fill, wave_solve
   public :: wave_operator, wave_currents, wave_field
-  public :: wave_my_points, wave_kz_range, wave_artificial
+  public :: wave_my_points, wave_artificial
 
   integer, parameter, public :: nspecies = 6                 ! 0: electrons, 1 to 6: ions
 
@@ -1081,36 +1081,6 @@ contains
   end subroutine wave_field
 
   ! --- currents ---
-
-  ! Range of the broadened k_par: largest, smallest positive, largest negative, smallest.
-  ! a(point): omgc/(2 v_th) of the ions. Broadening as for l = 1
-  function wave_kz_range(a, myid, nproc) result(r)
-    real(r8), intent(in) :: a(npoints)
-    integer, intent(in) :: myid, nproc
-    real(r8) :: r(4), hi, lo, pos, neg
-    integer, allocatable :: ips(:)
-    type(modes_t) :: md
-    integer :: q, k0, n, k, ierr
-    call wave_my_points(myid, nproc, ips)
-    hi = -10000; pos = 10000; neg = -10000; lo = 10000
-    !$omp parallel do private(md, k0, n, k) reduction(max: hi, neg) reduction(min: pos, lo)
-    do q = 1, size(ips)
-       do k0 = 0, nmodes - 1, nblock
-          n = min(nblock, nmodes - k0)
-          call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ips(q)), opt, md)
-          if (opt%upshift /= 0) call effective_kz(n, md, -a(ips(q))*geom(ips(q))%gradb)
-          !$omp simd reduction(max: hi, neg) reduction(min: pos, lo)
-          do k = 1, n
-             hi = max(hi, md%kz(k)); lo = min(lo, md%kz(k))
-             pos = min(pos, merge(md%kz(k), 10000._r8, md%kz(k) > 0))
-             neg = max(neg, merge(md%kz(k), -10000._r8, md%kz(k) < 0))
-          end do
-       end do
-    end do
-    r = [hi, -pos, neg, -lo]
-    if (nproc > 1) call mpi_allreduce(mpi_in_place, r, 4, mpi_real8, mpi_max, mpi_comm_world, ierr)
-    r = [r(1), -r(2), r(3), -r(4)]
-  end function wave_kz_range
 
   ! Points inside the plasma that this process computes
   subroutine wave_my_points(myid, nproc, ips)

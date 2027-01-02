@@ -122,21 +122,7 @@
       call dump('redotj', redotj(1:nnodex, 1:nnodey))
       call dump('redotjt', redotjt(1:nnodex, 1:nnodey))
       call dump('redotji', redotji(1:nnodex, 1:nnodey))
-      call dump('redotj_ehst', redotj_ehst(1:nnodex, 1:nnodey))
       call dump('wdot', wdot(1:nnodex, 1:nnodey))
-      do is = 0, 6
-         call dump('fpol0'//trim(ion_name(is)),
-     &      fpol0_sp(1:nnodex, 1:nnodey, is))
-      end do
-      do is = 0, 6
-         call dump('fprl0'//trim(ion_name(is)),
-     &      fprl0_sp(1:nnodex, 1:nnodey, is))
-      end do
-      do is = 0, 6
-         call dump('fyp'//trim(ion_name(is)),
-     &      fyp_sp(1:nnodex, 1:nnodey, is))
-      end do
-      call dump('fyp', fyp(1:nnodex, 1:nnodey))
       call dump('fx0', fx0(1:nnodex, 1:nnodey))
       call dump('fy0', fy0(1:nnodex, 1:nnodey))
       call dump('fz0', fz0(1:nnodex, 1:nnodey))
@@ -152,7 +138,6 @@
          call dump('fz0'//trim(ion_name(is))//'avg',
      &      fz0avg_sp(1:nnoderho, is))
       end do
-      call dump('vyavg', vyavg(1:nnoderho))
       do is = 1, 2
          call dump('xn'//sp_name(is)//'avg',
      &      xnavg_sp(1:nnoderho, is))

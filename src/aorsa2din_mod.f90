@@ -173,7 +173,7 @@ module aorsa2din_mod
   real :: damping = 0.0               ! artificial electron conductivity along B, for
   real :: xkperp_cutoff = 0.75        ! k_perp above this fraction of its largest value
   logical :: anti_alias = .false.     ! filter the solution: no modes above 2/3 of the largest n or m
-  logical :: read_solution = .false.  ! do not solve, read the field from the file fields_fourier
+  logical :: read_solution = .false.  ! do not solve, read the modes from solution.nc, the aorsa2d.nc of an earlier run
 
   ! --- absorbed power and quasilinear coefficients ---
   integer :: nzeta_wdote = 51         ! points in the argument of the Bessel functions, electrons. 1: no
@@ -193,15 +193,6 @@ module aorsa2din_mod
   real :: xkydisp = 0.0               ! k_Z (1/m) for which the determinant D(R, k_R) is calculated
   real :: xkx_ono = -30.              ! k_R and
   real :: xky_ono = 0.0               ! k_Z (1/m) for the electrostatic dispersion relation of Ono
-
-  ! --- plots and restarts ---
-  logical :: plot_only = .false.
-  logical :: read_ztable = .false.
-  integer :: ql_plot_interp = 1
-  real :: dfquotient = 0.0
-  real :: rmin_zoom = 2.15
-  real :: rmax_zoom = 2.35
-  real :: yplot = .05
 
   integer :: nphi_number              ! not an input: number of values in nphi_array
 
@@ -224,12 +215,11 @@ module aorsa2din_mod
        delta0, damping, xkperp_cutoff, anti_alias, read_solution, &
        nzeta_wdote, nzeta_wdoti, use_new_wdot, nuper, nupar, &
        zeffcd, ftrap, taue, &
-       ydisp, xkydisp, xkx_ono, xky_ono, &
-       plot_only, read_ztable, ql_plot_interp, dfquotient, rmin_zoom, rmax_zoom, yplot
+       ydisp, xkydisp, xkx_ono, xky_ono
   namelist /state/ S_nrho_n, S_rho_n_grid, S_n_s, S_T_s
 
   ! Removed inputs that have a replacement
-  character(72), parameter, private :: removed(2, 13) = reshape([character(72) :: &
+  character(72), parameter, private :: removed(2, 19) = reshape([character(72) :: &
        'nphi_number', 'the number of values in nphi_array counts', &
        'signbz', 'the sign of B is taken from the g-file', &
        'igeom', 'the equilibrium is always a g-file', &
@@ -242,15 +232,21 @@ module aorsa2din_mod
        'eta_slo', 'there are no slowing-down ions any more', &
        'xnslo', 'there are no slowing-down ions any more', &
        'xnslolim', 'there are no slowing-down ions any more', &
-       'nphi_sum_only', 'every run with several toroidal modes makes the sum'], [2, 13])
+       'nphi_sum_only', 'every run with several toroidal modes makes the sum', &
+       'plot_only', 'the plots are made after the run: python/plot_aorsa.py', &
+       'read_ztable', 'the table of the electron Z functions is always calculated', &
+       'dfquotient', 'see python/plot_aorsa.py', &
+       'rmin_zoom', 'use plot_aorsa.py --zoom R1,R2', &
+       'rmax_zoom', 'use plot_aorsa.py --zoom R1,R2', &
+       'yplot', 'use plot_aorsa.py --height Z'], [2, 19])
   ! and those that had no effect, or only one possible value
   character(*), parameter, private :: unused = ' ' // &
        'adip alim alphan_slo amu_slo aplasm b0 b1rat b2rat betan_slo dfreq dkz dthetant0 efold ekappa epszet ' // &
        'eqdsk_special eslowev flat grad i_write iabsorb ibackground ibessel idens iequat iexact iez inu iprint ' // &
        'iql iqprof iqx iroot itemp izfunc n_bin nabs ndisti3 ndisti4 ndisti5 ndisti6 nfreqm nkzm nmodeslb ' // &
-       'nnode_local nnode_overlap nstep nwdot psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 rt ' // &
-       'rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2 xdelta xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad ' // &
-       'xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2 z_slo ' // &
+       'nnode_local nnode_overlap nstep nwdot psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 ' // &
+       'ql_plot_interp rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2 xdelta xleft xnu1ad xnu2ad xnu3ad ' // &
+       'xnu4ad xnu5ad xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2 z_slo ' // &
        's_ant_model_src s_distribution_fun s_m_impurity s_m_s s_nrho_t s_nspec s_nspec_th s_q_s s_ql_operator ' // &
        's_r0_mach s_r_axis s_r_max s_r_min s_rho_t_grid s_s_name s_t0 s_t1 s_z0_mach s_z_axis s_z_max s_z_min ' // &
        's_zeff '

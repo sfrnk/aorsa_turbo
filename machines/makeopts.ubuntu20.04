@@ -3,9 +3,6 @@ include $(MACHINE_DIR)/compileropts.gnu
 FC = mpif90.openmpi -cpp -g
 OPTIMIZATION = -O3 -march=native
 
-# pgplot: the PGPLOT_DIR environment variable is searched first if it is set
-LIBS += $(if $(PGPLOT_DIR),-L$(PGPLOT_DIR)) -L/usr/lib/ -lpgplot
-
 # netcdf
 NETCDF_DIR = /usr/lib/x86_64-linux-gnu
 LIBS += $(NETCDF_DIR)/libnetcdff.a -L $(NETCDF_DIR) -lnetcdf 

@@ -8,6 +8,7 @@
 !   call put('ptot', p, 'mode', 'absorbed power', 'W')
 !   call put_attribute('title', 'text')        of the file
 !   call nc_close
+!   call get_modes('solution.nc', nphi, kx, ky, e1, e2, e3)   the modes of E, from a file of an earlier run
 !
 ! put defines the variable and writes it. The names of the dimensions are in the order of the
 ! Fortran array (in Python and ncdump the order is reversed). A dimension gets its length from the
@@ -25,7 +26,7 @@ module nc_out
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   implicit none
   private
-  public :: nc_create, nc_mode, nc_close, put, put_attribute
+  public :: nc_create, nc_mode, nc_close, put, put_attribute, get_modes
 
   integer, save :: ncid = -1, mode = 1
   ! bytes kept free in the header, so that a new variable does not move the data of the others
@@ -198,6 +199,66 @@ contains
     if (id /= 0) call check(nf90_put_var(ncid, id, a, s, c), name)
   end subroutine put_s1
 
+  ! Modes of E_alpha, E_beta and E parallel of toroidal mode nphi, for the input antenna current:
+  ! without the factor from prfin. The grid has to be the same
+  subroutine get_modes(file, nphi, kx, ky, ealphak, ebetak, ebk)
+    character(len=*), intent(in) :: file
+    integer, intent(in) :: nphi
+    real(r8), intent(in) :: kx(:), ky(:)
+    complex(r8), intent(out), dimension(:, :) :: ealphak, ebetak, ebk
+    integer :: id, n, k
+    integer, allocatable :: modes(:)
+    real(r8) :: pscale(1)
+    call check(nf90_open(file, nf90_nowrite, id), file)
+    call same('kx', kx)
+    call same('ky', ky)
+    call check(nf90_inquire_dimension(id, variable_dim('nphi'), len=n), file)
+    allocate(modes(n))
+    call check(nf90_get_var(id, variable('nphi'), modes), file)
+    k = findloc(modes, nphi, dim=1)
+    deallocate(modes)                                        ! locals are SAVEd here
+    if (k == 0) call stop_at(file, 'does not have this toroidal mode')
+    call check(nf90_get_var(id, variable('pscale'), pscale, [k], [1]), file)
+    call get('ealphak', ealphak)
+    call get('ebetak', ebetak)
+    call get('ebk', ebk)
+    call check(nf90_close(id), file)
+
+  contains
+
+    integer function variable(name)
+      character(len=*), intent(in) :: name
+      call check(nf90_inq_varid(id, name, variable), file//', '//name)
+    end function variable
+
+    integer function variable_dim(name)
+      character(len=*), intent(in) :: name
+      integer :: dims(1)
+      call check(nf90_inquire_variable(id, variable(name), dimids=dims), file//', '//name)
+      variable_dim = dims(1)
+    end function variable_dim
+
+    subroutine same(name, k)
+      character(len=*), intent(in) :: name
+      real(r8), intent(in) :: k(:)
+      real(r8) :: old(size(k))
+      integer :: length
+      call check(nf90_inquire_dimension(id, variable_dim(name), len=length), file)
+      if (length /= size(k)) call stop_at(file, 'has another number of modes in '//name)
+      call check(nf90_get_var(id, variable(name), old), file)
+      if (any(abs(old - k) > 1.e-6*maxval(abs(k)))) call stop_at(file, 'is for another box: '//name)
+    end subroutine same
+
+    subroutine get(name, a)
+      character(len=*), intent(in) :: name
+      complex(r8), intent(out) :: a(:, :)
+      real(r8), dimension(size(a, 1), size(a, 2)) :: re, im
+      call check(nf90_get_var(id, variable(name//'_re'), re, [1, 1, k], [shape(re), 1]), file)
+      call check(nf90_get_var(id, variable(name//'_im'), im, [1, 1, k], [shape(im), 1]), file)
+      a = cmplx(re, im, r8)/sqrt(pscale(1))
+    end subroutine get
+  end subroutine get_modes
+
   subroutine check(status, name)
     integer, intent(in) :: status
     character(len=*), intent(in) :: name
@@ -206,7 +267,7 @@ contains
 
   subroutine stop_at(name, text)
     character(len=*), intent(in) :: name, text
-    write(6, *) 'ERROR: netCDF output, ', name, ': ', text
+    write(6, *) 'ERROR: netCDF file, ', name, ': ', text
     error stop 'nc_out'
   end subroutine stop_at
 

@@ -12,7 +12,6 @@
  
  upshift = 1,
  curved_ant = .true.,
- yplot = .05,
 
  rhomax = 1.0,
 

@@ -1,9 +1,6 @@
 include $(MACHINE_DIR)/compileropts.aocc
 
 FC = ftn
-#adjust path, on perlmutter :  /global/cfs/projectdirs/m77/pgplot-perlmutter
-LIBS = ../pgplot_aocc/libpgplot.a
-#/global/homes/g/greendl1/code/pgplot/build-gnu/libpgplot.a  
 NETCDF_INCLUDE_DIR = /opt/cray/pe/netcdf/4.9.0.1/aocc/3.0/include
 NETCDF_DIR = /opt/cray/pe/netcdf/4.9.0.1/aocc/3.0/lib
 LIBS += $(NETCDF_DIR)/libnetcdff.a -L $(NETCDF_DIR) -lnetcdf

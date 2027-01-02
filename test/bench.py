@@ -32,7 +32,7 @@ def set_input(text, name, value):
 def prepare(case, d, grid, settings):
     src = os.path.join(HERE, case)
     shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
-    files = [f for f in glob.glob(src + '/*') if re.match(r'g[0-9_]|ZTABLE.TXT|Ztable$|grfont.dat', os.path.basename(f))]
+    files = [f for f in glob.glob(src + '/*') if re.match(r'g[0-9_]', os.path.basename(f))]
     files += [os.path.join(src, f) for f in re.findall(r'-i (\S+)', open(src + '/test.sh').read())]
     for f in files: shutil.copy(f, d)
     text = open(src + '/aorsa2d.in').read()
@@ -89,12 +89,6 @@ def run(case, exe, label, opt):
     return 0
 
 
-def content(fn):
-    """A file without what differs from run to run: the date of plots"""
-    with open(fn, 'rb') as f: data = f.read()
-    return re.sub(rb'%%CreationDate.*|/CreationDate.*', b'', data) if fn.endswith(('.ps', '.pdf')) else data
-
-
 def different(x, y):
     """Names of the variables that are not the same in two netCDF files. Timers and the commit do not count"""
     a, b = Run(x), Run(y)
@@ -104,13 +98,13 @@ def different(x, y):
 
 def messages(fn):
     """Printed output without spacing, times and the git commit; sorted, because the lines of several ranks mix"""
-    skip = re.compile(r'git|time for|flops|peak memory', re.I)
+    skip = re.compile(r'git|time for|flop|peak memory', re.I)
     with open(fn, errors='replace') as f: lines = re.split(r'\n *timer +calls', f.read())[0].split('\n')
     return sorted(' '.join(l.split()) for l in lines if l.strip() and not skip.search(l))
 
 
 def same(case, label, ref, fail):
-    """Compare all output files of two runs byte for byte. Printed output (logfile, out15) may differ in spacing"""
+    """Compare all output files of two runs: aorsa2d.nc by variable, others byte for byte. The log may differ in spacing"""
     a, b = (os.path.join(WORK, l, case) for l in (label, ref))
     if fail[0] or fail[1]:
         print('SAME?    %s: status %d, reference %d' % (case, *fail)); return fail[0] == fail[1]
@@ -118,15 +112,14 @@ def same(case, label, ref, fail):
     bad = []
     for f in files:
         x, y = os.path.join(a, f), os.path.join(b, f)
-        if f == 'profstat.dat': continue
         if not (os.path.exists(x) and os.path.exists(y)): bad.append(f + ' (only in one)')
         elif f.endswith('.nc'): bad += ['%s: %s' % (f, n) for n in different(x, y)]
-        elif f in ('logfile', 'out15'):
+        elif f == 'logfile':
             new, old = (collections.Counter(messages(z)) for z in (x, y))
             if new != old:
                 print('  note: the text of %s differs (%d lines new, %d gone)' % (f, sum((new - old).values()), sum((old - new).values())))
                 for sign, d in ('+', new - old), ('-', old - new): print(*('    %s %s' % (sign, l[:110]) for l in list(d)[:4]), sep='\n')
-        elif not filecmp.cmp(x, y, shallow=False) and content(x) != content(y): bad.append(f)
+        elif not filecmp.cmp(x, y, shallow=False): bad.append(f)
     print('%s %s: %d files%s' % ('DIFFER  ' if bad else 'SAME    ', case, len(files), ', different: ' + ' '.join(bad) if bad else ''),
           flush=True)
     return not bad

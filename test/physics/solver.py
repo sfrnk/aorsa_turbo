@@ -22,6 +22,7 @@ difference from the field and the power of the code.
 import os, re, sys
 import numpy as np
 from scipy.fft import fft2
+from scipy.io import netcdf_file
 from scipy.linalg import lu_factor, lu_solve
 from scipy.special import ive, jv, roots_laguerre, wofz
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -201,7 +202,7 @@ def in_k(h, c):
 V = np.repeat(R[free], 3)
 ident = np.diag(V).astype(complex)
 vac = ident - curl()
-kcut = float(re.findall(r'xk_cutoff\s*=\s*([-+.\dEe]+)', open(run + '/out15').read())[-1])
+with netcdf_file(run + '/aorsa2d.nc', mmap=False) as nc: kcut = float(np.ravel(nc.variables['xk_cutoff'].data)[0])
 dl = given('delta0', 0.)*len(species)/k0**2
 art = np.zeros_like(vac)
 k2 = in_k(kx**2 + ky**2, np.ones(N)) + np.diag(R[free]*kphi[free]**2)

@@ -14,7 +14,6 @@ module cql3d_input
 
   use netcdf
   use nc_out, only: put
-  use text_io, only: put_reals
   implicit none
   private
   public :: cql3d_read
@@ -99,7 +98,6 @@ contains
     write(6, '(a, 2f10.6/)') '   density on the grid of AORSA over that of CQL3D, from and to: ', &
          minval(density), maxval(density)
     call write_results
-    call write_old
 
   contains
 
@@ -135,31 +133,6 @@ contains
       call put(c//'wperp', wperp, c//'rho', 'mean energy across B', 'keV')
       call put(c//'wpar', wpar, c//'rho', 'mean energy along B', 'keV')
     end subroutine write_results
-
-    ! Text files for the plots
-    subroutine write_old
-      integer :: lun
-      open(newunit=lun, file=merge('out237', 'out238', isp == 1), form='formatted')
-      write(lun, '(10i10)') nu
-      write(lun, '(10i10)') n_psi
-      write(lun, '(1p, 6e12.4)') vc_cql3d(1)*100.
-      call put_reals(lun, u)
-      write(lun, '(10i10)') ntheta
-      write(lun, '(1p, 6e12.4)') (theta(:ntheta(k), k), k = 1, n_psi)
-      call put_reals(lun, [(f_new(:ntheta(k), :, k), k = 1, n_psi)])
-      write(lun, '(10i10)') size(uperp)
-      write(lun, '(10i10)') size(upara)
-      write(lun, '(10i10)') n_psi
-      call put_reals(lun, uperp)
-      call put_reals(lun, upara)
-      call put_reals(lun, fcart)
-      write(lun, '(1p, 6e12.4)') wperp
-      write(lun, '(1p, 6e12.4)') wpar
-      close(lun)
-      open(newunit=lun, file=merge('cql3d.out   ', 'cql3d_f2.out', isp == 1), form='formatted')
-      write(lun, '(//i10///(1p, 6e18.10))') n_psi, rho(1:n_psi)
-      close(lun)
-    end subroutine write_old
   end subroutine cql3d_read
 
   ! Cell x(i) <= x0 < x(i+1) and the position in it. At the end of x: the last point, and the cell

@@ -31,8 +31,6 @@ OBJ_FILES = \
  $(OBJ_DIR)/git_version.o \
  $(OBJ_DIR)/prof_mod.o \
  $(OBJ_DIR)/dump_mod.o \
- $(OBJ_DIR)/text_io.o \
-$(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
  $(OBJ_DIR)/ono_dispersion.o \
  $(OBJ_DIR)/zfun_mod.o \
@@ -54,16 +52,13 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/species_io.o \
  $(OBJ_DIR)/mode_sum.o \
  $(OBJ_DIR)/check.o \
- $(OBJ_DIR)/rf2x_setup2.o \
+ $(OBJ_DIR)/fine_averages.o \
  $(OBJ_DIR)/profile_setup.o \
  $(OBJ_DIR)/nc_out.o \
  $(OBJ_DIR)/cql3d_input.o \
  $(OBJ_DIR)/ceez.o \
  $(OBJ_DIR)/eqdsk_setup.o \
  $(OBJ_DIR)/orbit.o \
- $(OBJ_DIR)/eqdsk_plot.o \
- $(OBJ_DIR)/fieldws.o \
- $(OBJ_DIR)/scale.o \
  $(OBJ_DIR)/aorsa2dMain.o
 
 # Determine machine
@@ -144,8 +139,6 @@ endif
 
 F90          = $(FC) -c $(COMMON_OPTION) #$(INCLUDE_DIRS)
 F90_NOSAVE   = $(FC) -c $(COMMON_OPTION2) # $(INCLUDE_DIRS)
-F90_r4       = $(FC) -c $(COMMON_OPTION3) #$(INCLUDE_DIRS)
-F90_4        = $(FC) -c $(COMMON_OPTION4) #$(INCLUDE_DIRS)
 F90_LOAD     = $(FC)    $(COMMON_OPTION) #$(INCLUDE_DIRS)
 
 # OPTIMIZATION can be set in the machine file
@@ -158,8 +151,6 @@ COMPILE90_NOSAVE   = $(F90_NOSAVE)   $(F90FLAGS) $(DEFS)
 COMPILE_OMP        = $(F90_NOSAVE)   $(F90FLAGS) $(OPENMP_FLAG) $(DEFS)
 # the same for the vectorized kernels
 COMPILE_FAST       = $(COMPILE_OMP) $(FAST_MATH_FLAG)
-COMPILE_r4         = $(F90_r4)       $(F90FLAGS) $(DEFS)
-COMPILE90_4        = $(F90_4)        $(F90FLAGS) $(DEFS)
 
 LOAD = $(F90_LOAD) $(OPTIMIZATION) $(OPENMP_FLAG)
 
@@ -198,16 +189,12 @@ $(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/level_b.o $(
 
 # users of aorsa2din_mod and size_mod
 $(OBJ_DIR)/mode_sum.o \
-$(OBJ_DIR)/eqdsk_plot.o \
-$(OBJ_DIR)/eqdsk_setup.o \
-$(OBJ_DIR)/fieldws.o \
-$(OBJ_DIR)/scale.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/size_mod.o
-$(OBJ_DIR)/orbit.o \
-$(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/orbit.o:            $(OBJ_DIR)/size_mod.o
 
 # main program and sum over the modes
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o \
-                               $(OBJ_DIR)/fieldws.o $(OBJ_DIR)/mode_sum.o
+                               $(OBJ_DIR)/fine_averages.o $(OBJ_DIR)/mode_sum.o
 $(OBJ_DIR)/mode_sum.o:         $(OBJ_DIR)/nc_out.o $(OBJ_DIR)/species_io.o
 
 $(OBJ_DIR)/prof_mod.o:         $(OBJ_DIR)/nc_out.o
@@ -216,21 +203,8 @@ $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
 # output file aorsa2d.nc
 $(OBJ_DIR)/aorsa2dMain.o \
 $(OBJ_DIR)/eqdsk_setup.o \
-$(OBJ_DIR)/rf2x_setup2.o \
+$(OBJ_DIR)/fine_averages.o \
 $(OBJ_DIR)/cql3d_input.o:      $(OBJ_DIR)/nc_out.o
-
-# fast text files
-$(OBJ_DIR)/aorsa2dMain.o \
-$(OBJ_DIR)/eqdsk_setup.o \
-$(OBJ_DIR)/eqdsk_plot.o \
-$(OBJ_DIR)/rf2x_setup2.o \
-$(OBJ_DIR)/scale.o \
-$(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/text_io.o $(OBJ_DIR)/prof_mod.o
-
-# plots
-$(OBJ_DIR)/eqdsk_plot.o \
-$(OBJ_DIR)/scale.o \
-$(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/plot_lib.o $(OBJ_DIR)/text_io.o
 
 # main program
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/ono_dispersion.o \
@@ -239,7 +213,6 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/ono_dispers
                                $(OBJ_DIR)/wdot_check.o $(OBJ_DIR)/size_mod.o \
                                $(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/electron_ztable.o
 
-$(OBJ_DIR)/cql3d_input.o:      $(OBJ_DIR)/text_io.o
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/cql3d_input.o
 
 
@@ -272,12 +245,8 @@ $(OBJ_DIR)/git_version.o: $(OBJ_DIR)/githash
 $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/gradient_z.o $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/ql_gradient.o $(OBJ_DIR)/level_b.o $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/electron_ztable.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_FAST) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
 
-$(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/text_io.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
+$(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/wave_solver.o: $(OBJ_DIR)/%.o: $(SRC_DIR)/%.f90
 	$(COMPILE_OMP) -o $@ $< $(INCLUDE_DIRS) $(WARNING_FLAGS)
-
-$(OBJ_DIR)/rf2x_setup2.o:    $(SRC_DIR)/rf2x_setup2.f 
-	                     $(COMPILE90_NOSAVE) ${WARNING_FLAGS} -o $(OBJ_DIR)/rf2x_setup2.o \
-                             $(SRC_DIR)/rf2x_setup2.f $(INCLUDE_DIRS)
 
 $(OBJ_DIR)/profile_setup.o:  $(SRC_DIR)/profile_setup.f
 	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/profile_setup.o \
@@ -290,22 +259,6 @@ $(OBJ_DIR)/eqdsk_setup.o:    $(SRC_DIR)/eqdsk_setup.f
 $(OBJ_DIR)/orbit.o:          $(SRC_DIR)/orbit.f
 	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/orbit.o \
                              $(SRC_DIR)/orbit.f  ${ORBIT_F_WARNING_FLAGS}$(INCLUDE_DIRS)
-
-$(OBJ_DIR)/plot_lib.o:       $(SRC_DIR)/plot_lib.f90
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/plot_lib.o \
-                             $(SRC_DIR)/plot_lib.f90 $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/eqdsk_plot.o:     $(SRC_DIR)/eqdsk_plot.f90
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/eqdsk_plot.o \
-                             $(SRC_DIR)/eqdsk_plot.f90 $(INCLUDE_DIRS) $(WARNING_FLAGS)				     
-
-$(OBJ_DIR)/fieldws.o:        $(SRC_DIR)/fieldws.f90
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/fieldws.o \
-                             $(SRC_DIR)/fieldws.f90 $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/scale.o:          $(SRC_DIR)/scale.f
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/scale.o \
-                             $(SRC_DIR)/scale.f $(INCLUDE_DIRS)			     
 
 $(OBJ_DIR)/ceez.o:           $(SRC_DIR)/ceez.f
 	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/ceez.o \
@@ -327,16 +280,3 @@ $(OBJ_DIR)/:
 .phony: clean
 clean:
 	rm -r $(MOD_DIR)/*.mod $(OBJ_DIR)/*.o $(EXEC)
-
-.phony: cleanrepo
-cleanrepo:
-	cd test/DIIID-helicon
-	./cleanrun.sh
-	cd ../DIIID-whistler
-	./cleanrun.sh
-	cd ../../
-	cd examples/DIIID-helicon
-	./cleanrun.sh
-	cd ../DIIID-whister
-	./cleanrun.sh
-	cd ../../

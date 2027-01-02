@@ -32,8 +32,6 @@ module mode_sum
   end type ql_sum_t
   type(ql_sum_t), save :: ql(6)
   real, save :: powers(0:6, 3) = 0.0, pabs = 0.0, driven = 0.0
-  character(len=*), parameter :: title(3) = [character(len=42) :: 'Species absorption from Estar dot J:', &
-       'Species absorption from Wdot:', 'Species absorption from quasilinear Wdot:']
 
 contains
 
@@ -57,7 +55,7 @@ contains
   end subroutine sum_mode
 
   subroutine sum_finish
-    real :: scale, total
+    real :: scale
     integer :: i, is, first, last
     first = min(-50, minval(nphi_array(1:nphi_number)))
     last = max(50, maxval(nphi_array(1:nphi_number)))
@@ -71,11 +69,7 @@ contains
     write(6, '(a, 1p, e12.4, a)') '   factor of the powers ', scale, ' (from prfin)'
     write(6, '(a, 1p, e12.4, a)') '   power absorbed       ', scale*pabs, ' W'
     write(6, '(a, 1p, e12.4, a)') '   driven current       ', scale*driven, ' A'
-    do i = 1, 3
-       total = sum(powers(:, i))
-       if (total /= 0.0) call power_table([6], trim(title(i)), scale*powers(:, i), 100.*powers(:, i)/total, &
-            scale*total, 100.)
-    end do
+    call power_table(scale*powers)
     do is = 1, size(ql)
        if (.not. allocated(ql(is)%c)) cycle
        call write_ql(is, ql(is)%vc, ql(is)%rho, ql(is)%uperp, ql(is)%upara, scale*ql(is)%c)

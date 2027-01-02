@@ -18,7 +18,7 @@ UNUSED = set("""
     adip alim alphan_slo amu_slo aplasm b0 b1rat b2rat betan_slo dfreq dkz dthetant0 efold ekappa epszet eqdsk_special
     eslowev flat grad i_write iabsorb ibackground ibessel idens iequat iexact iez inu iprint iql iqprof iqx iroot
     itemp izfunc n_bin nabs ndisti3 ndisti4 ndisti5 ndisti6 nfreqm nkzm nmodeslb nnode_local nnode_overlap nstep nwdot
-    psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2
+    psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 ql_plot_interp rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2
     xdelta xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2
     z_slo
     s_ant_model_src s_distribution_fun s_m_impurity s_m_s s_nrho_t s_nspec s_nspec_th s_q_s s_ql_operator s_r0_mach
@@ -27,7 +27,7 @@ UNUSED = set("""
 # removed in src/aorsa2din_mod.f90 has the same names, with a hint
 REPLACED = set("""
     nphi_number signbz igeom isolve ndiste use_no_damp root write_for_azzam odd_order eta_slo
-    xnslo xnslolim nphi_sum_only
+    xnslo xnslolim nphi_sum_only plot_only read_ztable dfquotient rmin_zoom rmax_zoom yplot
 """.split())
 
 # Values that need no comment, and what to say about others
@@ -49,6 +49,8 @@ FINE = {
     'xnslo': ((0,), 'slowing-down ions were removed'),
     'xnslolim': ((0,), 'slowing-down ions were removed'),
     'nphi_sum_only': ((False,), 'every run with several toroidal modes makes the sum'),
+    'plot_only': ((False,), 'the plots are made after the run: python/plot_aorsa.py'),
+    'read_ztable': ((False,), 'the table of the electron Z functions is always calculated'),
 }
 # The same for inputs that are still there
 POSSIBLE = {

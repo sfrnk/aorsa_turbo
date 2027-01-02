@@ -19,10 +19,10 @@ jobs:
     - name: find gfortran
       run:  ln -s  `brew --prefix`/bin/gfortran-15 `brew --prefix`/bin/gfortran
     - name: Install AORSA deps
-      run: brew install gfortran open-mpi scalapack giza netcdf-fortran
+      run: brew install gfortran open-mpi scalapack netcdf-fortran
+    - name: Install Python packages of the tests
+      run: python3 -m pip install --break-system-packages numpy scipy matplotlib
     - name: Build
       run: make
     - name: Test
       run: sh ./test/runtests.sh
-
-      #giza license free pgplot

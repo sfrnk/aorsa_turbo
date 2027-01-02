@@ -270,11 +270,8 @@ c     DLG: for the z slice on the magnetic axis (jmid)
       if(rhoij .ge. rho(istart, jmid)) then
 
          if(rhoij .lt. rho(istart,jmid)) i0 = istart
-         if(rhoij .ge. rho(nnodex,jmid)) then
-            write(*,*) 'WARNING (midplane) : rhoij > rho(nnodex,jmid)'
-            write(*,*) rhoij, rho(nnodex,jmid)
-            i0 = nnodex-1
-         endif
+c        beyond the last grid point: extrapolated (see eqdsk_setup)
+         if(rhoij .ge. rho(nnodex,jmid)) i0 = nnodex-1
 
          do i = istart, nnodex - 1
             if(rhoij .ge. rho(i,   jmid) .and.

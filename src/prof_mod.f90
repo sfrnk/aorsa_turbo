@@ -77,7 +77,6 @@ contains
     logical, intent(in), optional :: print_time
     real(r8) :: dt
     integer :: i, rank, ierr
-    logical :: is_open
 
     dt = proftime()
     if (nlevel == 0) error stop 'prof_mod: profend without profstart'
@@ -96,11 +95,8 @@ contains
     if (.not. present(print_time)) return
     if (.not. print_time) return
     call mpi_comm_rank(mpi_comm_world, rank, ierr)
-    if (rank /= 0) return
-    write(6, 100) name, dt
-    inquire(unit=15, opened=is_open)
-    if (is_open) write(15, 100) name, dt
-100 format('time for ', a, ' = ', f0.4, ' s')
+    if (rank == 0 .and. dt >= 0.01) write(6, 100) name, dt
+100 format('   time for ', a, ' = ', f0.4, ' s')
   end subroutine profend
 
   subroutine profcount(name, x)

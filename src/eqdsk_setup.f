@@ -9,7 +9,6 @@ c
      &   bmod_mid, capr_bpol_mid2, capr_bpol_mid, rho_tor2d,
      &   i_psi, dldb_tot12, dldbavg, n_prof_flux, rhomax)
      
-      use text_io
       use nc_out
       use size_mod
       use aorsa2din_mod, only:eqtype
@@ -35,7 +34,7 @@ c
       real, allocatable :: rho_ij(:,:), rho_in(:), profile_in(:),
      &   profile_out(:,:)
      
-      integer i_box, i_sgn_vprl, i_err, i_sav, j_sav, i0, j0, i_max
+      integer i_box, i_sgn_vprl, i_err, i0, j0, i_max
       integer imaxis, jmaxis
 
       real s_err, y_phi, sgn_vprl, modb, bratio_phi, modb_init
@@ -44,7 +43,7 @@ c
       real x_extint, y_extint, xprimex, yprimex,  
      &   xprimex0, yprimex0
       integer norb_dim, nphi_enter, nphi_exit, nphii
-      integer islpsw, islpsw1, ierr, nrho
+      integer islpsw, ierr, nrho
       real sigma, psix, rmaxis, zmaxis, psix_prev
       
       integer n_prof_flux
@@ -60,18 +59,13 @@ c
       real yprime_want, dxdphi, dydphi, dxdphi_prev, dydphi_prev
       real xprime_want
 
-      integer ma, mr, mz, ipsi
+      integer ma, ipsi
 
-      integer nxmx, nymx, idiag, jdiag
-      integer nmaxe
-
-      integer nkx1, nkx2, nky1, nky2
+      integer nxmx, nymx
 
       integer nxeqdmax, nyeqdmax
 
       real dum
-      real dthetant0, dpsiant0, psiant, psipne, psipte, psipti1,
-     &   psipti2, psipti3
       real rmin, rmax, zmin, zmax, psio, ro, zo
 
 c      integer nmodesmax, mmodesmax
@@ -133,7 +127,6 @@ c      real rho_a(n_psi_max)
       real dtau(n_theta_max), dtau_tot(n_theta_max), 
      &   dtau_first(n_theta_max)
      
-      real dtau_first_12, dtau_tot12
 c      real dtau_ratio(nxmx, nymx, n_theta_max)
 c      real tau_bounce(nxmx, nymx, n_theta_max)
       real dldb_tot12(nxmx, nymx)
@@ -165,62 +158,29 @@ c      double precision ws(lenws)
       real psisep, psimag, z0
       integer nxeqd, nyeqd
 
-      real rhowall !jcw rhowall not used
       real diff, diffmin
 
-      complex zi
+      real rhomax
 
-      real rhomax, xnuomg
-
-      integer nmodesx, nmodesy, nwdot, lmax, ibessel, inu, iprint,
-     &   iexact, iroot, iequat, igeom, iqx, iqprof, iez, icurve, nstep,
-     &   nabs, isigma, itemp, nfreqm, nkzm, idens, ibackground,
-     &   iabsorb, nzfun, nnodex, nnodey, i, j, jequat, nrhs, icenter,
-     &   nboundary
+      integer nmodesx, nmodesy, nnodex, nnodey, i, j, jequat
 
       integer nnoderho
 
-      integer n, nphi
+      integer nphi, n
 
-      real ti0, xnuead, xnu1ad, xnu2ad, te0, delta0, xwall, epszet,
-     &   amu1, amu2, z1, z2, eta, b0, rt, ytop, ybottom, xnurf, aplasm,
-     &   xnlim, xn0, flat, b1rat, b2rat, curdnx, curdny, curdnz,
-     &   xnuabs, xbnch, xleft, xright, telim, tilim, ti2lim, ti3lim,
-     &   alphan, alphate, alphati, dfreq, dkz, r0, xnudip, adip, efold,
-     &   amu3, z3, eta3, xnu3ad, xdelta, wdelta, xdelt2, wdelt2,
-     &   zeffcd, rzoom1, rzoom2, q0, prfin, alim, grad, qavg0, ymax,
-     &   ekappa, xiota0, rholim, psilim, psilim_, yant, rwleft,
-     &   rwright, xwleft, xwright, rwleft_auto, rwright_auto,
-     &   ytop_auto, ybottom_auto
+      real b0, rt, ytop, ybottom, r0, ymax, psilim_, rwleft, rwright,
+     &   xwleft, rwleft_auto, rwright_auto, ytop_auto, ybottom_auto
      
-      real xkphi(nxmx), rant, xkphi0
-      real rplasm, rlim
-
-      real xkthrho, wphase, vsound, xkthdx, rhoi10, v0i, vthi10, vthe,
-     &   vphase, rnz, xn2, eta2, xk0, eta1, xn1, xmi1, xmh, xme, qi1,
-     &   xmi2, xmi3, t0i, t0i2, t0i3, t0e, q, teedge, clight, xmu0,
-     &   xlnlam, omgci10, omgrf, xmax, qe, qi2, pi, eps0, xn3, qi3,
-     &   ti02, ti03, twopi
+      real xmax, twopi
 
       real capr(nxmx), xprime(nxmx), x(nxmx), dx
      
-      real rhon(nrhomax), drho, dvol(nrhomax), fvol(nrhomax),
-     &   capr_bpol_mid(nrhomax), bmod_midavg(nrhomax), dldbavg(nrhomax)
-      real dvol_xy(nrhomax)
-      real qhat
+      real drho, dvol(nrhomax), fvol(nrhomax), capr_bpol_mid(nrhomax),
+     &   bmod_midavg(nrhomax), dldbavg(nrhomax)
       
-      real, dimension(:,:), allocatable :: xjx, xjy, xjz,
-     &   capr_bpol, 
-     &   work, psi_dim, rho, theta0, bx, by, bz, btau, bzeta,
-     &   dxdth, dzdth, xntau, xn, xkte, xkti, xkti2, xkti3,
-     &   xn1a, xnea, xn2a, xn3a, omgce, omgci1, omgci2, omgci3,
-     &   omgpe2, omgp12, omgp22, omgp32, xiota, xlprl, bpol,
-     &   psi_tor2d, psi_pol2d, rhomtot, 
-     &   xnupi, dbxdx, dbydx, dbzdx, dbxdy, dbydy, dbzdy,
-     &   dbdx,  dbdy, gradprlb, dxxbxn, dxxbyn, dxxbzn,
-     &   dxybxn, dxybyn, dxybzn, dyybxn, dyybyn, dyybzn,
-     &   dxxmodb, dxymodb, dyymodb, spx, spy, spz         
-      
+      real, dimension(:,:), allocatable :: capr_bpol, rho, bx, by, bz,
+     &   bpol, psi_tor2d, psi_pol2d
+
       real rho_tor2d(nxmx, nymx), rho_pol2d(nxmx, nymx)
       real capr_bpol_mid2(nxmx, nymx),  bmod_mid(nxmx, nymx)
       real bxn_eq(nxmx, nymx), byn_eq(nxmx, nymx), 
@@ -242,257 +202,24 @@ c      integer numroc
 c      external numroc
 
       integer myid
-      integer nprow, npcol
 
       nxdim = nxmx
       nydim = nymx
 
-      allocate ( xjx(nxmx, nymx), xjy(nxmx, nymx), xjz(nxmx, nymx), 
-     &   capr_bpol(nxmx, nymx),   
-     &   work(nxmx, nymx),                  
-     &   psi_dim(nxmx, nymx),
-     &   rho(nxmx, nymx), 
-     &   theta0(nxmx, nymx),
+      allocate (capr_bpol(nxmx, nymx), rho(nxmx, nymx),
      &   bx(nxmx, nymx), by(nxmx, nymx), bz(nxmx, nymx),
-     &   btau(nxmx, nymx), bzeta(nxmx, nymx),
-     &   dxdth(nxmx, nymx), dzdth(nxmx, nymx), xntau(nxmx, nymx),
-     &   xn(nxmx, nymx), xkte(nxmx, nymx), xkti(nxmx, nymx),
-     &   xkti2(nxmx, nymx), xkti3(nxmx, nymx),
-     &   xn1a(nxmx, nymx), xnea(nxmx, nymx), xn2a(nxmx, nymx),
-     &   xn3a(nxmx, nymx), omgce(nxmx, nymx),
-     &   omgci1(nxmx, nymx), omgci2(nxmx, nymx), omgci3(nxmx, nymx),
-     &     omgpe2(nxmx, nymx) )
-      allocate (
-     &   omgp12(nxmx, nymx), omgp22(nxmx, nymx), omgp32(nxmx, nymx),
-     &   xiota(nxmx, nymx), xlprl(nxmx, nymx),
-     &   bpol(nxmx, nymx),
-     &   psi_tor2d(nxmx, nymx), psi_pol2d(nxmx, nymx),
-     &   rhomtot(nxmx, nymx), 
-     &   xnupi(nxmx, nymx), 
-     &   dbxdx(nxmx, nymx), dbydx(nxmx, nymx), dbzdx(nxmx, nymx),
-     &   dbxdy(nxmx, nymx), dbydy(nxmx, nymx), dbzdy(nxmx, nymx),
-     &   dbdx(nxmx, nymx),  dbdy(nxmx, nymx),
-     &   gradprlb(nxmx, nymx),
-     &   dxxbxn(nxmx, nymx), dxxbyn(nxmx, nymx), dxxbzn(nxmx, nymx),
-     &   dxybxn(nxmx, nymx), dxybyn(nxmx, nymx), dxybzn(nxmx, nymx),
-     &   dyybxn(nxmx, nymx), dyybyn(nxmx, nymx), dyybzn(nxmx, nymx),
-     &   dxxmodb(nxmx, nymx), dxymodb(nxmx, nymx), dyymodb(nxmx, nymx),
-     &   spx(nxmx, nymx), spy(nxmx, nymx), spz(nxmx, nymx) )
+     &   bpol(nxmx, nymx), psi_tor2d(nxmx, nymx),
+     &   psi_pol2d(nxmx, nymx))
 
-c--set default values of input data:
-
-      nboundary = 1
-      nprow = 8
-      npcol = 8
-
-      nwdot = 0
-
-      lmax = 5
-      ibessel = 1
-      xnuomg = 0.0
-
-      xnuead = 0.0000E+00
-      xnu1ad = 0.0000E+00
-      xnu2ad = 0.0000E+00
-      rant = 1.6
-
-      dthetant0 = 60.
-      dpsiant0 = .05
-
-      psilim = 1.0
-      psilim_= 0.99
-      psiant = 0.95
-      psipne = 0.50
-      psipte = .30
-      psipti1 = .30
-      psipti2 = .30
-      psipti3 = .30
-
-      yant = .1
-
-      te0  = 4.2900E+03
-      ti0  = 7.0700E+03
-      ti02 = 7.0700E+03
-      ti03 = 7.0700E+03
-
-      inu = 0
-      iprint = 50
-      iexact = 1
-      delta0 = 0.0000E+00
-      xwall = 0.0000E+00
-      iroot = 2
-      iequat = 1
-      igeom = 5
-      epszet = 1.0000E-07
-      iqx = 4
-      iqprof = 1
-      iez = 0
-      icurve = 2
+*     half of this element is added to the integral of B_mid/B dl. Most
+*     likely the last one was meant (n_phi)
       nphi = 33
-      amu1 = 2.0000E+00
-      amu2 = 1.0000E+00
-      z1 = 1.0000E+00
-      z2 = 1.0000E+00
-      eta = 4.5000E-01
-      b0 = 2.08
-      q0 = 1.0
-      rt = 1.68
-      ekappa = 2.0
-      ymax = 0.0
-      xnurf = 3.2000E+07
-      aplasm = 7.0000E-01
-      alim = 100.0
-      grad = 0.0
+      psilim_= 0.99
+      twopi = 2.0 * 3.141592654
 
-      xn0 = 3.1100E+19
-      flat = 0.0000E+00
-      b1rat = 7.0000E-01
-      b2rat = 1.3000E+00
-      curdnx = 0.0000E+00
-      curdny = 1.0
-      curdnz = 0.0000E+00
-      prfin = 0.0
-      nstep  = 16
-      nabs = 2
-      xnuabs = 0.0000E+00
-      xbnch = 0.0000E+00
-      xleft = -7.000E-01
-      xright = 7.0000E-01
-      isigma = 1
-      nzfun = 1
-      qavg0 = 1.0
-      iabsorb = 2
-      itemp = 0
-
-      xnlim  = 0.0000E+00
-      telim  = 0.0000E+00
-      tilim  = 0.0000E+00
-      ti2lim = 0.0000E+00
-      ti3lim = 0.0000E+00
-
-      nfreqm = 1
-      dfreq = 0.0000E+00
-      nkzm = 1
-      dkz = 0.0000E+00
-      idens = 0
-      r0 = 2.3000E+00
-      xnudip = 2.5000E+00
-      adip = 0.0000E+00
-      efold = 0.0000E+00
-      amu3 = 1.2000E+01
-      z3 = 6.0000E+00
-      eta3 = 4.6600E-02
-      xnu3ad = 0.0000E+00
-      xdelta = 5.5000E-01
-      wdelta = 0.0000E+00
-      xdelt2 = -7.000E-02
-      wdelt2 = 0.0000E+00
-      zeffcd = 2.5000E+00
-      rzoom1 = 0.0
-      rzoom2 = 0.0
-      ibackground = 1
-
-      alphan = 1.0
-      alphate = 1.0
-      alphati = 1.0
-      idiag = 5
-      jdiag = 4
-
-      if (myid .eq. 0) then
-        open(unit=138,file='out138',status='unknown',form='formatted')
-        open(unit=18, file='bharvey3_3d', status='unknown', 
-     &                                               form='formatted')
-c        open(unit=115,file='out115',status='unknown',form='formatted')
-      end if
-      
-      nrhs = 1
-      nmaxe=1
-
-      nkx2 = nmodesx / 2
-      nkx1 = - nmodesx / 2 + 1
       nnodex = nmodesx
-      nnoderho = nnodex / 2
-
-      nky2 = nmodesy / 2
-      nky1 = - nmodesy / 2 + 1
       nnodey = nmodesy
-
-c      jequat  = nnodey / 2
-      icenter = nnodex / 2
-
-      if (qavg0 .ne. 0.0) xiota0 = 1./qavg0
-
-      q = 1.6e-19
-      if(te0 .eq. 0.0)te0 = ti0
-
-      t0e = te0
-      t0i = ti0
-      t0i2 = ti02
-      t0i3 = ti03
-
-      teedge = 400.0
-
-c      write (6, 101) nkx1, nkx2
-c      write (6, 101) nky1, nky2
-  101 format (10i10)
-
-c      write(29,1000)nkzm
-
-      qhat = qavg0  !jcw default value doesnt seem to be used
-
-      t0e = t0e   * q
-      t0i = t0i   * q
-      t0i2 = t0i2 * q
-      t0i3 = t0i3 * q
-
-      telim   = telim  * q
-      tilim   = tilim  * q
-      ti2lim  = ti2lim * q
-      ti3lim  = ti3lim * q
-
-      teedge = teedge * q
-
-      xme = 9.11e-31
-      xmh = 1.67e-27
-      xmi1 = amu1 * xmh
-      xmi2 = amu2 * xmh
-      xmi3 = amu3 * xmh
-      qi1 = z1 * q
-      qi2 = z2 * q
-      qi3 = z3 * q
-      qe = -q
-      zi = cmplx(0.0,1.0)
-      eps0 = 8.85e-12
-      pi = 3.141592654
-      twopi = 2.0 * pi
-      xlnlam = 20.0
-      xmu0 = 1.26e-06
-      clight = 1.0 / sqrt(eps0 * xmu0)
-      
-      xkphi0 = nphi / rt
-
-      omgrf = 2.0 * pi * xnurf
-      omgci10 = qi1 * b0 / xmi1
-      vthi10 = sqrt(2.0 * t0i / xmi1)
-      v0i = vthi10
-      rhoi10 = vthi10 / omgci10
-
-      vphase = omgrf / xkphi0
-      vthe = sqrt(t0e / xme)
-      vsound = sqrt(teedge / xmi1)
-      wphase = 0.0
-      if(vthe .ne. 0.0)wphase = vphase / vthe
-
-      xkthrho = 0.2
-      xkthdx = 1.0
-
-      xk0 = omgrf / clight
-      rnz = xkphi0 / xk0
-      xn1 = xn0 / z1 * (1.0 - z2 * eta - z3 * eta3)
-      eta1 = xn1 / xn0
-      xn2 = xn0 * eta
-      eta2 = xn2 / xn0
-      xn3 = xn0 * eta3
+      nnoderho = nnodex / 2
 
       allocate(rho_ij(nnodex,nnodey))     
 
@@ -507,7 +234,6 @@ c      write(29,1000)nkzm
      &   rmin, rmax, zmin, zmax, rmaxis, zmaxis, b0,
      &   rg, zg, psig, nxeqd, nyeqd, fpsi,
      &   psio, ro, zo, qpsi, eqdsk, psi_tor_max, myid)
-      write(*,*) 'b0 from readeq_ga', b0
       psig2 = psig
       if(psig(nxeqd/2, nyeqd/2) .lt. 0.0) psig2 = -psig 
       
@@ -588,11 +314,7 @@ c      write(29,1000)nkzm
 *----------------------------------
 *     Translate to DCON quantities:
 *----------------------------------
-      mr = nxeqd
-      mz = nyeqd
       ma = nxeqd
-      write(*,*) 'DCON-2 output'
-      if(myid==0) write(6, *) "ipsi,psis(ipsi),rho_tors(ipsi)"
       do ipsi = 1, ma
          psis(ipsi) = agrid(ipsi)
 *        phi of a g-file is opposite to that of AORSA, where (R, Z, phi) is
@@ -604,7 +326,6 @@ c      write(29,1000)nkzm
          rho_tors(ipsi) = rhoeqdsk(ipsi)
 
          qs1(ipsi) = dqpsida(ipsi)
-         if(myid==0) write(6, 1312) ipsi,psis(ipsi),rho_tors(ipsi)
       end do
 
       r0 = rmaxis
@@ -612,8 +333,6 @@ c      write(29,1000)nkzm
       rt = r0
 
       xwleft = rwleft - rt
-      xwright = rwright - rt
-      if (myid==0) write(*,*) 'xwleft',xwleft,rwleft,rt,rwright
 
 *--------------------------------------------
 *--   Define x mesh: x(i), xprime(i), capr(i)
@@ -623,7 +342,6 @@ c--   x(i) : -xmax / 2.0   to   xmax / 2.0
       dx = xmax / nnodex
       
       diffmin = 1.0e+05         !start with large value and reduce at each step
-      !if (myid==0) write(6, *)"i, i0, xprime(i), x(i), capr(i),diff"
       do i = 1, nnodex
          xprime(i) = (i - 1) * dx
      &      + dx / 2.0
@@ -631,15 +349,11 @@ c--   Note: the code gives slightly smoother results with dx/2.0 added
          x(i) = xprime(i) + xwleft
          capr(i) = rt + x(i)
 
-         xkphi(i) = nphi / capr(i)
-         
          diff = abs(capr(i) - r0)
          if(diff .lt. diffmin) then  !find smallest diff at i0
             diffmin = diff
             i0 = i
          end if
-
-         if(myid==0) write(6, 1314)i, i0, xprime(i), x(i), capr(i),diff
 
       end do
 
@@ -664,27 +378,12 @@ c--      Note: the code gives slightly smoother results with dy/2.0 added
             j0 = j
          end if  
 
-c         write(6, 1314)j, j0, yprime(j), y(j), diff, z0
       end do
       
       jmid = j0
       jequat = jmid
-      
-c      write(6, *)"jequat = ", jequat
 
-*-----------------------------
-*     Define rho mesh: rhon(n)
-*------------------------------
-c--   rhon: 0 to rhomax
-c      rhomax = 1.0
       drho = rhomax / (nnoderho - 1)
-      do n = 1, nnoderho
-         rhon(n) = (n - 1) * drho
-c         write(6, 1312)n, rhon(n)
-      end do
-
-      rplasm = rt + aplasm
-      rlim   = rt + alim
 
 !JCW rwleft has min of 1e-3
 
@@ -699,20 +398,7 @@ c         write(6, 1312)n, rhon(n)
      &    qs, qs1, qsafety, r0, b0, 
      &    rho_tors, rho_tor2d)
      
-      if (myid .eq. 0) then
-         write(6, *) 
-     & "   i       R(x)        x          bx           by         bphi" 
-         write(15,*) 
-     & "   i       R(x)        x          bx           by         bphi"
-      end if
-                 
-      j = jequat         
-      do i = 1, nnodex
-         if (myid .eq. 0) then
-            write(6, 2163)i, capr(i), x(i), bx(i, j), by(i,j), bz(i,j)
-            write(15,2163)i, capr(i), x(i), bx(i, j), by(i,j), bz(i,j)
-         endif
-      end do     
+      j = jequat
       if (abs(b0) .lt. 100.*epsilon(b0) ) then
          b0 =  sqrt(bx(1,j)**2 + by(1,j)**2  + bz(1,j)**2 )
       end if
@@ -726,7 +412,6 @@ c         write(6, 1312)n, rhon(n)
          do j = 1, nnodey             
             rho(i,j) = rho_pol2d(i,j)
             psi(i,j) = psi_pol2d(i,j)
-            psi_dim(i,j) = psi(i,j) * psio
          end do
       end do
 
@@ -743,46 +428,24 @@ c         write(6, 1312)n, rhon(n)
                if(rho(i,j) .lt. 1.0) then !JCW mirror
                   rho(i,j) = rho_tor2d(i,j)
                   psi(i,j) = psi_tor2d(i,j) 
-                  psi_dim(i,j) = psi(i,j) * psi_tor_max
                end if 
                       
             end do
          end do
       end if
     
-      if (myid .eq. 0) then      
-         write(6, *)  "psio = ", psio
-         write(15, *) "psio = ", psio
-         write(6, *)  "psi_tor_max = ", psi_tor_max
-         write(15, *) "psi_tor_max = ", psi_tor_max
-
-         write(6,*)  'jcw capr rho'
-         write(15,*) 'jcw capr rho'         
-         do i = 1, nnodex
-            write(6,  1312)i, capr(i), rho(i,int(nnodey/2))
-            write(15, 1312)i, capr(i), rho(i,int(nnodey/2))
-         end do         
-      end if
-      
-      rholim = .99
-
-#ifdef DEBUG
-      write (6, *)
-      write (6, *) "r0 = ", r0, "m"
-      write (6, *) "b0 = ", b0, "Tesla"
-      write (6, *) "psio = ", psio, "Webers/rad"
-      write (6, *) "psimag = ", psimag, "Webers/rad"
-      write (6, *) "psisep = ", psisep, "Webers/rad"
-      write (6, *) "psi_tor_max = ", psi_tor_max, "Webers/rad"
-#endif
-
       do i = 1, nnodex
          do j = 1, nnodey
-            btau(i,j) = sqrt(bxn(i,j)**2 + byn(i,j)**2)
-            bpol(i,j) = btau(i,j) * bmod(i,j)
-            bzeta(i,j) = bzn(i,j)
+            bpol(i,j) = sqrt(bxn(i,j)**2 + byn(i,j)**2) * bmod(i,j)
          end do
       end do
+
+      n = count(rho(1:nnodex, 1:nnodey) .le. 1.0 .and.
+     &          rho(1:nnodex, 1:nnodey) .ge. rho(nnodex, jmid))
+      if (n .gt. 0 .and. myid .eq. 0) write(6, '(/a, f7.4, a/a, i0, a)')
+     &   ' WARNING: the midplane ends at rho = ', rho(nnodex, jmid),
+     &   ', inside the plasma.', '   Midplane values of ', n,
+     &   ' grid points beyond it are extrapolated'
 
 *     -------------------------------------
 *     Calculate capr * bpol in the midplane
@@ -805,42 +468,6 @@ c         write(6, 1312)n, rhon(n)
      &   nxmx, nymx, nrhomax, nnodex, nnodey, nnoderho, 
      &   drho, dx, dy, capr, rt, dvol, fvol)   
 
-      if (myid .eq. 0)then
-      
-         write(15, *)"rt = ", rt
-         write(15, *)"b0 = ", b0
-         write(15, *)"dx = ", dx
-         write(15, *)"dy = ", dy
-         write(15, *)"drho = ", drho     
-
-         write(15, *)
-         write(15, *) "     i    capr  rhoij  capr_bpol  capr_bpol_mid2"
-         write(15, *)
-        
-         write(6, *)
-         write(6, *)  "     i    capr  rhoij  capr_bpol  capr_bpol_mid2"
-         write(6, *)
-         
-         do i = 1, nnodex
-            write(6,  1312)i, capr(i), rho(i, jequat), 
-     &                  capr_bpol(i,  jequat), capr_bpol_mid2(i, jequat)
-            write(15, 1312)i, capr(i), rho(i, jequat), 
-     &                  capr_bpol(i,  jequat), capr_bpol_mid2(i, jequat)
-         end do
-
-         write(15, *)
-         write(15, *) "     n   capr_bpol_mid"
-
-         write(6, *)
-         write(6, *)  "     n   capr_bpol_mid"
-
-         do n = 1, nnoderho
-            write(6,  1312)n, capr_bpol_mid(n)
-            write(15, 1312)n, capr_bpol_mid(n)
-         end do
-
-      end if
-
 *     -----------------------
 *     Calculate bmod_mid(i,j)
 *     -----------------------
@@ -858,9 +485,6 @@ c         write(6, 1312)n, rhon(n)
       do i = 1, nnodex
          do j = 1, nnodey
             bratio(i,j) = bmod_mid(i,j) / bmod(i,j)
-c            if(bratio(i,j) .gt. 1.0)
-c            if(bratio(i,j) .lt. 0.0)
-c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
          end do
       end do
 
@@ -869,53 +493,6 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
       bzn_eq = bzn
       bmod_eq = bmod
       
-      if(myid .eq. 0) then
-
-         write(18, 309) nnodex, nnodey
-         call put_reals(18, bxn(1:nnodex, 1:nnodey))
-         call put_reals(18, byn(1:nnodex, 1:nnodey))
-         call put_reals(18, bzn(1:nnodex, 1:nnodey))
-         call put_reals(18, bmod(1:nnodex, 1:nnodey))
-
-      close (18)
-      
-      end if
-
-      do i = 1, nnodex
-         do j = 1, nnodey
-            call deriv_r(bxn, nxmx, nymx, i, j, nnodex, nnodey, capr,
-     &         dbxdx(i,j), dxxbxn(i,j))
-            call deriv_r(byn, nxmx, nymx, i, j, nnodex, nnodey, capr,
-     &         dbydx(i,j), dxxbyn(i,j))
-            call deriv_r(bzn, nxmx, nymx, i, j, nnodex, nnodey, capr,
-     &         dbzdx(i,j), dxxbzn(i,j))
-
-            call deriv_z(bxn, nxmx, nymx, i, j, nnodex, nnodey, y,
-     &         dbxdy(i,j), dyybxn(i,j))
-            call deriv_z(byn, nxmx, nymx, i, j, nnodex, nnodey, y,
-     &         dbydy(i,j), dyybyn(i,j) )
-            call deriv_z(bzn, nxmx, nymx, i, j, nnodex, nnodey, y,
-     &         dbzdy(i,j), dyybzn(i,j) )
-
-            call deriv_rz(bxn, nxmx, nymx, i, j, nnodex, nnodey,
-     &         capr, y, dxybxn(i,j))
-            call deriv_rz(byn, nxmx, nymx, i, j, nnodex, nnodey,
-     &         capr, y, dxybyn(i,j))
-            call deriv_rz(bzn, nxmx, nymx, i, j, nnodex, nnodey,
-     &         capr, y, dxybzn(i,j))
-
-            call deriv_r(bmod, nxmx, nymx, i, j, nnodex, nnodey, capr,
-     &         dbdx(i,j), dxxmodb(i,j))
-            call deriv_z(bmod, nxmx, nymx, i, j, nnodex, nnodey, y,
-     &         dbdy(i,j), dyymodb(i,j) )
-            call deriv_rz(bmod, nxmx, nymx, i, j, nnodex, nnodey,
-     &         capr, y, dxymodb(i,j))
-
-            gradprlb(i,j) = bxn(i,j) * dbdx(i,j) + byn(i,j) * dbdy(i,j)
-
-         end do
-      end do
-
 *       --------------------------------------------------------
 *     Set spline parameters and calculate spline coefficients:
 *       sigma = 0.0 for tensor product cubic splines
@@ -924,7 +501,6 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
 *       --------------------------------------------------------
       sigma = 1.0
       islpsw = 255
-      islpsw1 = 3
 
       call surf1 (nnodex, nnodey, xprime, yprime, bxn, nxmx,
      &            zx1, zxm, zy1, zyn,
@@ -1360,7 +936,9 @@ c             past it the splines extrapolate.
   201      continue
            nphi_exit = n_phi
            if (n_phi > norb_dim) then
-             write(6,*) 'warning n_phi too big', n_phi
+             if (myid .eq. 0) write(6, '(a, i0, a, f8.4)')
+     &          ' WARNING: field line not followed to its end after ',
+     &          norb_dim, ' steps, from R = ', capr(i)
              nphi_exit=norb_dim
            end if
   
@@ -1408,27 +986,17 @@ c             past it the splines extrapolate.
            
            end do       ! end of i_sgn_vprl loop !
            
-           do n_theta = 1, n_theta_(i_psi)
-              dtau_first_12 = dtau_first1(n_theta)+dtau_first2(n_theta)
-              dtau_tot12 = dtau_tot1(n_theta)+dtau_tot2(n_theta)
-c             dtau_ratio(i, j, n_theta) = dtau_first_12/ dtau_tot12
-c             tau_bounce(i, j, n_theta) = dtau_tot12
-           end do
-           
            dldb_tot12(i,j) = dldb_tot1 + dldb_tot2
            
-           i_sav = i
-           j_sav = j
-                   
            end if  !endif for psix .le. psilim_    
 
          end do  ! end do for y big loop
       end do     ! end do for x  big loop
       call profend('field line traces')
       
-      !JCW nrho is 0 here . FIXME
       nrho = i_max - i0 + 1
-      if (nrho==0) write(*,*) 'WARNING: nrho =0',i0,j0 
+      if (nrho .eq. 0 .and. myid .eq. 0) write(6, '(a)')
+     &   ' WARNING: no field line starts inside the plasma'
       rho_ij = rho(1:nnodex, 1:nnodey)
       allocate (rho_in(nrho), profile_in(nrho),
      &                                   profile_out(nnodex, nnodey))
@@ -1436,9 +1004,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       profile_in = dldb_tot12(i0:i_max, j0)
       rho_in =            rho(i0:i_max, j0)
       
-      if(myid .eq. 0)write(6,*) 'rho_in = ', rho_in
-      if(myid .eq. 0)write(6,*) 'profile_in = ', profile_in
-
 *     -----------------------------
 *     deposit dldb on 2D flux grid:
 *     -----------------------------         
@@ -1450,14 +1015,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call polavg(dldb_tot12, dldbavg, rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
      
-      call volume_xy(rho, nxmx, nymx, nrhomax,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol_xy)
-     
-9318  format(a128)
-
- 1213 format(2i10, 1p,5e12.4, 3i5)
- 1214 format(1p,4e12.4, 3i5)
- 
       if(myid .eq. 0)then
 
       call put('psi_eqdsk', psigrid(1:nxeqd), 'eqdsk',
@@ -1470,185 +1027,10 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call put('Z_line', capz_x(1:n_phi_max), 'line',
      &   'Z of the last field line that was followed', 'm')
 
-      call profstart('out138')
-      write(138, 309) nnodex, nnodey, nxeqd
-      write(138, 310) rholim, rhowall
-      call put_reals(138, x(1:nnodex))
-      call put_reals(138, y(1:nnodey))
-      call put_reals(138, capr(1:nnodex))
-
-      call put_reals(138, bmod(1:nnodex, 1:nnodey))
-      call put_reals(138, rho(1:nnodex, 1:nnodey))
-      call put_reals(138, psi(1:nnodex, 1:nnodey))
-      call put_reals(138, qsafety(1:nnodex, 1:nnodey))
-      call put_reals(138, btau(1:nnodex, 1:nnodey))
-      call put_reals(138, bzeta(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dbxdx(1:nnodex, 1:nnodey))
-      call put_reals(138, dbydx(1:nnodex, 1:nnodey))
-      call put_reals(138, dbzdx(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dbxdy(1:nnodex, 1:nnodey))
-      call put_reals(138, dbydy(1:nnodex, 1:nnodey))
-      call put_reals(138, dbzdy(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dbdx(1:nnodex, 1:nnodey))
-      call put_reals(138, dbdy(1:nnodex, 1:nnodey))
-
-      call put_reals(138, psigrid(1:nxeqd))
-      call put_reals(138, rhoeqdsk(1:nxeqd))
-      call put_reals(138, qpsi(1:nxeqd))
-
-      call put_reals(138, dxxbxn(1:nnodex, 1:nnodey))
-      call put_reals(138, dxxbyn(1:nnodex, 1:nnodey))
-      call put_reals(138, dxxbzn(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dxybxn(1:nnodex, 1:nnodey))
-      call put_reals(138, dxybyn(1:nnodex, 1:nnodey))
-      call put_reals(138, dxybzn(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dyybxn(1:nnodex, 1:nnodey))
-      call put_reals(138, dyybyn(1:nnodex, 1:nnodey))
-      call put_reals(138, dyybzn(1:nnodex, 1:nnodey))
-
-      call put_reals(138, dxxmodb(1:nnodex, 1:nnodey))
-      call put_reals(138, dxymodb(1:nnodex, 1:nnodey))
-      call put_reals(138, dyymodb(1:nnodex, 1:nnodey))
-
-      call put_reals(138, gradprlb(1:nnodex, 1:nnodey))
-
-      call put_reals(138, bmod_mid(1:nnodex, 1:nnodey))
-      call put_reals(138, capr_bpol_mid2(1:nnodex, 1:nnodey))
-
-      write(138, 309) nnoderho
-      call put_reals(138, rhon(1:nnoderho))
-      call put_reals(138, capr_bpol_mid(1:nnoderho))
-      call put_reals(138, bmod_midavg(1:nnoderho))
-
-      call put_reals(138, rho_tor2d(1:nnodex, 1:nnodey))
-
-      write(138, 309) n_phi_max
-      call put_reals(138, capr_x(1:n_phi_max))
-      call put_reals(138, capz_x(1:n_phi_max))
-      
-      call put_reals(138, dldb_tot12(1:nnodex, 1:nnodey))
-      call put_reals(138, dldbavg(1:nnoderho))
-      
-      call put_reals(138, bx(1:nnodex, 1:nnodey))
-      call put_reals(138, by(1:nnodex, 1:nnodey))
-      call put_reals(138, bz(1:nnodex, 1:nnodey))
-
-      close (138)
-      call profend('out138')
-      
       end if
       
-*     -----------------------
-*     do plotting with pgplot
-*     ----------------------- 
-      call profstart('eqdsk_plot')
-   
-      if(myid .eq. 0)call eqdsk_plot
-         
-      call profend('eqdsk_plot')
- 
-      if(myid .eq. 0) close (115)
-    
-  310 format(1p,6e12.4)
-  309 format(10i10)
- 9310 format(1p,7e12.4)
-  311 format(1p,10e12.4)
- 9311 format(10i10)
- 3117 format(1p,11e12.4)
- 1312 format(i10, 1p,8e12.4)
- 1314 format (2i10, 1p,8e12.4)
- 1414 format (1i10, 1p,5e12.4, 1i10)
-13149 format (4i10, 1p,8e12.4)
- 1313 format(10i10)
- 1311 format(1p,9e12.4)
-   10 format(i10,1p,4e10.3,i10,1p,e10.3)
- 1010 format(1f4.0,4f8.3,3f7.3,1f8.3,1f9.3,2f8.3)
- 1009 format(3x,"        frequency  = ",1p,e12.4," hertz ")
- 1012 format(3x,"             omgrf = ",1p,e12.4," hertz ")
- 2012 format(3x,"2*pi*rt/Ly * real part of impedance (resistance) = ",
-     &   1p,e12.4," ohms     ")
- 2013 format(3x,
-     &   "2*pi*rt/Ly * imaginary part of impedance (reactance) = ",
-     &   1p,e12.4," ohms     ")
- 1014 format(3x,"               xkz = ",1p,e12.4," m-1   ")
- 1321 format(3x,"         vph / vth = ",1p,e12.4,"       ")
- 1391 format(3x," critical shear(0) = ",1p,e12.4," s-1   ")
- 1392 format(3x," critical shear(a) = ",1p,e12.4," s-1   ")
- 1393 format(3x,"         mu neo(a) = ",1p,e12.4," s-1   ")
- 1322 format(3x,"               vph = ",1p,e12.4,"       ")
- 1323 format(3x,"               vth = ",1p,e12.4,"       ")
- 1714 format(3x,"               xk0 = ",1p,e12.4," m-1   ")
- 1021 format(3x,"        n parallel = ",1p,e12.4,"       ")
- 1022 format(3x,"           rhonorm = ",1p,e12.4," m     ")
- 1812 format(3x,"                rt = ",1p,e12.4," m     ")
- 1822 format(3x,"            aplasm = ",1p,e12.4," m     ")
- 1823 format(3x,"              rant = ",1p,e12.4," m     ")
- 1809 format(3x,"                b0 = ",1p,e12.4," T     ")
- 1813 format(3x,"              xn10 = ",1p,e12.4," m-3   ")
- 6813 format(3x,"              xne0 = ",1p,e12.4," m-3   ")
- 1814 format(3x,"              xn20 = ",1p,e12.4," m-3   ")
- 6834 format(3x,"              eta1 = ",1p,e12.4,"       ")
- 6835 format(3x,"              eta2 = ",1p,e12.4,"       ")
- 6836 format(3x,"              eta3 = ",1p,e12.4,"       ")
- 1815 format(3x,"               te0 = ",1p,e12.4," eV    ")
- 1821 format(3x,"               ti0 = ",1p,e12.4," eV    ")
- 1016 format(3x," xnue/omgrf ad hoc = ",1p,e12.4,"       ")
- 1017 format(3x," xnu1/omgrf ad hoc = ",1p,e12.4,"       ")
- 1018 format(3x," xnu2/omgrf ad hoc = ",1p,e12.4,"       ")
- 1013 format(3x,"              nphi = ",i12,"       ")
- 7013 format(3x,"           nmodesx = ",i12,"       "/
-     &       3x,"           nmodesy = ",i12,"       ")
-
- 7113 format(3x,"             nwdot = ",i12,"       ")
-
- 7014 format(3x,"              lmax = ",i12,"       ")
- 7015 format(3x,"           ibessel = ",i12,"       ")
- 7115 format(3x,"             nzfun = ",i12,"       ")
- 7016 format(3x,"         rhoi1 / L = ",1p,e12.4,"       ")
- 7017 format(3x,"             rhoi1 = ",1p,e12.4," m     ")
- 7217 format(3x,"             qavg0 = ",1p,e12.4,"       ")
- 1020 format(3x,"            nnodex = ",i12, "       "/
-     &       3x,"            nnodey = ",i12, "       ")
-
- 3013 format(3x,"                i0 = ",i12,"       ")
-30131 format(3x,"             ileft = ",i12,"       ")
-30132 format(3x,"            iright = ",i12,"       ")
- 3014 format(3x," xnuii(0)/omgti(0) = ",1p,e12.4," s-1   ")
- 3015 format(3x,"           vthi(0) = ",1p,e12.4," m/s   ")
- 3016 format(3x,"          omgti(0) = ",1p,e12.4," s-1   ")
- 3017 format(3x,"           xnup(0) = ",1p,e12.4," s-1   ")
- 3018 format(3x,"          eps**1.5 = ",1p,e12.4,"       ")
-71160 format(3x,"         xnu / omg = ",1p,e12.4,"       ")
-
-  162 format("1")
-  169 format(" ")
-  163 format("0")
- 2162 format(1p,8e12.4)
- 2163 format(i5, 1p,11e12.3)
- 2165 format(3i10,1p,5e12.3)
- 1002 format(2i10,7e10.3)
-11313 format(2i10, 1p,8e12.4)
- 1000 format(1i10,7e10.3)
- 2000 format(1i10,1e10.3,1i10,1e10.3)
- 1001 format(8e10.3)
-
-      deallocate ( xjx, xjy, xjz,
-     &   capr_bpol, 
-     &   work, psi_dim, rho, theta0, bx, by, bz, btau, bzeta,
-     &   dxdth, dzdth, xntau, xn, xkte, xkti, xkti2, xkti3,
-     &   xn1a, xnea, xn2a, xn3a, omgce, omgci1, omgci2, omgci3,
-     &   omgpe2, omgp12, omgp22, omgp32, xiota, xlprl, bpol,
-     &   psi_tor2d, psi_pol2d, rhomtot, 
-     &   xnupi, dbxdx, dbydx, dbzdx, dbxdy, dbydy, dbzdy,
-     &   dbdx,  dbdy, gradprlb, dxxbxn, dxxbyn, dxxbzn,
-     &   dxybxn, dxybyn, dxybzn, dyybxn, dyybyn, dyybzn,
-     &   dxxmodb, dxymodb, dyymodb, spx, spy, spz )
-     
+      deallocate (capr_bpol, rho, bx, by, bz, bpol, psi_tor2d,
+     &   psi_pol2d)
       deallocate (rho_ij)
       deallocate (rho_in, profile_in, profile_out)
        
@@ -1841,9 +1223,6 @@ c            bz = 1.0e-07
          b0 = abs(f) / r0     ! B has its direction from fs
       else
          b0 = bmod(1,jequat)    ! get |B| at R=0, Z=0 assuming a mirror JCW review
-#ifdef DEBUG
-         write(*,*) 'b0 for mirror', r0,b0
-#endif         
       end if
 
  1312 format(i10, 1p,8e12.4)
@@ -1897,10 +1276,6 @@ c
      &   zax1, zax2, psisep, rsep, zsep, fpsi,
      &   presspsi, ffppsi, pppsi, psi, qpsi, eqdsk, myid)
 
-c      write(6, *) "fpsi(j) = "
-c      write(6,8200) (fpsi(j), j=nxeqd, 1, -1)
-c 8200 format(5e16.9)
-
 c
 c --- done reading eqdsk file
 c --- set up the mhdgrid(s)
@@ -1943,7 +1318,6 @@ c
        psigrid(1) = psilim
        do j = 2, nxeqd-1
            psigrid(j) = psigrid(j-1) + dpsi
-c           write(6, 1312)j, psigrid(j)
        end do
 
        psigrid(nxeqd)=psimag
@@ -1965,12 +1339,10 @@ c
           rhoeqdsk(j) = sqrt(abs(2. * sum / beqd))
       end do
       if (qpsi(1)==0.) then
-         if (myid==0) write(*,*)
-     &    'Mirror eqdsk detected using sqrt(pol mesh) for rhoeqdsk'
+c        q = 0: a mirror
          rhoeqdsk=sqrt(psigrid)
       end if
       rhomax = rhoeqdsk(1)
-      write(*,*) 'rhomax = ',rhomax
       psi_tor_max = rhomax**2 * beqd / 2.
       
       do j = 1, nxeqd
@@ -1985,7 +1357,6 @@ c
          agrid(j) = (psigridw(j) - psimag) / (psilim - psimag)
          test = psio * agrid(j)
          if (j.eq.1) agrid(j) = 0.0
-c         write(6,692) rhoeqdskw(j), psigridw(j), agrid(j), test
       end do
 
   692 format(4(2x,1p,e12.4))
@@ -2059,29 +1430,6 @@ c
 c
 c***************************************************************************
 c
-      subroutine deriv_rz(f, id, jd, i, j, imax, jmax, rg, zg, d2fdrz)
-
-      implicit none
-
-      integer id, jd, i, j, imax, jmax
-      real f(id, jd), rg(id), zg(jd), d2fdrz
-
-      d2fdrz = 0.0
-
-      if(i .ne. 1 .and. i .ne. imax  .and.
-     &   j .ne. 1 .and. j .ne. jmax)then
-
-         d2fdrz = (f(i+1,j+1) - f(i+1,j-1) - f(i-1,j+1) + f(i-1,j-1))
-     &      / ((zg(j+1) - zg(j-1)) * (rg(i+1) - rg(i-1)))
-
-      end if
-
-      return
-      end
-
-c
-c***************************************************************************
-c
 
       subroutine deriv_x_eq(f, x, jd, j, jmax, dfdx)
 
@@ -2133,41 +1481,6 @@ c
 c***************************************************************************
 c
 
-      subroutine volume_xy(rho, nxdim, nydim, nrhodim,
-     &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, r0, vol)
-
-      implicit none
-
-      integer nxdim, nydim, nrhodim, nnodex, nnodey, nnoderho
-      integer n, i, j
-
-      real rho(nxdim, nydim), r0, drho, dx, dy, vol(nrhodim), 
-     &   capr(nxdim), pi, twopi
-     
-      pi = 3.14159
-      twopi = 2.0 * pi
-
-      do n = 1, nnoderho
-          vol(n) = 0.0
-      end do
-
-      do i = 1, nnodex
-         do j = 1, nnodey
-            n = int(rho(i,j) / drho) + 1
-            if(n .le. nnoderho)then
-               vol(n) =  vol(n) + dx * dy * twopi * capr(i) 
-            end if
-         end do
-      end do
-
-  100 format (1i10, 1p,8e12.4)
-  102 format (2i10)
-      return
-      end
-c
-c***************************************************************************
-c
-
       subroutine plasma_state_eq(nw, nh, ntitle, nxeqd ,nyeqd, eqdsrce,
      &   xdimeqd, ydimeqd, reqd, redeqd, ymideqd,
      &   rma, zma, psimag, psilim, beqd,
@@ -2190,7 +1503,7 @@ c
       real zax1, zax2, xax1, xax2, ymideqd, xdimeqd,
      &     toteqd, beqd, psimx2, psimx1, zma, rma
       real zsep, rsep
-      real psilim, psimag, current
+      real psilim, psimag
       real psisep, redeqd, reqd, ydimeqd
 
 *     -------------------
@@ -2213,34 +1526,6 @@ c
       read(5,8200) ((psi(l,j), l = 1,nxeqd),j = 1, nyeqd)
       read(5,8200) (qpsi(j), j = nxeqd, 1, -1)      
       close (5)
-      
-      current = toteqd
-      
-      if(myid .eq. 0)then 
-         write(15, *)       
-         write(15, *) "B_axis = ", beqd
-         write(15, *) "current = ", current
-         write(15, *) "psimag = ", psimag
-         write(15, *) "psilim = ", psilim   
-                         
-         write(6, *)      
-         write(6, *) "B_axis = ", beqd
-         write(6, *) "current = ", current 
-         write(6, *) "psimag = ", psimag
-         write(6, *) "psilim = ", psilim                      
-      end if        
-      
-      if(psilim .gt. psimag) then
-         if(myid .eq. 0) write(15, *) "normal eqdsk"
-         if(myid .eq. 0) write(6,  *) "normal eqdsk"     
-c         if (current .gt. 0.0) psi = -psi         
-      else
-         if (myid .eq. 0) write(15, *) "abnormal eqdsk"
-         if (myid .eq. 0) write(6,  *) "abnormal eqdsk"            
-      end if 
-      
-      if(myid .eq. 0) write(15, *)                    
-      if(myid .eq. 0) write(6, *)   
       
    10 format (5i10)
  8190 format(6a8,3i4,t73,a)
