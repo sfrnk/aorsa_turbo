@@ -21,11 +21,13 @@
 ! Species that the kernels do not know (old = .true.) are added by the caller, who has to
 ! provide sigma for all modes at a point. For this the matrix is filled in batches.
 !
-! Symmetric operator (sym_op = 1, one process only), see doc/symmetric_operator.md: sigma is
-! the average of its values at r_p and at r_q, so that its reactive part neither absorbs nor
-! generates power. The curl and the artificial terms conserve power as well. With sym_grad, the gradients along B are added with their sign, which is
-! opposite in the two halves (gradient_z.f90). On the axis of a mirror the field perpendicular
-! to B is set to zero for nphi = 0 (axis_condition).
+! Symmetric operator (sym_op = 1 or 2), see doc/symmetric_operator.md: sigma is the average of
+! its values at r_p and at r_q, so that its reactive part neither absorbs nor generates power.
+! The curl and the artificial terms conserve power as well. With sym_grad, the gradients along B
+! are added with their sign, which is opposite in the two halves (gradient_z.f90). On the axis of
+! a mirror the field perpendicular to B is set to zero for nphi = 0 (axis_condition). With
+! sym_op = 2 the Maxwellian ions have the Bessel functions of both modes (level_b.f90), added to
+! this matrix by iteration (level_b_solve).
 !
 ! Compiled without SAVEd locals, because of the threads.
 
@@ -94,6 +96,9 @@ module wave_solver
   integer :: nunk, nloc, nrl, ncl, nbatch                    ! unknowns, my points, local size
   integer, allocatable :: ifree(:), iloc(:)                  ! free points, those of my process column
   integer, allocatable :: rowperm(:), rowcnt(:)              ! rows sorted by process row
+  integer, allocatable :: colperm(:), colcnt(:)              ! equations sorted by process column
+  integer, allocatable :: locrow(:)                          ! free point: its place in my rows, or 0
+  integer :: nprocs = 1, rank = 0                            ! of mpi_comm_world
   complex(r8), allocatable :: a(:, :)                        ! transposed matrix
   real(r8), allocatable :: rowscale(:, :)
 
@@ -121,6 +126,8 @@ contains
        call mpi_abort(mpi_comm_world, 1, ierr)
     end if
     nx = nx0; ny = ny0; npoints = nx*ny; nmodes = nx*ny
+    call mpi_comm_size(mpi_comm_world, nprocs, ierr)
+    call mpi_comm_rank(mpi_comm_world, rank, ierr)
     if (allocated(kx)) deallocate(kx, ky, mode_n, mode_m, phx, phy, geom, curl, inside, free, rpt)
     allocate(kx(nmodes), ky(nmodes), mode_n(nmodes), mode_m(nmodes), phx(nx, nx), phy(ny, ny), &
          geom(npoints), curl(6, 3, 3, npoints), inside(npoints), free(npoints), rpt(npoints))
@@ -346,16 +353,28 @@ contains
     ifree = pack([(ip, ip = 1, npoints)], free)
     iloc = pack([(k, k = 1, nfree)], [(mod((k-1)/nbp, npcol) == mycol, k = 1, nfree)])
     nloc = size(iloc)
-    if (allocated(rowperm)) deallocate(rowperm, rowcnt, rowscale)
-    allocate(rowperm(nfree), rowcnt(0:nprow-1), rowscale(3, nfree))
+    if (allocated(rowperm)) deallocate(rowperm, rowcnt, rowscale, colperm, colcnt, locrow)
+    allocate(rowperm(nfree), rowcnt(0:nprow-1), rowscale(3, nfree), colperm(nfree), colcnt(0:npcol-1), &
+         locrow(nfree))
     rowscale = 0
+    locrow = 0
     n = 0
     do r = 0, nprow - 1
        rowcnt(r) = 0
        do k = 1, nfree
-          if (mod((k-1)/nbp, nprow) /= r) cycle
+          if (owner_row(k) /= r) cycle
           n = n + 1
           rowperm(n) = ifree(k); rowcnt(r) = rowcnt(r) + 1
+          if (r == myrow) locrow(k) = rowcnt(r)
+       end do
+    end do
+    n = 0
+    do r = 0, npcol - 1
+       colcnt(r) = 0
+       do k = 1, nfree
+          if (owner_col(k) /= r) cycle
+          n = n + 1
+          colperm(n) = ifree(k); colcnt(r) = colcnt(r) + 1
        end do
     end do
     nrl = max(1, 3*rowcnt(myrow)); ncl = 3*nloc
@@ -365,7 +384,7 @@ contains
     ! several process rows: send buffers of an eighth of the matrix.
     ! old species: up to 64 points at a time, each with sigma for all modes
     nbatch = 1
-    if (nprow > 1) nbatch = 8
+    if (nprow > 1 .and. sym_op == 0) nbatch = 8
     if (any(on .and. old)) nbatch = max(nbatch, (nfree/npcol + 64*nprow - 1)/(64*nprow))
     if (nbatch == 0) nbatch = 1
     batches = nbatch
@@ -527,85 +546,221 @@ contains
 
   ! The whole matrix. With s(r; d) = 1/N sum over k of i sigma(r, k)/(eps0 omega) exp(i k.d),
   !   S(p, q) = 1/2 [ s(r_p; r_p - r_q) + R_q/R_p s(r_q; r_p - r_q) ]
-  ! in the frame (alpha, beta, b). One point gives the first term for a whole row and the
-  ! second one for a whole column. Points come in batches: each thread first computes points,
-  ! then adds all columns of a batch to the equations it owns.
+  ! in the frame (alpha, beta, b). One point gives the first term for a whole equation (here: the row
+  ! part) and the second one for a whole unknown (the column part). The processes share the points.
+  ! They come in batches: the threads compute points, the parts go to the processes that have them in
+  ! their matrix, and there each thread adds to the equations it owns. So the matrix does not depend
+  ! on the number of threads or processes.
   subroutine symmetric_fill
-    integer, parameter :: nb = 64
+    integer, parameter :: nbmax = 64                         ! points per batch and process
     real(r8), parameter :: unit(3, 3) = reshape([1, 0, 0, 0, 1, 0, 0, 0, 1], [3, 3])
-    complex(r8), allocatable :: buf(:, :, :, :)
+    complex(r8), allocatable, target :: sbuf(:), rbuf(:)
+    complex(r8), pointer :: rb(:)
     type(options_t) :: o
-    type(eq_work_t) :: w
-    complex(r8) :: cc(6, 3, 3), none(0, 0), v, m(3, 3)
-    real(r8) :: f, norm2
-    integer :: k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, h
+    type(eq_work_t), allocatable :: w(:)
+    complex(r8) :: cc(6, 3, 3), none(0, 0), m(3, 3)
+    integer, dimension(0:nprocs-1) :: prow, pcol, scount, rcount, sdisp, rdisp
+    integer, allocatable :: sr(:, :), sc(:, :), rr(:), rc(:)  ! where the parts of a point are in the buffers
+    integer :: k0, n, nb, nt, it, l, k, ip, lc, lr, x, d, j, ierr
+    real(r8) :: norm2(3, nloc)
+    !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     o = sigma_options()
     cc = 0
-    allocate(buf(3, 3, nb, nfree))
-    !$omp parallel firstprivate(o) private(w, k0, n, l, k, ip, i, j, iq, jq, q, c, r, x, h, f, norm2, v, m)
-    call new_eq_work(w)
+    nt = 1
+    !$ nt = omp_get_max_threads()
+    nb = max(nt, min(nbmax, nfree/(4*nprocs)))
+    prow = myrow; pcol = mycol
+    if (nprocs > 1) then
+       call mpi_allgather(myrow, 1, mpi_integer, prow, 1, mpi_integer, mpi_comm_world, ierr)
+       call mpi_allgather(mycol, 1, mpi_integer, pcol, 1, mpi_integer, mpi_comm_world, ierr)
+    end if
+    allocate(w(0:nt-1), sr(nb, 0:nprow-1), sc(nb, 0:npcol-1), rr(nb*nprocs), rc(nb*nprocs))
+    !$omp parallel private(it)
+    it = 0
+    !$ it = omp_get_thread_num()
+    call new_eq_work(w(it))
     !$omp do schedule(static)
-    do k = 1, nfree
-       a(:, 3*k-2:3*k) = 0
-    end do
-    do k0 = 0, nfree - 1, nb
-       n = min(nb, nfree - k0)
-       !$omp do schedule(dynamic, 1)
-       do l = 1, n
-          k = k0 + l; ip = ifree(k)
-          i = (ip-1)/ny; j = mod(ip-1, ny)
-          call gradient_tables(ip, w%gz)
-          f = 0.5_r8/nmodes
-          do h = 1, merge(2, 1, sym_grad)                    ! the two halves differ only with gradients
-             if (sym_grad) o%half = merge(1, -1, h == 1)
-             call operator_at(ip, nmodes, w%all, none, unit, cc, o, w%dr, w%di, w%dp, w%gz)
-             do r = 1, 3
-                do c = 1, 3
-                   call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
-                        w%w1, w%w2, norm2)
-                end do
-                do q = 1, nfree
-                   iq = (ifree(q)-1)/ny; jq = mod(ifree(q)-1, ny)
-                   if (h == 1) then
-                      x = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))    ! exp(i k.(r_ip - r_q))
-                      do c = 1, 3
-                         v = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)
-                         a(3*(q-1)+c, 3*k-2:3*k) = a(3*(q-1)+c, 3*k-2:3*k) + geom(ip)%u(r, :)*v
-                      end do
-                   end if
-                   if (h == 1 .and. sym_grad) cycle
-                   x = fft2_place(ny, modulo(i - iq, nx), modulo(j - jq, ny))       ! exp(i k.(r_q - r_ip))
-                   do c = 1, 3
-                      buf(c, r, l, q) = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)*rpt(ip)
-                   end do
-                end do
-             end do
-          end do
-       end do
-       !$omp do schedule(static)
-       do k = 1, nfree
-          ip = ifree(k)
-          do l = 1, n
-             m = matmul(buf(:, :, l, k), geom(ip)%u)/rpt(ip)
-             a(3*(k0+l)-2:3*(k0+l), 3*k-2:3*k) = a(3*(k0+l)-2:3*(k0+l), 3*k-2:3*k) + m
-          end do
-       end do
+    do lc = 1, nloc
+       a(:, 3*lc-2:3*lc) = 0
     end do
     !$omp end parallel
-    deallocate(buf)
+
+    do k0 = 0, nfree - 1, nb*nprocs                          ! rank d computes the points k0 + 1 + d + i nprocs
+       n = min(nb*nprocs, nfree - k0)
+       scount = 0; rcount = 0
+       do l = 1, n                                           ! sizes of what is sent and received
+          k = k0 + l; d = mod(l - 1, nprocs)
+          if (owner_col(k) == mycol) rcount(d) = rcount(d) + 9*rowcnt(myrow)
+          if (owner_row(k) == myrow) rcount(d) = rcount(d) + 9*nloc
+          if (d /= rank) cycle
+          where (pcol == owner_col(k)) scount = scount + 9*rowcnt(prow)
+          where (prow == owner_row(k)) scount = scount + 9*colcnt(pcol)
+       end do
+       sdisp(0) = 0; rdisp(0) = 0
+       do d = 1, nprocs - 1
+          sdisp(d) = sdisp(d-1) + scount(d-1); rdisp(d) = rdisp(d-1) + rcount(d-1)
+       end do
+       scount = 0; rcount = 0; rr = -1; rc = -1
+       do l = 1, n                                           ! places in the buffers
+          k = k0 + l; d = mod(l - 1, nprocs)
+          if (owner_col(k) == mycol) then
+             rr(l) = rdisp(d) + rcount(d); rcount(d) = rcount(d) + 9*rowcnt(myrow)
+          end if
+          if (owner_row(k) == myrow) then
+             rc(l) = rdisp(d) + rcount(d); rcount(d) = rcount(d) + 9*nloc
+          end if
+          if (d /= rank) cycle
+          j = (l - 1)/nprocs + 1
+          do d = 0, nprocs - 1
+             if (pcol(d) == owner_col(k)) then
+                sr(j, prow(d)) = sdisp(d) + scount(d); scount(d) = scount(d) + 9*rowcnt(prow(d))
+             end if
+             if (prow(d) == owner_row(k)) then
+                sc(j, pcol(d)) = sdisp(d) + scount(d); scount(d) = scount(d) + 9*colcnt(pcol(d))
+             end if
+          end do
+       end do
+       j = sum(scount); l = sum(rcount)
+       if (allocated(sbuf)) then
+          if (size(sbuf) < j) deallocate(sbuf)
+       end if
+       if (.not. allocated(sbuf)) allocate(sbuf(j))
+
+       !$omp parallel do schedule(dynamic, 1) private(it, k)
+       do j = 1, (n - rank - 1 + nprocs)/nprocs
+          it = 0
+          !$ it = omp_get_thread_num()
+          k = k0 + (j - 1)*nprocs + rank + 1
+          call point_parts(ifree(k), sr(j, :), sc(j, :), w(it))
+       end do
+
+       if (nprocs > 1) then
+          if (allocated(rbuf)) then
+             if (size(rbuf) < l) deallocate(rbuf)
+          end if
+          if (.not. allocated(rbuf)) allocate(rbuf(max(1, l)))
+          call profstart('matrix fill: exchange')
+          call mpi_alltoallv(sbuf, scount, sdisp, mpi_double_complex, rbuf, rcount, rdisp, mpi_double_complex, &
+               mpi_comm_world, ierr)
+          call profend('matrix fill: exchange')
+          rb => rbuf
+       else
+          rb => sbuf
+       end if
+
+       !$omp parallel do schedule(static) private(k, ip, l, lr, x, j, m)
+       do lc = 1, nloc
+          k = iloc(lc); ip = ifree(k)
+          l = k - k0
+          if (l >= 1 .and. l <= n) then                      ! row part: layout (unknown, x, point)
+             do lr = 1, rowcnt(myrow)
+                do x = 1, 3
+                   j = rr(l) + 9*(lr-1) + 3*(x-1)
+                   a(3*lr-2:3*lr, 3*(lc-1)+x) = a(3*lr-2:3*lr, 3*(lc-1)+x) + rb(j+1:j+3)
+                end do
+             end do
+          end if
+          do l = 1, n                                        ! column part: (unknown, current, point)
+             if (rc(l) < 0) cycle
+             lr = locrow(k0 + l); j = rc(l) + 9*(lc-1)
+             m = matmul(reshape(rb(j+1:j+9), [3, 3]), geom(ip)%u)/rpt(ip)
+             a(3*lr-2:3*lr, 3*lc-2:3*lc) = a(3*lr-2:3*lr, 3*lc-2:3*lc) + m
+          end do
+       end do
+    end do
+    if (allocated(rbuf)) deallocate(rbuf)
+    deallocate(sbuf, w)
     call add_conservative
     call axis_condition
 
-    !$omp parallel do private(x, norm2)
-    do k = 1, nfree                                          ! scale the equations to norm 1
+    !$omp parallel do private(x)                             ! scale the equations to norm 1
+    do lc = 1, nloc
        do x = 1, 3
-          norm2 = sqrt(sum(real(a(:, 3*(k-1)+x))**2 + aimag(a(:, 3*(k-1)+x))**2)*nmodes)
-          rowscale(x, k) = 1
-          if (norm2 >= 100*epsilon(norm2)) rowscale(x, k) = 1/norm2
-          a(:, 3*(k-1)+x) = a(:, 3*(k-1)+x)*rowscale(x, k)
+          norm2(x, lc) = 0
+          if (rowcnt(myrow) > 0) norm2(x, lc) = sum(real(a(:, 3*(lc-1)+x))**2 + aimag(a(:, 3*(lc-1)+x))**2)*nmodes
        end do
     end do
+    if (nprow > 1) call mpi_allreduce(mpi_in_place, norm2, 3*nloc, mpi_real8, mpi_sum, comm_col, ierr)
+    !$omp parallel do private(x, k)
+    do lc = 1, nloc
+       k = iloc(lc)
+       do x = 1, 3
+          rowscale(x, k) = 1
+          if (sqrt(norm2(x, lc)) >= 100*epsilon(1._r8)) rowscale(x, k) = 1/sqrt(norm2(x, lc))
+          a(:, 3*(lc-1)+x) = a(:, 3*(lc-1)+x)*rowscale(x, k)
+       end do
+    end do
+
+  contains
+
+    ! Both parts of grid point ip, in the order of rowperm and colperm. jr, jc: places in sbuf, one for
+    ! each process row or column
+    subroutine point_parts(ip, jr, jc, w)
+      integer, intent(in) :: ip, jr(0:nprow-1), jc(0:npcol-1)
+      type(eq_work_t), intent(inout) :: w
+      type(options_t) :: oh
+      complex(r8) :: v
+      real(r8) :: f, norm2
+      integer :: i, j, iq, jq, q, c, r, y, h, x, d, t
+      oh = o
+      i = (ip-1)/ny; j = mod(ip-1, ny)
+      call gradient_tables(ip, w%gz)
+      f = 0.5_r8/nmodes
+      do h = 1, merge(2, 1, sym_grad)                        ! the two halves differ only with gradients
+         if (sym_grad) oh%half = merge(1, -1, h == 1)
+         call operator_at(ip, nmodes, w%all, none, unit, cc, oh, w%dr, w%di, w%dp, w%gz)
+         do r = 1, 3
+            do c = 1, 3
+               call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
+                    w%w1, w%w2, norm2)
+            end do
+            if (h == 1) then
+               q = 0
+               do d = 0, nprow - 1
+                  do t = 1, rowcnt(d)
+                     q = q + 1
+                     iq = (rowperm(q)-1)/ny; jq = mod(rowperm(q)-1, ny)
+                     x = fft2_place(ny, modulo(iq - i, nx), modulo(jq - j, ny))     ! exp(i k.(r_ip - r_q))
+                     do c = 1, 3
+                        v = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)
+                        do y = 1, 3
+                           associate (b => sbuf(jr(d) + 9*(t-1) + 3*(y-1) + c))
+                             if (r == 1) b = 0
+                             b = b + geom(ip)%u(r, y)*v
+                           end associate
+                        end do
+                     end do
+                  end do
+               end do
+            end if
+            if (h == 1 .and. sym_grad) cycle
+            q = 0
+            do d = 0, npcol - 1
+               do t = 1, colcnt(d)
+                  q = q + 1
+                  iq = (colperm(q)-1)/ny; jq = mod(colperm(q)-1, ny)
+                  x = fft2_place(ny, modulo(i - iq, nx), modulo(j - jq, ny))        ! exp(i k.(r_q - r_ip))
+                  do c = 1, 3
+                     sbuf(jc(d) + 9*(t-1) + 3*(r-1) + c) = cmplx(f*w%xr(x, c), f*w%xi(x, c), r8)*rpt(ip)
+                  end do
+               end do
+            end do
+         end do
+      end do
+    end subroutine point_parts
+
   end subroutine symmetric_fill
+
+  ! Process row that has the unknowns, and process column that has the equations of free point k
+  pure integer function owner_row(k)
+    integer, intent(in) :: k
+    owner_row = mod((k-1)/nbp, nprow)
+  end function owner_row
+
+  pure integer function owner_col(k)
+    integer, intent(in) :: k
+    owner_col = mod((k-1)/nbp, npcol)
+  end function owner_col
 
   ! Is grid point ip next to the axis R = 0, where the field perpendicular to B has to vanish? This
   ! holds for nphi = 0. The operator at one point gives it by itself, the symmetric one does not.
@@ -619,16 +774,18 @@ contains
   ! At the points next to the axis: E_alpha = 0, the equation along b, and E_beta = 0. (The equations
   ! are those for the directions x, y, phi, the unknowns are E_alpha, E_beta and E_b.)
   subroutine axis_condition
-    integer :: k, n
-    n = 0
-    do k = 1, nfree
+    integer :: k, n, l, r
+    n = count([(on_axis(ifree(k)), k = 1, nfree)])
+    do l = 1, nloc
+       k = iloc(l); r = locrow(k)
        if (.not. on_axis(ifree(k))) cycle
-       n = n + 1
-       a(:, 3*k-1) = matmul(a(:, 3*k-2:3*k), cmplx(geom(ifree(k))%u(3, :), 0._r8, r8))
-       a(:, 3*k-2) = 0; a(3*k-2, 3*k-2) = 1
-       a(:, 3*k) = 0; a(3*k-1, 3*k) = 1
+       a(:, 3*l-1) = matmul(a(:, 3*l-2:3*l), cmplx(geom(ifree(k))%u(3, :), 0._r8, r8))
+       a(:, 3*l-2) = 0
+       a(:, 3*l) = 0
+       if (r == 0) cycle
+       a(3*r-2, 3*l-2) = 1; a(3*r-1, 3*l) = 1
     end do
-    if (n > 0) print '(a, i5, a)', ' nphi = 0: no field perpendicular to B at ', n, ' points next to the axis'
+    if (n > 0 .and. rank == 0) print '(a, i5, a)', ' nphi = 0: no field perpendicular to B at ', n, ' points next to the axis'
   end subroutine axis_condition
 
   ! 1 - K^H V K/(V k0**2), where K is the spectral curl of the lab components on the whole grid
@@ -642,7 +799,7 @@ contains
     real(r8), dimension(fft2_size(nx, ny)) :: hr, hi, w1, w2
     real(r8) :: h(nmodes), none(nmodes), norm2, p, f, d0
     complex(r8) :: b(3, 3), cu(3, 3), ad
-    integer :: i, j, iq, jq, k, q, ip, n, m, x, c
+    integer :: i, j, iq, jq, l, q, ip, n, m, x, c, first
     do i = 1, nx
        r(i) = rpt((i-1)*ny + 1)
     end do
@@ -671,11 +828,12 @@ contains
     end if
     call fft2(planx, plany, nx, ny, h, none, hr, hi, w1, w2, norm2)
     d0 = opt%delta0*count(on)/opt%k0**2
+    first = sum(rowcnt(0:myrow-1))
     !$omp parallel do private(ip, i, j, p, q, iq, jq, f, b, cu, ad, x, c, n, m)
-    do k = 1, nfree
-       ip = ifree(k); i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1; p = geom(ip)%kphi
-       do q = 1, nfree
-          m = ifree(q); iq = (m-1)/ny + 1; jq = mod(m-1, ny) + 1
+    do l = 1, nloc
+       ip = ifree(iloc(l)); i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1; p = geom(ip)%kphi
+       do q = 1, rowcnt(myrow)
+          m = rowperm(first + q); iq = (m-1)/ny + 1; jq = mod(m-1, ny) + 1
           f = r(iq)/r(i)
           b = 0; ad = 0
           b(1, 2) = -conjg(gy(jq, j))*gx(i, iq)
@@ -691,7 +849,7 @@ contains
              ad = ad + sum(conjg(gx(:, i))*gx(:, iq))
           end if
           b = -b/opt%k0**2
-          if (k == q) then
+          if (ip == m) then
              b(1, 1) = b(1, 1) - (p/opt%k0)**2 + 1
              b(2, 2) = b(2, 2) - (p/opt%k0)**2 + 1
              b(3, 3) = b(3, 3) + 1
@@ -711,7 +869,7 @@ contains
                   *sqrt(sp(0)%omgp2(ip)*sp(0)%omgp2(m))/opt%omega**2
           end if
           do x = 1, 3
-             a(3*q-2:3*q, 3*(k-1)+x) = a(3*q-2:3*q, 3*(k-1)+x) + cu(x, :)
+             a(3*q-2:3*q, 3*(l-1)+x) = a(3*q-2:3*q, 3*(l-1)+x) + cu(x, :)
           end do
        end do
     end do
@@ -747,8 +905,7 @@ contains
     integer, allocatable :: ipiv(:)
     complex(r8) :: w1(1)
     real(r8) :: w2(1)
-    integer :: desca(9), descb(9), k, i, j, ierr, l
-    real(r8), external :: pzlange
+    integer :: desca(9), k, i, j, ierr
 
     if (nprow*npcol > 1) call mpi_allreduce(mpi_in_place, rowscale, 3*nfree, mpi_real8, mpi_max, &
          mpi_comm_world, ierr)
@@ -774,58 +931,40 @@ contains
     if (nprow > 1) call mpi_allreduce(mpi_in_place, anorm, 1, mpi_real8, mpi_max, comm_col, ierr)
     call profend('matrix norm')
 
-    allocate(ipiv(nrl + 3*nbp), b(nrl))
+    allocate(ipiv(nrl + 3*nbp), b(nunk))
     e = 0
+    call profstart('LU factorization')
     if (nprow*npcol == 1) then
-       call profstart('LU factorization')
        call lu_factor(nunk, a, nrl, ipiv, info)
-       call profend('LU factorization')
-       if (info /= 0) return
-       call profstart('condition number')
-       call lu_rcond(nunk, a, nrl, anorm, rcond)
-       call profend('condition number')
-       call profstart('triangular solve')
-       do k = 1, nfree
-          b(3*k-2:3*k) = src(ifree(k), :)*rowscale(:, k)
-          if (on_axis(ifree(k))) b(3*k-2:3*k) = [zero, sum(geom(ifree(k))%u(3, :)*src(ifree(k), :)) &
-               *rowscale(2, k), zero]
-       end do
-       call lu_solve('T', nunk, a, nrl, ipiv, b)
-       call profend('triangular solve')
-       if (any(levb)) call level_b_solve(ipiv, b)
-       do k = 1, nfree
-          e(ifree(k), :) = b(3*k-2:3*k)
-       end do
     else
        call descinit(desca, nunk, nunk, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
-       call descinit(descb, nunk, 1, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
-       call profstart('LU factorization')
        call pzgetrf(nunk, nunk, a, 1, 1, desca, ipiv, info)
-       call profend('LU factorization')
-       if (info /= 0) return
-       call profstart('condition number')
+    end if
+    call profend('LU factorization')
+    if (info /= 0) return
+    call profstart('condition number')
+    if (nprow*npcol == 1) then
+       call lu_rcond(nunk, a, nrl, anorm, rcond)
+    else
        call pzgecon('I', nunk, a, 1, 1, desca, anorm, rcond, w1, -1, w2, -1, info)
        allocate(work(int(w1(1))), rwork(int(w2(1))))
        call pzgecon('I', nunk, a, 1, 1, desca, anorm, rcond, work, size(work), rwork, size(rwork), info)
-       call profend('condition number')
-       if (info /= 0) return
-       call profstart('triangular solve')
-       b = 0
-       l = 0
-       do k = 1, nfree
-          if (mod((k-1)/nbp, nprow) /= myrow) cycle
-          if (mycol == 0) b(l+1:l+3) = src(ifree(k), :)*rowscale(:, k)
-          l = l + 3
-       end do
-       call pzgetrs('T', nunk, 1, a, 1, 1, desca, ipiv, b, 1, 1, descb, info)
-       l = 0
-       do k = 1, nfree
-          if (mod((k-1)/nbp, nprow) /= myrow) cycle
-          if (mycol == 0) e(ifree(k), :) = b(l+1:l+3)
-          l = l + 3
-       end do
-       call mpi_allreduce(mpi_in_place, e, 3*npoints, mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
-       call profend('triangular solve')
+    end if
+    call profend('condition number')
+    if (info /= 0) return
+    call profstart('triangular solve')
+    do k = 1, nfree
+       b(3*k-2:3*k) = src(ifree(k), :)*rowscale(:, k)
+       if (on_axis(ifree(k))) b(3*k-2:3*k) = [zero, sum(geom(ifree(k))%u(3, :)*src(ifree(k), :)) &
+            *rowscale(2, k), zero]
+    end do
+    call apply_inverse(ipiv, b)
+    call profend('triangular solve')
+    if (any(levb)) call level_b_solve(ipiv, b)
+    do k = 1, nfree
+       e(ifree(k), :) = b(3*k-2:3*k)
+    end do
+    if (nprow*npcol > 1) then
        call mpi_comm_free(comm_col, ierr)
        call mpi_comm_free(comm_row, ierr)
     end if
@@ -833,8 +972,35 @@ contains
     call profcount('LU flops', 8/3._r8*real(nunk, r8)**3/(nprow*npcol))
   end subroutine wave_solve
 
+  ! Solution of the equations for the right-hand side b, which all processes have, from the factors
+  subroutine apply_inverse(ipiv, b)
+    integer, intent(in) :: ipiv(:)
+    complex(r8), intent(inout) :: b(nunk)
+    complex(r8) :: x(nrl)
+    integer :: desca(9), descb(9), k, l, info, ierr
+    if (nprow*npcol == 1) then
+       call lu_solve('T', nunk, a, nrl, ipiv, b)
+       return
+    end if
+    call descinit(desca, nunk, nunk, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
+    call descinit(descb, nunk, 1, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
+    x = 0
+    do k = 1, nfree
+       l = locrow(k)
+       if (l > 0 .and. mycol == 0) x(3*l-2:3*l) = b(3*k-2:3*k)
+    end do
+    call pzgetrs('T', nunk, 1, a, 1, 1, desca, ipiv, x, 1, 1, descb, info)
+    b = 0
+    do k = 1, nfree
+       l = locrow(k)
+       if (l > 0 .and. mycol == 0) b(3*k-2:3*k) = x(3*l-2:3*l)
+    end do
+    call mpi_allreduce(mpi_in_place, b, nunk, mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
+  end subroutine apply_inverse
+
   ! Level B of the symmetric operator, A_B = A_A + D. The matrix is that of level A, and b comes in as
-  ! its solution. GMRES for (1 + A_A^-1 D) x = b, where D x is calculated without a matrix
+  ! its solution. GMRES for (1 + A_A^-1 D) x = b, where D x is calculated without a matrix. All
+  ! processes have all vectors
   subroutine level_b_solve(ipiv, b)
     integer, intent(in) :: ipiv(:)
     complex(r8), intent(inout) :: b(nunk)
@@ -843,12 +1009,14 @@ contains
     complex(r8), allocatable :: v(:, :), t(:, :)
     complex(r8) :: h(maxit+1, maxit), y(maxit+1), sn(maxit), p
     real(r8) :: cs(maxit), beta, r
-    integer :: i, j, n, pass
+    integer, allocatable :: ips(:)
+    integer :: i, j, n, pass, ierr
     call profstart('level B: iterations')
     allocate(v(nunk, 1), gzb(0:nspecies, npoints))
+    call wave_my_points(rank, nprocs, ips)
     !$omp parallel do schedule(dynamic, 4)
-    do i = 1, npoints
-       if (inside(i)) call gradient_tables(i, gzb(:, i))
+    do i = 1, size(ips)
+       call gradient_tables(ips(i), gzb(:, ips(i)))
     end do
     beta = sqrt(sum(abs(b)**2))
     v(:, 1) = b/beta
@@ -857,7 +1025,8 @@ contains
     do j = 1, maxit
        allocate(t(nunk, j+1)); t(:, 1:j) = v; call move_alloc(t, v)
        call difference(v(:, j), v(:, j+1))
-       call lu_solve('T', nunk, a, nrl, ipiv, v(:, j+1))
+       call apply_inverse(ipiv, v(:, j+1))
+       if (nprocs > 1) call mpi_bcast(v(1, j+1), nunk, mpi_double_complex, 0, mpi_comm_world, ierr)
        v(:, j+1) = v(:, j+1) + v(:, j)
        do pass = 1, 2
           do i = 1, j
@@ -882,10 +1051,10 @@ contains
        y(j+1) = -conjg(sn(j))*y(j); y(j) = cs(j)*y(j)
        n = j
        r = abs(y(j+1))/beta
-       if (mod(j, 10) == 0 .or. r < tol) print '(a, i4, a, es9.1)', ' level B: iteration', j, ', residual', r
+       if (rank == 0 .and. (mod(j, 10) == 0 .or. r < tol)) print '(a, i4, a, es9.1)', ' level B: iteration', j, ', residual', r
        if (r < tol) exit
     end do
-    if (r >= tol) print '(a, es9.1)', ' WARNING: the iterations for level B did not converge: residual', r
+    if (r >= tol .and. rank == 0) print '(a, es9.1)', ' WARNING: the iterations for level B did not converge: residual', r
     do i = n, 1, -1
        y(i) = (y(i) - sum(h(i, i+1:n)*y(i+1:n)))/h(i, i)
     end do
@@ -1034,13 +1203,13 @@ contains
     type(level_b_work_t) :: w
     integer, allocatable :: ips(:)
     real(r8) :: f(nspecies), s(nblock, 0:11), s2(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), c(2, 3)
-    integer :: l, ip, k0, n, is, js, it, nt
+    integer :: l, ip, k0, n, is, js, it, nt, ierr
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     o = sigma_options()
     if (sym_grad) o%half = 1
     o2 = o
     o2%half = -o%half
-    call wave_my_points(0, 1, ips)
+    call wave_my_points(rank, nprocs, ips)
     nt = 1
     !$ nt = omp_get_max_threads()
     allocate(g(nmodes, 3, 0:nt-1), gs(nmodes, 3))
@@ -1086,11 +1255,14 @@ contains
     end do
     !$omp end parallel
     gs = sum(g, 3)/nmodes
+    if (nprocs > 1) then
+       call mpi_allreduce(mpi_in_place, gs, 3*nmodes, mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
+       call mpi_allreduce(mpi_in_place, c0, 3*npoints, mpi_double_complex, mpi_sum, mpi_comm_world, ierr)
+    end if
     call wave_field(.false., e2, gs)
     cur = 0
-    do l = 1, size(ips)
-       ip = ips(l)
-       cur(ip, :) = c0(:, ip) + e2(ip, :)/rpt(ip)
+    do ip = 1, npoints
+       if (inside(ip)) cur(ip, :) = c0(:, ip) + e2(ip, :)/rpt(ip)
     end do
   end subroutine level_difference
 
@@ -1107,7 +1279,7 @@ contains
     type(gradz_t) :: gz(0:nspecies)
     type(level_b_work_t) :: w
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
-    integer :: l, ip, k0, n, is, k, it, nt
+    integer :: l, ip, k0, n, is, k, it, nt, ierr
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     cur = 0; ntilda = 0
     o = sigma_options()
@@ -1175,6 +1347,8 @@ contains
     do is = 0, nspecies
        if (old(is) .or. .not. on(is)) cycle
        gs = sum(g(:, :, is, :), 3)/nmodes
+       if (nprocs > 1) call mpi_allreduce(mpi_in_place, gs, 3*nmodes, mpi_double_complex, mpi_sum, &
+            mpi_comm_world, ierr)
        call wave_field(.false., e2, gs)
        do l = 1, size(ips)
           ip = ips(l)

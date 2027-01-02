@@ -673,8 +673,6 @@ c     only set at interior points with rho below rhomax
       if (sym_op .ne. 0) then
          if (sym_op .ne. 1 .and. sym_op .ne. 2) stop
      &      'symmetric_op has to be 0, 1 or 2 (3 is reserved)'
-         if (nprow * npcol .ne. 1)
-     &      stop 'symmetric_op needs one process: nprow = npcol = 1'
          if (use_new_wdot)
      &      stop 'symmetric_op needs use_new_wdot = .false.'
          if (nzfun .gt. 1 .or. odd_order .ne. 0 .or. isigma .eq. 0

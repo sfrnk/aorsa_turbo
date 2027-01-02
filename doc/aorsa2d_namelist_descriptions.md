@@ -477,7 +477,7 @@ Take from src/aorsa2din_mod.f90
 
                                           !                              artificial terms (delta0, damping) in a form that conserves power.
 
-                                          !                              One process only. With nzfun = 1 (default) the gradients of B along
+                                          !                              With nzfun = 1 (default) the gradients of B along
 
                                           !                              the field lines are included, with nzfun = 0 they are not. No
 

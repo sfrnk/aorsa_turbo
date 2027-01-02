@@ -4,7 +4,7 @@ AORSA evaluates the conductivity only at the point where the current flows. Its 
 
 **Status**
 
-- `symmetric_op = 0` (default) is the old operator, with unchanged results. `symmetric_op = 1` and `2` are the symmetric operator, for one process only.
+- `symmetric_op = 0` (default) is the old operator, with unchanged results. `symmetric_op = 1` and `2` are the symmetric operator.
 - With 1 and 2, emitted and absorbed power agree to 8 digits. With 2, E\*·J and `wdot` also agree for each Maxwellian ion species, which matters [where ions absorb at the second or a higher harmonic](#level-b-against-level-a).
 - That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror only the symmetric operator with `nzfun = 1` gives positive E\*·J for all species on both grids tested, but this case is a [cavity](#wham-mirror-is-a-cavity) and no test of convergence.
 
@@ -443,7 +443,7 @@ The fill takes about twice as long, with the gradient terms 3 to 4 times as long
 
 The solver is the same: with damping the matrix is not Hermitian. `checkx`, `checky` and `checkz` still use the old equations, so they do not vanish with this option.
 
-**Several processes (not written).** A point gives a row and a column of the matrix. The rows are exchanged along `comm_col` as now. The columns need a second exchange along `comm_row`, so twice the data is sent. `rowscale` can be calculated only after both are added.
+**Several processes** (since January 2027, `symmetric_fill`). A point gives a row and a column of the matrix, which belong to different processes. Each process computes an equal share of the points, whatever part of the matrix it has. In batches of up to 64 points per process, one `mpi_alltoallv` over all processes sends the piece of the row to the process column with these equations, and the pieces of the column to the process row with these unknowns. One process uses the same code without the exchange. `add_conservative` and `axis_condition` fill only local blocks, and `rowscale` needs a sum along `comm_col`. In `wave_currents` and in the iterations for level B each process does its share of the points, and the sums over modes are added up over the processes. All processes have all vectors of the iteration.
 
 **Level B.** As a full matrix it costs about as much as one LU for every harmonic and every u, 10 to 100 in total. So it is solved by iteration. The matrix is that of level A. With D = A_B - A_A, GMRES solves (1 + A_A⁻¹D)x = A_A⁻¹b until the residual is below 1e-8, in 7 to 45 iterations. D**x** needs no matrix: for each guiding centre, sums over the modes give the current of the Maxwellian ions with level B minus that with level A. The time of one iteration is proportional to points × modes × harmonics × ion species. Ion species that differ only in density are done together. Examples on 16 cores: JET-minority at 64x64 modes 21 s for 19 iterations, next to 5 s for everything else. On finer grids it scales with the fourth power of the number of modes in one direction, the solution of level A with the sixth. With k_perp α/Ω up to 18 (WHAM-mirror at 32x64 modes) 38 velocities are needed, and 74 s on 8 cores. The gradient tables of all points are kept during the iterations, 0.1 to 0.5 MB for each point and distinct ion species.
 
@@ -458,6 +458,8 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | Level B in the code, for **k**₁ = **k**₂ against σ, with and without gradient terms, `lmax` 1 and 3 | 1e-14 |
 | Level B in the code: emitted = absorbed power | 100.00000 % in all runs of [this table](#level-b-against-level-a) |
 | Number of threads, 1 or 3 | Identical fields |
+| `symmetric_op` 1 and 2 on 2x2, 1x4 and 4x1 processes against one (JET-minority 32x32, WHAM-mirror 16x32 on 2x2 only), in full precision | Fields and powers 1e-8 or better, B and F 3e-8 (single precision in `ql_gradient.f90`) |
+| The same with two toroidal modes, `nphi` = 0 and 1 (WHAM-mirror-sym on 2x2, 1x3, 3x1, 2x3, and 2x1 with 3 threads) | Same digits in `out38`, except one value of `spx` (5e-9) |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
 The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1.
@@ -467,7 +469,7 @@ The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`
 In this order:
 
 1. **Level B: done** in January 2027 (`symmetric_op = 2`). It was the reason why E\*·J and `wdot` did not agree at the second and higher harmonics, see [above](#level-b-against-level-a). Missing: species with a CQL3D distribution and electrons, which still have level A, and a regression case.
-2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation. The gradient terms need no exchange, and the condition on the axis is applied after both are added.
+2. **Several processes: done** in January 2027, see Implementation. Not tried on several nodes yet.
 3. **A mirror case that can show convergence.** WHAM-mirror does not, because it is a cavity. Needed is one with stronger damping, or averages over several frequencies. For the tokamak there is `examples/JET-minority` since January 2027: the power of each species changes by less than 1 point between 48x48 and 96x96 modes. 529-JET-ql does not converge, the power of D changes by a factor of 2 from grid to grid.
 4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
 5. **Artificial terms.** They absorb more at higher resolution (k² grows) and half of the power in the resonance of WHAM-mirror. Choose `delta0` again for this operator, and keep `xkperp_cutoff` at the same k_perp when the grid changes (it is relative to the largest k_perp).

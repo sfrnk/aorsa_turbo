@@ -148,7 +148,7 @@ which is corrected only with `symmetric_op = 1`.
 ### Symmetric operator and mirrors (to do)
 
 `symmetric_op = 2` (level B) with `nzfun = 1` is the recommended setting for a wave run in a mirror, and wherever ions
-absorb at the second or a higher harmonic; on one process. `wdot` and B, C, E, F of Maxwellian ions have the gradient
+absorb at the second or a higher harmonic. `wdot` and B, C, E, F of Maxwellian ions have the gradient
 terms too (`ql_gradient.f90`), and `wdot` agrees with E*.J of each ion species within 1 %. `symmetric_op = 1` (level A)
 is 3 to 10 times faster and enough for the first harmonic (529-JET-ql), but for D in WHAM-mirror it has 867 % in `wdot`
 against 88 % in E*.J, because of harmonic 4. The two columns of the block "Power balance" show it. What is missing, in

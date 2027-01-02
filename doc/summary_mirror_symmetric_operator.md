@@ -20,10 +20,10 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 
 ### 1.2 Six things to know before using it
 
-1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
+1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`. Fastest on one machine: `nprow = npcol = 1` with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
 2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they do so only with `symmetric_op = 2`** (90 and 89 % of the emitted power for D). With 1 it is 88 against 867 %, because of the fourth harmonic and not because of the gradients. The second harmonic of D in the new example `examples/JET-minority` is the same: 8.5 and 8.5 % with 2, 5.4 and 11.2 % with 1. Before using B, C, E, F, compare the two columns of the block "Power balance".
 3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
-4. **The option needs one process.** The matrix of a 128x128 grid with all points inside the plasma has 38 GB, so the resolution is limited by the memory of one node.
+4. **The option works on several processes since January 2027** (section 10, item 6). It has run on one machine only, with up to 6 processes.
 5. **One defect with CQL3D species is left** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. The second one, a power balance that was off by 0.7 to 1.3 %, is gone since 21d5c5f: 100.000000 with `nzfun` 0 and 1. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
 6. **The work is not pushed completely and not merged.** See 1.3.
 
@@ -447,7 +447,7 @@ E*.J + artificial  99.999999
 
 With 1 and 2: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
 
-The run stops if `symmetric_op` is combined with: more than one process, `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It does **not** stop for a CQL3D species that needs the old routines (section 8.3).
+The run stops if `symmetric_op` is combined with: `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It does **not** stop for a CQL3D species that needs the old routines (section 8.3).
 
 Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution. With level B, JET-minority with 64x64 modes on 16 cores takes 26 s instead of 8 s, with 96x96 about 4 minutes instead of 1.
 
@@ -508,7 +508,6 @@ From the notes, not run again:
 
 - **The damping is not always positive.** The average ½[D(k₁) + D(k₂)] of two damping rates can be negative for a field with a wide spectrum of k_par. This is in levels A and B, in `wdot` and in the quasilinear operator. It does not violate the balance, but such a field is amplified. The smallest eigenvalue of the damping matrix in WHAM-mirror is -0.2 (e) and -0.3 to -0.35 (D) of the largest. The papers know the problem: Brambilla 1994 (section 3, on Im Z̃), Frank 2022 (conclusions), Jaeger 2006 (after Eq. 17, with bins in k_par as a remedy). The gradient terms help: in the 1D test the smallest eigenvalue goes from -0.017 to -0.004 of the largest. A geometric mean is never negative but is not more accurate, and is not recommended.
 - **WHAM-mirror is a cavity.** A frequency scan at fixed antenna current (32x64 modes, `nphi = 1`, `symmetric_op = 1`, `nzfun = 1`) shows a standing wave in the central cell with a resonance at 26.42 MHz and Q of about 280. At 26.45 MHz the energy in the central cell is 1000 times that at 24 MHz. The case runs at 26 MHz, on the side of this peak: 2 to 3.5 % more density puts it on the peak. The artificial terms take half of the power at the peak, so Q is partly numerical. At 16x32 modes the peaks are at other frequencies. So differences between grids or operators in this case can come from a shift of the resonance. Standing modes are not unusual in runs of this code: Green 2011 and Lau 2018 found them between the plasma and the wall of tokamaks.
-- **One process.** Section 10, item 6.
 
 ## 5. The axis of a mirror
 
@@ -761,10 +760,10 @@ In this order. Each item says why, where, and how to know that it is done.
 
 ### Third: needed before it can be the default
 
-**6. Several processes.**
-- One process holds the whole matrix: 16 bytes times (3 × points in the plasma)². That is 38 GB for 128x128, and about 230x230 on a node with 512 GB. So one process on one large node goes farther than it sounds, if the threads scale there (they have only run on one laptop; see "Perlmutter" in `CLAUDE.md`). Several nodes need the following.
-- What: a grid point gives one row and one column of the matrix. The rows are exchanged along `comm_col` as now. The columns need a second exchange along `comm_row`, so twice the data is sent. `rowscale` can be calculated only after both are added. The gradient tables need no exchange, and the condition at the axis is applied after both.
-- Done when `symmetric_op = 1` gives the same fields on 1 and 4 processes to 1e-8.
+**6. Several processes: done** in January 2027.
+- A grid point gives one row and one column of the matrix, which belong to different processes. One `mpi_alltoallv` over all processes sends both, in batches: `symmetric_fill` in `src/wave_solver.f90`. (Two exchanges, along `comm_col` and `comm_row`, would need the owner of the diagonal block to compute each point, and on 2x2 processes half of them have none.) The conservative terms, the condition at the axis, the scaling, the right-hand side, the currents and the iteration of level B are distributed too.
+- 2x2, 1x4 and 4x1 processes give the same fields as one to 1e-8, for `symmetric_op` 1 and 2. 4 processes with 4 threads are about as fast as one with 16.
+- One process holds the whole matrix: 16 bytes times (3 × points in the plasma)², 38 GB for 128x128. Several nodes should work now, but nobody has tried.
 
 **7. Regression cases for what is not covered.** All with `symmetric_op = 1`: `nzfun = 0`; collisions (`iprofile = 5`); a CQL3D species; a tokamak; `upshift` other than 1.
 

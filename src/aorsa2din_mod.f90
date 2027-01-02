@@ -250,7 +250,7 @@
                                         !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
                                         !                              reactive part absorbs no power. Also the curl part and the
                                         !                              artificial terms (delta0, damping) in a form that conserves power.
-                                        !                              One process only. With nzfun = 1 (default) the gradients of B along
+                                        !                              With nzfun = 1 (default) the gradients of B along
                                         !                              the field lines are included, with nzfun = 0 they are not. No
                                         !                              broadening. See doc/symmetric_operator.md
                                         !-----if (symmetric_op .eq. 2) as 1, with the Bessel functions of both modes for Maxwellian ions.
