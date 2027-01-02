@@ -34,6 +34,7 @@ module wave_solver
   use, intrinsic :: iso_fortran_env, only: r8 => real64
   use sigma_kernel
   use gradient_z, only: gradz_make
+  use level_b
   use dist_kernel
   use fft_mod
   use lu_mod
@@ -51,7 +52,7 @@ module wave_solver
 
   type(options_t), public :: opt
   logical, public :: old(0:nspecies) = .false.
-  integer, public :: sym_op = 0                              ! 1: symmetric operator
+  integer, public :: sym_op = 0                              ! 1, 2: symmetric operator, level A or B
   logical, public :: sym_grad = .false.                      ! with the gradients along B
   integer, public :: nmodes = 0, npoints = 0                 ! Fourier modes, grid points
   integer, allocatable, public :: mode_n(:), mode_m(:)       ! mode numbers, in the order used here
@@ -60,11 +61,13 @@ module wave_solver
 
   type(species_t) :: sp(0:nspecies)
   type(ztable_t) :: ztab
-  real(r8), parameter :: eps0 = 8.85e-12_r8
   logical :: on(0:nspecies) = .false.
   logical :: cql(0:nspecies) = .false.                       ! distribution from CQL3D ...
   logical :: dist(0:nspecies) = .false.                      ! ... and in dist_kernel, not old
   type(dist_t) :: df(0:nspecies)
+  logical :: levb(0:nspecies) = .false.                      ! with level B of the symmetric operator
+  type(level_b_t) :: lb(0:nspecies)
+  type(gradz_t), allocatable :: gzb(:, :)                    ! for the iterations: gradient_tables(species, point)
   integer :: nx, ny                                          ! grid; point ip = (i-1)*ny + j
   real(r8) :: kmax
   real(r8), allocatable :: kx(:), ky(:)
@@ -138,7 +141,7 @@ contains
     kmax = sqrt(maxval(kx**2) + maxval(ky**2))
     call fft_plan(planx, nx)
     call fft_plan(plany, ny)
-    on = .false.; old = .false.; dist = .false.
+    on = .false.; old = .false.; dist = .false.; levb = .false.
   end subroutine wave_setup
 
   ! Grid point (i, j). u: rotation from (x, y, phi) to (alpha, beta, b), du: its derivatives
@@ -202,6 +205,8 @@ contains
     end do
     ! the density fluctuation of the electrons is always that of a hot plasma
     if (is == 0 .or. .not. opt%cold) call make_bessel_table(sp(is)%b, lmax, xmax)
+    levb(is) = sym_op == 2 .and. is > 0
+    if (levb(is)) call level_b_setup(lb(is), lmax, xmax)
   end subroutine wave_species
 
   ! Distribution of species is from CQL3D (see dist_kernel), after wave_species with is_cql.
@@ -786,10 +791,11 @@ contains
                *rowscale(2, k), zero]
        end do
        call lu_solve('T', nunk, a, nrl, ipiv, b)
+       call profend('triangular solve')
+       if (any(levb)) call level_b_solve(ipiv, b)
        do k = 1, nfree
           e(ifree(k), :) = b(3*k-2:3*k)
        end do
-       call profend('triangular solve')
     else
        call descinit(desca, nunk, nunk, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
        call descinit(descb, nunk, 1, 3*nbp, 3*nbp, 0, 0, icontxt, nrl, info)
@@ -826,6 +832,93 @@ contains
     deallocate(a)
     call profcount('LU flops', 8/3._r8*real(nunk, r8)**3/(nprow*npcol))
   end subroutine wave_solve
+
+  ! Level B of the symmetric operator, A_B = A_A + D. The matrix is that of level A, and b comes in as
+  ! its solution. GMRES for (1 + A_A^-1 D) x = b, where D x is calculated without a matrix
+  subroutine level_b_solve(ipiv, b)
+    integer, intent(in) :: ipiv(:)
+    complex(r8), intent(inout) :: b(nunk)
+    integer, parameter :: maxit = 200
+    real(r8), parameter :: tol = 1e-8_r8
+    complex(r8), allocatable :: v(:, :), t(:, :)
+    complex(r8) :: h(maxit+1, maxit), y(maxit+1), sn(maxit), p
+    real(r8) :: cs(maxit), beta, r
+    integer :: i, j, n, pass
+    call profstart('level B: iterations')
+    allocate(v(nunk, 1), gzb(0:nspecies, npoints))
+    !$omp parallel do schedule(dynamic, 4)
+    do i = 1, npoints
+       if (inside(i)) call gradient_tables(i, gzb(:, i))
+    end do
+    beta = sqrt(sum(abs(b)**2))
+    v(:, 1) = b/beta
+    h = 0; y = 0; y(1) = beta
+    n = 0
+    do j = 1, maxit
+       allocate(t(nunk, j+1)); t(:, 1:j) = v; call move_alloc(t, v)
+       call difference(v(:, j), v(:, j+1))
+       call lu_solve('T', nunk, a, nrl, ipiv, v(:, j+1))
+       v(:, j+1) = v(:, j+1) + v(:, j)
+       do pass = 1, 2
+          do i = 1, j
+             p = dot_product(v(:, i), v(:, j+1))
+             h(i, j) = h(i, j) + p
+             v(:, j+1) = v(:, j+1) - p*v(:, i)
+          end do
+       end do
+       r = sqrt(sum(abs(v(:, j+1))**2))
+       h(j+1, j) = r
+       if (r > 0) v(:, j+1) = v(:, j+1)/r
+       do i = 1, j - 1                                       ! Givens rotations
+          p = cs(i)*h(i, j) + sn(i)*h(i+1, j)
+          h(i+1, j) = -conjg(sn(i))*h(i, j) + cs(i)*h(i+1, j)
+          h(i, j) = p
+       end do
+       r = sqrt(abs(h(j, j))**2 + abs(h(j+1, j))**2)
+       p = one
+       if (abs(h(j, j)) > 0) p = h(j, j)/abs(h(j, j))
+       cs(j) = abs(h(j, j))/r; sn(j) = p*conjg(h(j+1, j))/r
+       h(j, j) = p*r; h(j+1, j) = 0
+       y(j+1) = -conjg(sn(j))*y(j); y(j) = cs(j)*y(j)
+       n = j
+       r = abs(y(j+1))/beta
+       if (mod(j, 10) == 0 .or. r < tol) print '(a, i4, a, es9.1)', ' level B: iteration', j, ', residual', r
+       if (r < tol) exit
+    end do
+    if (r >= tol) print '(a, es9.1)', ' WARNING: the iterations for level B did not converge: residual', r
+    do i = n, 1, -1
+       y(i) = (y(i) - sum(h(i, i+1:n)*y(i+1:n)))/h(i, i)
+    end do
+    b = matmul(v(:, 1:n), y(1:n))
+    deallocate(gzb)
+    call profend('level B: iterations')
+  end subroutine level_b_solve
+
+  ! d = (A_B - A_A) x, scaled like the equations
+  subroutine difference(x, d)
+    complex(r8), intent(in) :: x(nunk)
+    complex(r8), intent(out) :: d(nunk)
+    complex(r8), dimension(npoints, 3) :: e, ek, cur
+    complex(r8) :: q
+    integer :: k, ip, c
+    e = 0
+    do k = 1, nfree
+       e(ifree(k), :) = x(3*k-2:3*k)
+    end do
+    call wave_field(.true., e, ek)
+    call level_difference(ek, cur)
+    q = (0._r8, 1._r8)/(eps0*opt%omega)
+    do k = 1, nfree
+       ip = ifree(k)
+       if (on_axis(ip)) then
+          d(3*k-2:3*k) = [zero, q*cur(ip, 3)*rowscale(2, k), zero]
+       else
+          do c = 1, 3
+             d(3*(k-1)+c) = q*sum(geom(ip)%u(:, c)*cur(ip, :))*rowscale(c, k)
+          end do
+       end if
+    end do
+  end subroutine difference
 
   ! Fourier modes ek(mode, component) of the field e(point, component), or the field of the
   ! modes. The latter has the same phases as the currents: E*.J is small where the current is
@@ -918,6 +1011,89 @@ contains
     end do
   end subroutine local_field
 
+  ! exp(i k.r) of all modes at grid point ip
+  function phases(ip) result(ph)
+    integer, intent(in) :: ip
+    complex(r8) :: ph(nmodes)
+    integer :: i, j, n
+    i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
+    do n = 1, nx
+       ph((n-1)*ny+1:n*ny) = phx(n, i)*phy(:, j)
+    end do
+  end function phases
+
+  ! Current of the ions with level B of the symmetric operator minus that with level A, at the
+  ! points inside the plasma
+  subroutine level_difference(ek, cur)
+    complex(r8), intent(in) :: ek(nmodes, 3)
+    complex(r8), intent(out) :: cur(npoints, 3)
+    complex(r8), allocatable :: g(:, :, :), gs(:, :)
+    complex(r8) :: e0(npoints, 3), e2(npoints, 3), c0(3, npoints)
+    type(options_t) :: o, o2
+    type(modes_t) :: md
+    type(level_b_work_t) :: w
+    integer, allocatable :: ips(:)
+    real(r8) :: f(nspecies), s(nblock, 0:11), s2(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), c(2, 3)
+    integer :: l, ip, k0, n, is, js, it, nt
+    !$ integer, external :: omp_get_max_threads, omp_get_thread_num
+    o = sigma_options()
+    if (sym_grad) o%half = 1
+    o2 = o
+    o2%half = -o%half
+    call wave_my_points(0, 1, ips)
+    nt = 1
+    !$ nt = omp_get_max_threads()
+    allocate(g(nmodes, 3, 0:nt-1), gs(nmodes, 3))
+    gs = ek
+    call wave_field(.false., e0, gs)
+    g = 0; c0 = 0
+    !$omp parallel private(it, w)
+    it = 0
+    !$ it = omp_get_thread_num()
+    !$omp do schedule(static, 4) private(ip, c, k0, n, md, f, e, s, s2, none, is, js)
+    do l = 1, size(ips)
+       ip = ips(l)
+       f = 0                                                 ! ions with the same Z and Bessel functions as one
+       do is = 1, nspecies
+          if (.not. levb(is)) cycle
+          do js = 1, is
+             if (.not. levb(js) .or. sp(js)%omgc(ip) /= sp(is)%omgc(ip) .or. sp(js)%alpha(ip) /= sp(is)%alpha(ip) &
+                  .or. sp(js)%nu(ip) /= sp(is)%nu(ip) .or. lb(js)%nu /= lb(is)%nu) cycle
+             f(js) = f(js) + sp(is)%omgp2(ip)
+             exit
+          end do
+       end do
+       do is = 1, nspecies
+          if (f(is) /= 0) call level_b_point(nmodes, kx, ky, geom(ip), o, sp(is), lb(is), gzb(gzb(is, ip)%as, ip), ip, &
+               phases(ip), ek, rpt(ip)*f(is)/sp(is)%omgp2(ip), g(1, 1, it), w)
+       end do
+       c = 0
+       do k0 = 0, nmodes - 1, nblock
+          n = min(nblock, nmodes - k0)
+          call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ip), opt, md)
+          call local_field(ip, k0, n, ek, e)
+          s = 0; s2 = 0
+          do is = 1, nspecies
+             if (.not. levb(is)) cycle
+             call species_sums(n, md, geom(ip), o, sp(is), ztab, gzb(gzb(is, ip)%as, ip), ip, s)
+             if (sym_grad) call species_sums(n, md, geom(ip), o2, sp(is), ztab, gzb(gzb(is, ip)%as, ip), ip, s2)
+          end do
+          if (.not. sym_grad) s2 = s
+          call current_block(n, md, s, .false., none, e, c)
+          call source_modes(ip, k0, n, md, s2, -0.5_r8*e0(ip, :)*rpt(ip), g(1, 1, it))
+       end do
+       c0(:, ip) = -0.5_r8*cmplx(c(1, :), c(2, :), r8)
+    end do
+    !$omp end parallel
+    gs = sum(g, 3)/nmodes
+    call wave_field(.false., e2, gs)
+    cur = 0
+    do l = 1, size(ips)
+       ip = ips(l)
+       cur(ip, :) = c0(:, ip) + e2(ip, :)/rpt(ip)
+    end do
+  end subroutine level_difference
+
   ! Current density cur(component, point, species) of the species in the kernels, and the
   ! density fluctuation of electrons. Only my points are set, the others are zero.
   subroutine wave_currents(ips, ek, cur, ntilda)
@@ -929,6 +1105,7 @@ contains
     type(modes_t) :: md
     type(dist_point_t) :: dp(0:nspecies)
     type(gradz_t) :: gz(0:nspecies)
+    type(level_b_work_t) :: w
     real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
     integer :: l, ip, k0, n, is, k, it, nt
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
@@ -945,7 +1122,7 @@ contains
        call wave_field(.false., e0, gs)
        g = 0
     end if
-    !$omp parallel private(it)
+    !$omp parallel private(it, w)
     it = 0
     !$ it = omp_get_thread_num()
     ! (static, so that the sums over threads are always the same)
@@ -955,12 +1132,16 @@ contains
        call dist_tables(ip, 1, dp)
        call gradient_tables(ip, gz)
        c = 0; a = 0; b = 0
+       do is = 1, nspecies
+          if (levb(is)) call level_b_point(nmodes, kx, ky, geom(ip), o, sp(is), lb(is), gz(gz(is)%as), ip, &
+               phases(ip), ek, rpt(ip), g(1, 1, is, it), w)
+       end do
        do k0 = 0, nmodes - 1, nblock
           n = min(nblock, nmodes - k0)
           call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ip), opt, md)
           call local_field(ip, k0, n, ek, e)
           do is = 0, nspecies
-             if (old(is) .or. .not. on(is)) cycle
+             if (old(is) .or. .not. on(is) .or. levb(is)) cycle
              s = 0
              if (dist(is) .and. is > 0) then                 ! the electrons are always Maxwellian here
                 call dist_sums(n, md, o, df(is), dp(is), dist_g1(is, ip), s)
@@ -997,7 +1178,11 @@ contains
        call wave_field(.false., e2, gs)
        do l = 1, size(ips)
           ip = ips(l)
-          cur(:, ip, is) = 0.5_r8*(cur(:, ip, is) + e2(ip, :)/rpt(ip))
+          if (levb(is)) then
+             cur(:, ip, is) = e2(ip, :)/rpt(ip)
+          else
+             cur(:, ip, is) = 0.5_r8*(cur(:, ip, is) + e2(ip, :)/rpt(ip))
+          end if
        end do
     end do
   end subroutine wave_currents

@@ -20,8 +20,8 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 
 ### 1.2 Six things to know before using it
 
-1. **Recommended setting for a wave run in a mirror:** `symmetric_op = 1`, `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
-2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they still do not** (867 against 88 % of the emitted power for D), because of the fourth harmonic and not because of the gradients. Before using B, C, E, F of a mirror, compare the two columns of the block "Power balance". The second harmonic of D in the new example `examples/JET-minority` has it too: 5 % in E\*·J, 11 % in `wdot`.
+1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`, `nprow = npcol = 1`, with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
+2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they do so only with `symmetric_op = 2`** (90 and 89 % of the emitted power for D). With 1 it is 88 against 867 %, because of the fourth harmonic and not because of the gradients. The second harmonic of D in the new example `examples/JET-minority` is the same: 8.5 and 8.5 % with 2, 5.4 and 11.2 % with 1. Before using B, C, E, F, compare the two columns of the block "Power balance".
 3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option needs one process.** The matrix of a 128x128 grid with all points inside the plasma has 38 GB, so the resolution is limited by the memory of one node.
 5. **One defect with CQL3D species is left** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. The second one, a power balance that was off by 0.7 to 1.3 %, is gone since 21d5c5f: 100.000000 with `nzfun` 0 and 1. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
@@ -331,8 +331,8 @@ The programs of the 1D tests are not in the repository (section 10, item 10).
 
 **What is left:**
 
-- **The mirror.** With `lmax = 3` the ions agree within 7 points, with the fourth harmonic they do not (section 4.7). The same happens without gradient terms, so it is the operator of level A and not this change. Level B is the likely correction, which has not been shown.
-- **The second harmonic in a tokamak.** In `examples/JET-minority` E\*·J and `wdot` of D are 5.4 and 11.2 %, without gradient terms 5.2 and 13.6 %. H and the electrons agree within 1 point.
+- **The mirror.** With `lmax = 3` the ions agree within 7 points, with the fourth harmonic they do not (section 4.7). The same happens without gradient terms, so it is the operator of level A and not this change. With level B (`symmetric_op = 2`, section 4.2) they agree.
+- **The second harmonic in a tokamak.** In `examples/JET-minority` E\*·J and `wdot` of D are 5.4 and 11.2 % with level A, without gradient terms 5.2 and 13.6 %. With level B both are 8.5 %. H and the electrons agree within 1 point with both.
 - **Electrons** keep the old resonance in `wdot` and in B, C, E, F. In WHAM-mirror they do not agree with E\*·J.
 - **Species with a CQL3D distribution** have no gradient terms anywhere. When a species changes from Maxwellian to CQL3D in an iteration, its resonances change too.
 - **B and F can be negative.** They are written as they are, since CQL3D accepts that.
@@ -389,10 +389,10 @@ With the gradient terms of section 3.4 the first term uses the form for the obse
 
 In the code: `symmetric_fill` in `wave_solver.f90`. For each grid point it calculates σ for all modes, and nine FFTs give one row of the matrix (first term) and one column (second term).
 
-Better forms exist and are not in the code:
+Better forms exist:
 
-- **Level B:** the product of the two Bessel functions J_l(k_perp,1) J_l(k_perp,2), as in `wdot` (Jaeger 2006, Eq. 12). With it E\*·J equals `wdot` for each species, not only in total.
-- **Level C:** the Z function at the mean of both k_par, which is exact for a linear gradient.
+- **Level B:** the product of the two Bessel functions J_l(k_perp,1) J_l(k_perp,2), as in `wdot` (Jaeger 2006, Eq. 12). With it E\*·J equals `wdot` for each species, not only in total. **In the code since January 2027 as `symmetric_op = 2`** (`src/level_b.f90`, and `level_b_solve` and `level_difference` in `src/wave_solver.f90`), for Maxwellian ions. The matrix is still that of level A, and the difference of the two is added by iteration (GMRES, 7 to 45 steps).
+- **Level C** (not in the code): the Z function at the mean of both k_par, which is exact for a linear gradient.
 
 ### 4.3 The curl-curl term
 
@@ -442,13 +442,14 @@ E*.J + artificial  99.999999
 |---|---|---|
 | 0 (default) | σ at the observation point | As before |
 | 1 | Average of both points (level A) | Forms that conserve power |
-| 2, 3 | Reserved for levels B and C (section 4.2), the run stops | |
+| 2 | Level B for Maxwellian ions, level A for the others (section 4.2) | Forms that conserve power |
+| 3 | Reserved for level C, the run stops | |
 
-With 1: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
+With 1 and 2: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
 
 The run stops if `symmetric_op` is combined with: more than one process, `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It does **not** stop for a CQL3D species that needs the old routines (section 8.3).
 
-Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution.
+Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution. With level B, JET-minority with 64x64 modes on 16 cores takes 26 s instead of 8 s, with 96x96 about 4 minutes instead of 1.
 
 `checkx`, `checky` and `checkz` in the output still test the old equations and do not vanish with this option.
 
@@ -483,7 +484,19 @@ What these tables show:
 - **In the mirror the old operator is not usable.** Its E\*·J is 1.6 times the emitted power, and the share of the electrons is 5 % of the absorbed power with broadening and 81 % without. With the symmetric operator the electrons have 6 or 12 % of the emitted power.
 - **In the tokamak the old operator is off by a few percent in total, but the split changes:** D goes from 21 to 26 or 28 %.
 - **In the tokamak `wdot` agrees with E\*·J,** with `nzfun = 0` (99.5 against 97.8) and with `nzfun = 1` (96.6 against 97.7). The rows with `symmetric_op = 1` were run again in January 2027, after the corrections of the audit and with the gradient terms in `wdot`; before that, the last value was 115.4. Other grids: table in `symmetric_operator.md`, "Measurements".
-- **In the mirror `wdot` does not agree with E\*·J,** not even without gradient terms (325 against 94). Changing only `lmax` shows where it comes from: with `lmax = 3` the ions have 81.0 in `wdot` and 87.7 in E\*·J, with 4 they have 848 and 90. The fourth harmonic is resonant at the midplane. The likely reason is the difference between level A and level B (one or two Bessel functions), which grows with the harmonic.
+- **In the mirror `wdot` does not agree with E\*·J,** not even without gradient terms (325 against 94). Changing only `lmax` shows where it comes from: with `lmax = 3` the ions have 81.0 in `wdot` and 87.7 in E\*·J, with 4 they have 848 and 90. The fourth harmonic is resonant at the midplane. The reason is the difference between level A and level B (the Bessel functions of one mode or of both), which grows with the harmonic.
+
+**Level B** (`symmetric_op = 2`, January 2027), E\*·J / `wdot`. All runs balance to 100.00000 %:
+
+| Case | D, level A | D, level B |
+|---|---:|---:|
+| `examples/JET-minority`, 64x64 modes, D at the second harmonic | 5.4 / 11.2 | 8.5 / 8.5 |
+| The same with `nphi = -14` | -20.8 / 97.1 | 20.3 / 20.1 |
+| WHAM-mirror, 16x32 modes, `lmax = 6` | 88.2 / 867.4 | 89.8 / 89.0 |
+| The same with `nphi = -1` | -299 / 13203 | 88.9 / 88.7 |
+| 529-JET-ql, 32x32 modes | 25.7 / 25.6 | 25.7 / 25.6 |
+
+So level B closes the gap. In JET-minority the power of D is 8.5, 8.3 and 8.9 % at 64, 80 and 96 modes, between the two values of level A. The fields of A and B differ by 7 to 12 %. All numbers: `symmetric_operator.md`, "Level B against level A".
 
 From the notes, not run again:
 
@@ -734,7 +747,7 @@ In this order. Each item says why, where, and how to know that it is done.
 
 ### Second: needed before the results can be used
 
-**3. Gradient terms in `wdot` and in the quasilinear coefficients: done** in January 2027, see section 3.8. In 529-JET-ql at 32x32 E\*·J and `wdot` agree within 1 point for each species, and the quasilinear power over `wdot` is 0.97 and 0.96 for the ions. What came out of it: in WHAM-mirror E\*·J and `wdot` differ by a factor of 10 as soon as the fourth harmonic is included, with and without gradient terms. So for the coupling of a mirror to CQL3D **level B** (section 4.2) now matters more than before. First show with the program for level B that it closes this gap.
+**3. Gradient terms in `wdot` and in the quasilinear coefficients: done** in January 2027, see section 3.8. In 529-JET-ql at 32x32 E\*·J and `wdot` agree within 1 point for each species, and the quasilinear power over `wdot` is 0.97 and 0.96 for the ions. What came out of it: in WHAM-mirror E\*·J and `wdot` differ by a factor of 10 as soon as the fourth harmonic is included, with and without gradient terms. **Level B** (item 15) removes this difference.
 
 **4. A mirror case and a tokamak case that can show convergence.**
 - The tokamak case exists since January 2027: `examples/JET-minority`, hydrogen minority heating. From 48x48 to 96x96 modes each species changes by less than 1 point. The mirror case is still missing.
@@ -771,7 +784,7 @@ In this order. Each item says why, where, and how to know that it is done.
 
 **14. Noise in E_par at high radial resolution.** In a mirror the largest E_par grew by a factor of 14 between 32 and 96 radial modes, with a quarter of its energy near the limit of the axial grid. The power split is not affected yet. The cause is not known. Berry 2016 (section II) describes noise of this kind for modes with k_par near zero; whether it is the same effect was not examined.
 
-**15. Level B and level C** (section 4.2). Level B as a full matrix costs 10 to 100 LU factorizations. An iteration (GMRES with the LU of level A as preconditioner) needed 9 to 86 steps in the test program. Level C is less urgent since the gradient terms have the right signs.
+**15. Level B: done** in January 2027 (`symmetric_op = 2`, sections 4.2 and 4.7). Missing: species with a CQL3D distribution and electrons, which still have level A. **Level C** (section 4.2) is less urgent since the gradient terms have the right signs.
 
 **16. Particles that stay in phase over many bounces.** Outside of this model. Only as a limit to keep in mind.
 
@@ -817,7 +830,8 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 | File | What is new |
 |---|---|
 | `src/gradient_z.f90` | New. Tables of the resonance integrals (section 3.5) |
-| `src/wave_solver.f90` | `symmetric_fill`, `gradient_tables`, `axis_condition`, `on_axis`, `add_conservative`, `wave_artificial`, `source_modes`; both halves in `wave_currents`; `dlnb` in `wave_point` |
+| `src/wave_solver.f90` | `symmetric_fill`, `gradient_tables`, `axis_condition`, `on_axis`, `add_conservative`, `wave_artificial`, `source_modes`; `level_b_solve`, `difference` and `level_difference` (level B); both halves in `wave_currents`; `dlnb` in `wave_point` |
+| `src/level_b.f90` | New. Level B for one species at one guiding centre (section 4.2) |
 | `src/ql_gradient.f90`, `src/ql_kernel.f90`, `src/ql_operator.f90` | Gradient terms in `wdot` and in B, C, E, F (section 3.8) |
 | `src/sigma_kernel.f90` | `options_t%half` (which half), `geometry_t%dlnb`; `species_sums` calls `gradz`; sign of dk_par/dl for the electron table |
 | `src/aorsa2dMain.F` | Input checks for `symmetric_op`; `power_balance`; `antenna_shape`; real frequency in the antenna term; exact **b**·∇B/B passed to `wave_point` |
@@ -831,7 +845,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 
 | Input | Default | Meaning |
 |---|---|---|
-| `symmetric_op` | 0 | 0: old operator. 1: symmetric operator (section 4.6), the former 2. 2 and 3: reserved |
+| `symmetric_op` | 0 | 0: old operator. 1: symmetric operator with level A (section 4.6), the former 2. 2: with level B. 3: reserved |
 | `nzfun` | 1 | Without `symmetric_op`: 0 no broadening, 1 Brambilla's effective k_par. With it: 0 no gradient terms, 1 gradient terms with their signs |
 | `z2_electron` | 0 | 1: electron table with dk_par/dl (Berry 2016). 0: plain Z function, as in the WHAM cases |
 | `use_new_wdot` | `.false.` | `.true.` adds the non-resonant terms to `wdot`. Not allowed with `symmetric_op` |

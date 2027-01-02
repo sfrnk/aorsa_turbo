@@ -25,6 +25,7 @@ module sigma_kernel
   public :: r8, nblock, options_t, species_t, geometry_t, modes_t, ztable_t
   public :: make_bessel_table, make_ztable, mode_geometry, species_sums, density_sums
   public :: dispersion_block, current_block, full_sigma, effective_kz, broadened_kz, bessel_i, rx, gradz_t
+  public :: bessel_t, bessel_functions, ion_z, eps0           ! for level_b.f90
 
   integer, parameter :: rx = selected_real_kind(18)          ! for the tables
 
@@ -300,6 +301,26 @@ contains
        end do
     end if
   end subroutine zfunctions
+
+  ! z0, z1, z2 of harmonic l of an ion species, for k_par = kz and ki = 1/kz. half /= 0: with the gradients
+  ! along B from gz, at the point of the current (1) or of the field (-1). Without the broadening of nzfun = 1
+  subroutine ion_z(n, kz, ki, opt, half, sp, gz, ip, l, z)
+    integer, intent(in) :: n, half, ip, l
+    real(r8), intent(in) :: kz(n), ki(n)
+    type(options_t), intent(in) :: opt
+    type(species_t), intent(in) :: sp
+    type(gradz_t), intent(in) :: gz
+    real(r8), intent(out) :: z(nblock, 6)
+    type(modes_t) :: md
+    real(r8), dimension(nblock) :: fs, s1, fsi
+    if (half /= 0 .and. l /= 0) then
+       call gradz(gz, n, nblock, kz, l, half, z)
+    else
+       md%kz(1:n) = kz; md%ki(1:n) = ki
+       call set_broadening(n, md, l, 0._r8, fs, s1, fsi)
+       call zfunctions(n, md, sp, ip, l, opt%omega, sp%nu(ip), fs, s1, fsi, z)
+    end if
+  end subroutine ion_z
 
   ! Broadening of harmonic l by the gradient of B. g1: -omgc/(2 alpha) grad_par(B)/B
   subroutine set_broadening(n, md, l, g1, fs, s1, fsi)

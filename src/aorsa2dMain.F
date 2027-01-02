@@ -671,9 +671,8 @@ c     only set at interior points with rho below rhomax
 *     the two halves of the average. No broadening in either case
       sym_op = symmetric_op
       if (sym_op .ne. 0) then
-         if (sym_op .ne. 1) stop
-     &      'symmetric_op has to be 0 or 1. What was 2 until ' //
-     &      'January 2027 is now 1; 2 and 3 are reserved'
+         if (sym_op .ne. 1 .and. sym_op .ne. 2) stop
+     &      'symmetric_op has to be 0, 1 or 2 (3 is reserved)'
          if (nprow * npcol .ne. 1)
      &      stop 'symmetric_op needs one process: nprow = npcol = 1'
          if (use_new_wdot)
@@ -5050,9 +5049,10 @@ c      write(6,*) "finished plots; starting deallocation"
 *     ------------------------------------------------------------------
 *     Emitted and absorbed power, as sums over the grid points (total uses
 *     other weights in the first column). E*.J of the species, plus the
-*     artificial terms of symmetric_op = 1, should be the emitted power;
+*     artificial terms of symmetric_op > 0, should be the emitted power;
 *     wdot has the resonant particles only. With symmetric_op = 1 it differs
-*     from E*.J where the Bessel functions of both modes differ.
+*     from E*.J where the Bessel functions of both modes differ. With 2 both
+*     agree for the ions, except for those with a CQL3D distribution.
 *     ------------------------------------------------------------------
       subroutine power_balance
       integer :: i, is, iu

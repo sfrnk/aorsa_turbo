@@ -1,22 +1,23 @@
 # Symmetric form of the wave operator
 
-AORSA evaluates the conductivity only at the point where the current flows. Its reactive part then absorbs or generates power. This note derives a form in which it does not, for all terms of the wave equation, and describes the option `symmetric_op`, which implements the cheapest form (level A below). TORIC had the same error (`doc/Symmetric_operator.md` there, corrected in December 2026).
+AORSA evaluates the conductivity only at the point where the current flows. Its reactive part then absorbs or generates power. This note derives a form in which it does not, for all terms of the wave equation, and describes the option `symmetric_op`, which has the two cheapest forms (levels A and B below). TORIC had the same error (`doc/Symmetric_operator.md` there, corrected in December 2026).
 
 **Status**
 
-- `symmetric_op = 0` (default) is the old operator, with unchanged results. `symmetric_op = 1` is the symmetric operator, for one process only.
-- With `symmetric_op = 1`, emitted and absorbed power agree to 8 digits.
+- `symmetric_op = 0` (default) is the old operator, with unchanged results. `symmetric_op = 1` and `2` are the symmetric operator, for one process only.
+- With 1 and 2, emitted and absorbed power agree to 8 digits. With 2, E\*·J and `wdot` also agree for each Maxwellian ion species, which matters [where ions absorb at the second or a higher harmonic](#level-b-against-level-a).
 - That is necessary, but it does not make a solution right. In 529-JET-ql the new operator changes the split between D and He3 a lot, and the result is not converged at 96x96 modes. In WHAM-mirror only the symmetric operator with `nzfun = 1` gives positive E\*·J for all species on both grids tested, but this case is a [cavity](#wham-mirror-is-a-cavity) and no test of convergence.
 
 | `symmetric_op` | Plasma term | Curl and artificial terms |
 |---|---|---|
 | 0 | At the observation point | As before |
 | 1 | Average of both points (level A) | Conservative form |
-| 2, 3 | Reserved for [level B](#level-b-product-of-bessel-functions) and [level C](#level-c-mean-k_par), the run stops | |
+| 2 | Product of the Bessel functions of both modes ([level B](#level-b-product-of-bessel-functions)) for Maxwellian ions. Electrons and species with a CQL3D distribution: level A | Conservative form |
+| 3 | Reserved for [level C](#level-c-mean-k_par), the run stops | |
 
-**Until January 2027 this was option 2.** Option 1 was the average with the old curl and artificial terms. It was removed, because its power balance is not exact (164 % in WHAM-mirror). In the tables below it is called "plasma term only".
+**Until January 2027 level A was option 2.** Option 1 was the average with the old curl and artificial terms. It was removed, because its power balance is not exact (164 % in WHAM-mirror). In the tables below it is called "plasma term only".
 
-With `symmetric_op = 1`, `nzfun = 1` (the default) adds the gradients of B along the field lines, with opposite signs in the two halves of the average (see [Gradient terms](#gradient-terms-along-b)). `nzfun = 0` leaves them out. There is no broadening in either case.
+With `symmetric_op` 1 or 2, `nzfun = 1` (the default) adds the gradients of B along the field lines, with opposite signs in the two halves of the average (see [Gradient terms](#gradient-terms-along-b)). `nzfun = 0` leaves them out. There is no broadening in either case.
 
 ## The rule
 
@@ -232,7 +233,7 @@ For any solution, up to rounding:
 
 ## wdot and the quasilinear coefficients with gradients
 
-In the code since January 2027, for Maxwellian ions with `symmetric_op = 1` and `nzfun = 1`.
+In the code since January 2027, for Maxwellian ions with `symmetric_op` 1 or 2 and `nzfun = 1`.
 
 **Both halves join.** The conductivity of the current point needs the time integral over the past of the particle, that of the source point the one over its future, because φ_src(t) = -φ_obs(-t). In `wdot` and in the quasilinear operator only the Hermitian part of W = ½[σ_obs(**k**₂) + σ_src(**k**₁)] is left. For one mode it is
 
@@ -273,7 +274,7 @@ Without gradients this is π δ(ω - lΩ - k_par v_par), which the code had. So 
 | 1 or more threads | 6e-13 |
 | `symmetric_op = 0` | All output files identical (529-JET-ql, 529-JET-cql3d, WHAM-mirror, DIIID-whistler) |
 
-**In a mirror E\*·J and `wdot` still differ.** WHAM-mirror with 16x32 modes, in % of the emitted power, E\*·J / `wdot`:
+**In a mirror E\*·J and `wdot` of level A still differ.** WHAM-mirror with 16x32 modes, in % of the emitted power, E\*·J / `wdot`:
 
 | `lmax` | `nzfun` | e | D |
 |---:|---:|---:|---:|
@@ -284,11 +285,47 @@ Without gradients this is π δ(ω - lΩ - k_par v_par), which the code had. So 
 | 6 | 0 | 11.6 / 24.8 | 82.0 / 300.5 |
 | 6 | 1 | 6.0 / 28.9 | 88.2 / 867.4 |
 
-With three harmonics the ions agree within 7 points. With the fourth, which is resonant at the midplane, they do not, and they do not without gradients either. So this is not caused by the gradient terms. The likely reason is level A: E\*·J has J_l(k₁)² or J_l(k₂)² where `wdot` has J_l(k₁)J_l(k₂), and the difference grows with l and with the range of k_perp. Most of the excess is at rho > 1, next to the antenna. That only level B brings them together has not been shown. The electrons, which have no gradient terms in `wdot`, differ in every row.
+With three harmonics the ions agree within 7 points. With the fourth, which is resonant at the midplane, they do not, and they do not without gradients either. So this is not caused by the gradient terms but by level A: E\*·J has J_l(k₁)² or J_l(k₂)² where `wdot` has J_l(k₁)J_l(k₂), and the difference grows with l and with the range of k_perp. Most of the excess is at rho > 1, next to the antenna. Level B [brings them together](#level-b-against-level-a). The electrons, which have no gradient terms in `wdot`, differ in every row.
 
 **The same happens at the second harmonic in a tokamak.** In `examples/JET-minority` (5 % H in D, `nphi = -27`) D absorbs at its second harmonic. E\*·J gives it 5 to 6 % on all grids from 48x48 to 96x96 modes, `wdot` 11 to 14 %, with and without gradient terms and with the old operator. H (fundamental) and the electrons agree within 1 point. At `nphi = -14` short waves that the grid does not resolve appear at the high-field side of the resonance, and D gets -21 % in E\*·J and 97 % in `wdot` (64x64).
 
-So in a mirror, and for the second harmonic in a tokamak, **the power from the quasilinear coefficients is not the power that the wave loses**, unless the harmonics above the third do not matter. Compare the two columns of the power balance before using B, C, E and F.
+So with level A in a mirror, and for the second harmonic in a tokamak, **the power from the quasilinear coefficients is not the power that the wave loses**. Use level B for B, C, E and F there, and compare the two columns of the power balance.
+
+## Level B against level A
+
+January 2027, in the code as `symmetric_op = 2`, with the gradient terms. E\*·J / `wdot` in % of the emitted power.
+
+`examples/JET-minority` (5 % H in D, `nphi = -27`, D at its second harmonic), and the same with `nphi = -14`:
+
+| Modes | D, level A | D, level B | H, level A | H, level B | e, level B | Iterations |
+|---|---:|---:|---:|---:|---:|---:|
+| 32x32 | 5.3 / 13.2 | 10.8 / 10.7 | 84.9 / 84.5 | 79.6 / 79.5 | 7.4 / 6.9 | 11 |
+| 48x48 | 5.2 / 12.0 | 9.6 / 9.6 | 86.2 / 85.9 | 81.8 / 81.7 | 6.4 / 6.0 | 16 |
+| 64x64 | 5.4 / 11.2 | 8.5 / 8.5 | 86.1 / 85.5 | 83.0 / 82.9 | 6.4 / 6.0 | 19 |
+| 80x80 | 5.7 / 11.7 | 8.3 / 8.2 | 85.7 / 85.1 | 83.2 / 83.1 | 6.5 / 6.2 | 22 |
+| 96x96 | 5.6 / 14.1 | 8.9 / 8.8 | 85.5 | 82.5 / 82.4 | 6.4 / 6.0 | 27 |
+| 48x48, `nphi = -14` | -0.5 / 48.1 | 16.1 / 16.0 | 92.4 / 90.5 | 77.7 / 77.6 | 2.8 / 2.3 | 21 |
+| 64x64, `nphi = -14` | -20.8 / 97.1 | 20.3 / 20.1 | 109.2 / 106.0 | 72.9 / 72.8 | 3.0 / 2.4 | 35 |
+| 80x80, `nphi = -14` | | 14.8 / 14.7 | | 78.7 / 78.6 | 3.0 / 2.4 | 39 |
+
+WHAM-mirror, D is the sum of the six deuterium species:
+
+| Modes, `nphi` | `lmax` | `nzfun` | D, level A | D, level B | e, level A | e, level B | Artificial, level B | Iterations |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 16x32, 1 | 3 | 1 | 87.7 / 81.0 | 66.8 / 66.5 | 4.1 / 85.5 | 20.5 / 27.2 | 12.7 | 22 |
+| | 4 | 1 | 89.9 / 847.7 | 89.5 / 88.6 | 4.7 / 27.8 | 7.0 / 7.7 | 3.6 | 36 |
+| | 6 | 1 | 88.2 / 867.4 | 89.8 / 89.0 | 6.0 / 28.9 | 6.6 / 7.4 | 3.5 | 36 |
+| | 6 | 0 | 82.0 / 300.5 | 75.6 / 74.7 | 11.6 / 24.8 | 17.3 / 19.4 | 7.1 | 43 |
+| 32x64, 1 | 6 | 1 | 86.4 / 594.1 | 91.1 / 90.6 | 5.0 / 16.3 | 3.9 / 4.2 | 4.9 | 38 |
+| 16x32, -1 | 6 | 1 | -299 / 13203 | 88.9 / 88.7 | 248 / 459 | 6.0 / 6.2 | 5.1 | 29 |
+
+- **Level B closes the gap,** in the tokamak and in the mirror, with and without gradient terms. So the reason of the gap was the Bessel functions. What is left is at most 1 % of the power of D: `wdot` uses interpolated Bessel functions and a velocity mesh.
+- **The true power of D is between the two columns of level A** in JET-minority. Level A gives it 5 to 6 %, level B 8 to 9 % from 64x64 on. The fields of A and B differ by 7 to 12 % there.
+- **Level A fails at `nphi = -14`** in JET (negative power of D) **and at `nphi = -1` in WHAM-mirror** (D -299 %, electrons 248 %), level B does not. So the short waves next to the hydrogen resonance, which were blamed on the grid, came mostly from the operator. With level B the power of D at `nphi = -14` still changes from grid to grid (16, 20 and 15 %).
+- Without gradient terms the test program had -39 % for D at `nphi = -1` also with level B ([below](#measurements)). So both are needed there, level B and the gradients.
+- In 529-JET-ql (`nphi = -14`) both levels agree within 1 point: D 25.7 and 25.7 % at 32x32, 33.8 and 34.7 % at 48x48.
+- The power from B, C, E and F over `wdot` is the same as with level A: 0.95 (D) and 0.96 (H) in JET-minority, 0.94 in WHAM-mirror (0.96 with `nuper = 65`, `nupar = 129`).
+- WHAM-mirror still is a [cavity](#wham-mirror-is-a-cavity). Its power split says nothing about a converged solution.
 
 **Cost.** One species of WHAM-mirror needs 8 s on one thread: 50 % for the integral over τ, 27 % for the field along the orbit, 9 % for the tables. WHAM-mirror with its six deuterium species takes 6.3 s on 8 threads, 5.8 of them here; 529-JET-ql 1.2 s with 0.6 s here. Without gradient terms this part takes 0.1 to 0.2 s.
 
@@ -391,6 +428,8 @@ So the WHAM-mirror values in this document show large errors (power balance, neg
 
 | Where | What |
 |---|---|
+| `level_b.f90` | Level B at one guiding centre: the sum over **k**₂ for each harmonic and velocity, then the result for all **k**₁. Gauss-Laguerre quadrature in u², 5 to 40 nodes, error below 1e-9 |
+| `level_b_solve`, `difference`, `level_difference` in `wave_solver.f90` | The solution for level B, see below |
 | `gradient_z.f90`, `gradient_tables` in `wave_solver.f90` | Gradient terms of the ions |
 | `ql_gradient.f90`, `both_halves` in `ql_kernel.f90`, `add_point_gradient` in `ql_operator.f90` | The same terms in `wdot` and in B, C, E, F |
 | `symmetric_fill` in `wave_solver.f90` | Level A. Nine FFTs of σ for each point give a row (at **d**) and a column (at -**d**). Points come in batches of 64. Each thread adds to its own equations, so the matrix does not depend on the number of threads |
@@ -406,7 +445,7 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 
 **Several processes (not written).** A point gives a row and a column of the matrix. The rows are exchanged along `comm_col` as now. The columns need a second exchange along `comm_row`, so twice the data is sent. `rowscale` can be calculated only after both are added.
 
-**Level B (not in the code).** As a full matrix it costs about as much as one LU for every harmonic and every u, 10 to 100 in total. It is much cheaper to solve it iteratively: GMRES, with the LU of level A as preconditioner and level B applied by sums over modes. The test program needed 9 iterations (JET, 32x32), 21 or 22 (64x64) and 54 to 86 (WHAM).
+**Level B.** As a full matrix it costs about as much as one LU for every harmonic and every u, 10 to 100 in total. So it is solved by iteration. The matrix is that of level A. With D = A_B - A_A, GMRES solves (1 + A_A⁻¹D)x = A_A⁻¹b until the residual is below 1e-8, in 7 to 45 iterations. D**x** needs no matrix: for each guiding centre, sums over the modes give the current of the Maxwellian ions with level B minus that with level A. The time of one iteration is proportional to points × modes × harmonics × ion species. Ion species that differ only in density are done together. Examples on 16 cores: JET-minority at 64x64 modes 21 s for 19 iterations, next to 5 s for everything else. On finer grids it scales with the fourth power of the number of modes in one direction, the solution of level A with the sixth. With k_perp α/Ω up to 18 (WHAM-mirror at 32x64 modes) 38 velocities are needed, and 74 s on 8 cores. The gradient tables of all points are kept during the iterations, 0.1 to 0.5 MB for each point and distinct ion species.
 
 ## Checks
 
@@ -415,7 +454,9 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | Fortran: emitted = absorbed power, `symmetric_op = 1` | 100.00000 % in 529-JET-ql (32 to 96 modes) and WHAM-mirror (16x32 and 32x64) |
 | Fortran against an independent Python program, E_α and E_β | 0.06 % (old operator), 0.8 % (symmetric operator, `nzfun = 0`). The latter is due to the 5 digits of B that Python reads |
 | Level B: C program against the full matrix | 8e-7 or better |
-| Level B for **k**₁ = **k**₂ against σ | 7 digits |
+| Level B in the test program, for **k**₁ = **k**₂ against σ | 7 digits |
+| Level B in the code, for **k**₁ = **k**₂ against σ, with and without gradient terms, `lmax` 1 and 3 | 1e-14 |
+| Level B in the code: emitted = absorbed power | 100.00000 % in all runs of [this table](#level-b-against-level-a) |
 | Number of threads, 1 or 3 | Identical fields |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
@@ -425,7 +466,7 @@ The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`
 
 In this order:
 
-1. **Level B for harmonics above the first.** `wdot` and the quasilinear coefficients have the gradient terms since January 2027 and fit to E\*·J in 529-JET-ql. In WHAM-mirror they do not once the fourth harmonic is included (88 against 867 %), see [above](#wdot-and-the-quasilinear-coefficients-with-gradients). First show with the program for level B that this is the reason. The second harmonic of D in `examples/JET-minority` has the same problem (5 against 11 %) in a case that converges, so start there.
+1. **Level B: done** in January 2027 (`symmetric_op = 2`). It was the reason why E\*·J and `wdot` did not agree at the second and higher harmonics, see [above](#level-b-against-level-a). Missing: species with a CQL3D distribution and electrons, which still have level A, and a regression case.
 2. **Several processes.** The option needs one process, which limits the resolution. What to exchange is described under Implementation. The gradient terms need no exchange, and the condition on the axis is applied after both are added.
 3. **A mirror case that can show convergence.** WHAM-mirror does not, because it is a cavity. Needed is one with stronger damping, or averages over several frequencies. For the tokamak there is `examples/JET-minority` since January 2027: the power of each species changes by less than 1 point between 48x48 and 96x96 modes. 529-JET-ql does not converge, the power of D changes by a factor of 2 from grid to grid.
 4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.

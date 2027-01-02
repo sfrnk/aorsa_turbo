@@ -75,7 +75,7 @@ here once it is covered.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
-- [ ] Symmetric operator: `nzfun = 0`, collisions, CQL3D distributions, and a tokamak. WHAM-mirror-sym has only
+- [ ] Symmetric operator: `symmetric_op = 2`, `nzfun = 0`, collisions, CQL3D distributions, and a tokamak. WHAM-mirror-sym has only
       `nzfun = 1`.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
@@ -147,11 +147,12 @@ which is corrected only with `symmetric_op = 1`.
 
 ### Symmetric operator and mirrors (to do)
 
-`symmetric_op = 1` with `nzfun = 1` is the recommended setting for a wave run in a mirror, on one process. `wdot` and B,
-C, E, F of Maxwellian ions have the gradient terms too (`ql_gradient.f90`) and agree with E*.J within 1 point in
-529-JET-ql. In WHAM-mirror they do not (867 against 88 % for D), with or without gradients, because of harmonic 4:
-compare the two columns of the block "Power balance" before using B, C, E, F. The list of what is missing, in order, is
-at the end of `doc/symmetric_operator.md`. More points, not only for this operator:
+`symmetric_op = 2` (level B) with `nzfun = 1` is the recommended setting for a wave run in a mirror, and wherever ions
+absorb at the second or a higher harmonic; on one process. `wdot` and B, C, E, F of Maxwellian ions have the gradient
+terms too (`ql_gradient.f90`), and `wdot` agrees with E*.J of each ion species within 1 %. `symmetric_op = 1` (level A)
+is 3 to 10 times faster and enough for the first harmonic (529-JET-ql), but for D in WHAM-mirror it has 867 % in `wdot`
+against 88 % in E*.J, because of harmonic 4. The two columns of the block "Power balance" show it. What is missing, in
+order, is at the end of `doc/symmetric_operator.md`. More points, not only for this operator:
 
 - The density is a function of the flux surface. In a mirror it should also drop towards the throats, for example as
   sqrt(1 - B/Bmax) with an empty loss cone. Tested in a scratch copy: harmless with the symmetric operator, makes the
@@ -161,8 +162,8 @@ at the end of `doc/symmetric_operator.md`. More points, not only for this operat
   powers then depend on details.
 - There is no mirror case for convergence studies yet. It needs stronger damping than WHAM-mirror.
 - `examples/JET-minority` (D(H) in JET, `run.py` and `plot.py`, not a test) is a tokamak case that converges: each
-  species within 1 point from 48x48 to 96x96 modes. Its D absorbs at the second harmonic, with 5 % in E*.J and 11 % in
-  `wdot`, like the higher harmonics in WHAM-mirror.
+  species within about 1 point from 48x48 to 96x96 modes. Its D absorbs at the second harmonic: 8 to 9 % with level B,
+  but 5 % in E*.J and 11 % in `wdot` with level A.
 
 ### Open questions
 
@@ -209,7 +210,8 @@ routines are at the end, after `contains`:
    turns each row of the Fourier collocation matrix into real space, exactly, and the points where E = 0 drop out. The
    conductivity is from `sigma_kernel.f90` (`species_sums`), vectorized over the modes, or from `dist_kernel.f90` for
    species with a CQL3D distribution. The transpose is stored. With `symmetric_op` (`symmetric_fill`) the conductivity
-   is the average of two points, and `gradient_z.f90` has the gradients of B for the ions.
+   is the average of two points, and `gradient_z.f90` has the gradients of B for the ions. `symmetric_op = 2` keeps this
+   matrix and adds the difference to level B (`level_b.f90`) by iteration in step 6 (`level_b_solve`).
 6. Solve: `lu_mod.f90` on one rank (own threaded LU with `zgemm3m` if the BLAS is OpenBLAS, otherwise `zgetrf`),
    ScaLAPACK on several. The printed condition number is that of this matrix. Then transform back to modes, and to real
    space (`wave_field`; `fourier.f` only for `root` other than `'none'`).

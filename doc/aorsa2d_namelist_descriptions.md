@@ -483,7 +483,15 @@ Take from src/aorsa2din_mod.f90
 
                                           !                              broadening. See symmetric_operator.md
 
-                                          !-----2 and 3 are reserved for better forms of the plasma term (the run stops)
+                                          !-----if (symmetric_op .eq. 2) as 1, with the Bessel functions of both modes for Maxwellian ions.
+
+                                          !                              E*.J and wdot then agree for each ion species. Solved by iteration:
+
+                                          !                              3 to 10 times as long as 1. Use it where ions absorb at the second
+
+                                          !                              or a higher harmonic
+
+                                          !-----3 is reserved (the run stops)
 
       logical :: use_no_damp = .false.    !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation                                  
 
