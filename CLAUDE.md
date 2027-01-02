@@ -170,6 +170,7 @@ order, is at the end of `doc/symmetric_operator.md`. More points, not only for t
 - `delta0` (artificial absorption) is added once for every species in the plasma, so its effect grows with the number of
   species. In WHAM-mirror, splitting the deuterium in six at the same `delta0` changed the fields by 10 to 20 %; with
   `delta0 = 0` they agree to 1e-12.
+  With `symmetric_op` 1 or 2 it is not needed: see item 8 in section 10 of `doc/summary_mirror_symmetric_operator.md`.
 - The Z table of the electrons is interpolated linearly. At k_par = 0, z2 should be 0 but comes out as up to 1e-6
   (529-JET), and sigma_zz is z2 / k_par. Its error is 1 % at k_par = 1e-3 / m, 100 % at 1e-5 / m, and a factor of 50 for
   the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when

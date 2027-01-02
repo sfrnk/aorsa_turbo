@@ -25,13 +25,13 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option works on several processes since January 2027** (section 10, item 6). It has run on one machine only, with up to 6 processes.
 5. **Both defects with CQL3D species are gone** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator left the species out of the matrix without a message; now the run stops. The power balance, which was off by 0.7 to 1.3 %, is 100.000000 with `nzfun` 0 and 1 since 21d5c5f. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
-6. **The work is not pushed completely and not merged.** See 1.3.
+6. **The work is not merged into `turbo` yet.** See 1.3.
 
 ### 1.3 State of the repository
 
-- Branch `symmetric-operator`, based on `turbo` (484d4fc), 8 commits on top of it. Not merged into `turbo` or `master`.
-- `origin/symmetric-operator` is at 5cef353. The local branch is 6 commits ahead. Five of them are also on `origin/antenna-gradients` (up to 340ecc9). The last one, c3793f3 (documentation), exists only on this machine.
-- All seven regression cases pass at c3793f3, on their own process grids and on one process with 10 threads (checked).
+- Branch `symmetric-operator`, based on `turbo` (484d4fc). Not merged into `turbo` or `master`; the merge would be a fast-forward.
+- All ten regression cases pass on their own process grids and on one process with threads (January 2027).
+- The table below is the work before this clean up. What came after it is listed in `git log c3793f3..symmetric-operator`, one commit per correction: the errors of the audit (7.3), the gradient terms in `wdot` and B, C, E, F (3.8), level B (4.2, 4.7), several processes, the new regression cases and the evidence (section 10).
 
 | Commit | Date | What | Gold files changed |
 |---|---|---|---|
@@ -794,7 +794,24 @@ In this order. Each item says why, where, and how to know that it is done.
 - Found on the way: `wdot` and the quasilinear coefficients ignored `upshift` with the gradient terms (and with `use_new_wdot = .true.`). Corrected. At 24x24 modes with `upshift = 0`, D had 9.1 % in E\*·J and 6.3 % in `wdot`, now 9.1 and 9.0 %.
 - With collisions E\*·J is larger than `wdot`, because `wdot` has the resonant particles only. With `xnuomi` = 1e-3, ion 3 of 529-JET has 5 % in E\*·J (also with the old operator) and nothing in `wdot`.
 
-**8. Choose the artificial terms again.** `delta0` now grows with k², so it absorbs more on finer grids (2 % at 32x32 and 16 % at 96x96 in 529-JET-ql), and half of the power in the resonance of WHAM-mirror. Decide whether `delta0` should still act once per species.
+**8. Artificial terms: measured in January 2027, decision open.** Three choices of `delta0` with the symmetric operator, gradient terms and the same `damping`: as now (constant, so it absorbs as k²), scaled with (64/N)² so that the absorption at the largest k stays the same, and zero. Power of `delta0` and E\*·J of D in % of the emitted power:
+
+| Case | Modes | Absorbed by `delta0`: as now | scaled | D: as now | scaled | zero |
+|---|---|---:|---:|---:|---:|---:|
+| 529-JET-ql, level A | 32x32 | 2.3 | 8.3 | 25.7 | 23.5 | 26.5 |
+| | 64x64 | 5.2 | the same | 15.6 | the same | 17.9 |
+| | 96x96 | 8.0 | 4.1 | 14.3 | 15.7 | 17.2 |
+| JET-minority, level B | 32x32 | 2.3 | 8.6 | 10.8 | 9.9 | 11.1 |
+| | 48x48 | 2.2 | 3.8 | 9.6 | 9.4 | 9.9 |
+| | 64x64 | 2.1 | the same | 8.5 | the same | 8.8 |
+| | 96x96 | 2.2 | 1.0 | 8.9 | 9.0 | 9.1 |
+| WHAM-mirror, level B | 24x48 | 4.3 | 2.0 | 92.2 | 94.5 | 96.4 |
+| | 32x64 | 4.9 | 1.4 | 91.1 | 94.6 | 95.9 |
+
+- **`delta0` does not reduce noise in any of these cases.** The share of the field energy at more than half of the largest k is the same with and without it (for example E_α in 529-JET-ql at 96x96: 12 and 16 %, E_b in WHAM-mirror at 24x48: 82 and 82 %).
+- **Without it the emitted power changes by less than 2 %** in the cases of the table, also in a scan of WHAM-mirror with level B from 25 to 27 MHz (16x32 modes), and the powers still balance to 100.00000 %. At 26 and 27 MHz it is up to 3 % with level A, and up to 7 % without gradient terms (`nzfun = 0`). In this scan the ions damp the cavity. The estimate above that half of the power at the peak goes to the artificial terms was for level A at 32x64 modes.
+- It only takes power from the species, in proportion to its value, and more on finer grids.
+- **Proposal:** `delta0 = 0` with `symmetric_op` 1 or 2. Then the questions of its scaling with the grid and with the number of species do not matter. Without `damping` nothing was tested here.
 
 **9. Speed of the gradient terms. Done.** Species with the same cyclotron frequency, thermal velocity and collisions share a table: `gradient_tables` in `src/wave_solver.f90`, with the index `as` of `gradz_t` in `src/gradient_z.f90`. In WHAM-mirror-sym the fill and the currents are 5 times faster, with identical results. Keeping the tables for the currents was estimated and is not worth it: 3 to 6 GB for 12000 points and two distinct species.
 
@@ -816,21 +833,14 @@ In this order. Each item says why, where, and how to know that it is done.
 
 ### Fifth: the list of the audit
 
-In the order of `audit.md`:
-
-1. Errors 6, 7, 8 and `total`: small changes with clear tests. They change the gold files of sums and averages.
-2. Error 2: with item 3 above.
-3. Error 3: two lines (F → -F and `signb` = 1; removing `abs` alone is not a correction). It needs a test case with F > 0 that is better than DIIID-helicon.
-4. Errors 1, 4 and 5 for the default operator: only by making `symmetric_op = 1` the default, after items 3 to 8.
-5. The sum over toroidal modes with `nphi_array = 1, 0`: `nt .eq. 1` alone in the condition for the head of `fpm`.
+Errors 2 to 8 and the smaller errors are corrected (section 7.3). Error 1 is corrected with `symmetric_op` 1 or 2 only. Left: the sum over toroidal modes with `nphi_array = 1, 0` (`nt .eq. 1` alone in the condition for the head of `fpm`).
 
 ### Decisions that are yours
 
-- Merge `symmetric-operator` into `turbo`, now or after items 2 and 3.
-- `symmetric_op = 1` as the default, and when.
-- Whether the corrections of the audit may change the gold files, one by one.
+- Merge `symmetric-operator` into `turbo`.
+- `delta0 = 0` with the symmetric operator (item 8).
+- The symmetric operator as the default, and when.
 - The model near the axis (item 11): a modelling choice.
-- What `delta0` should mean with several species.
 
 ## 11. References
 
