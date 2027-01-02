@@ -762,7 +762,12 @@ In this order. Each item says why, where, and how to know that it is done.
 - 2x2, 1x4 and 4x1 processes give the same fields as one to 1e-8, for `symmetric_op` 1 and 2. 4 processes with 4 threads are about as fast as one with 16.
 - One process holds the whole matrix: 16 bytes times (3 × points in the plasma)², 38 GB for 128x128. Several nodes should work now, but nobody has tried.
 
-**7. Regression cases for what is not covered.** All with `symmetric_op = 1`: `nzfun = 0`; collisions (`iprofile = 5`); a CQL3D species; a tokamak; `upshift` other than 1.
+**7. Regression cases: done** in January 2027. Two small cases cover what was missing:
+- `test/JET-minority-sym`: a tokamak, `symmetric_op = 2` with gradient terms, `upshift = -1`, on 2x2 processes.
+- `test/529-JET-cql3d-sym`: `symmetric_op = 1` with `nzfun = 0`, collisions (`xnuome` and `xnuomi`), a CQL3D species.
+- Both balance to 100.000000 %. They give the same output on 1x1, 2x2 and 2x3 processes and with `MALLOC_PERTURB_=10`.
+- Found on the way: `wdot` and the quasilinear coefficients ignored `upshift` with the gradient terms (and with `use_new_wdot = .true.`). Corrected. At 24x24 modes with `upshift = 0`, D had 9.1 % in E\*·J and 6.3 % in `wdot`, now 9.1 and 9.0 %.
+- With collisions E\*·J is larger than `wdot`, because `wdot` has the resonant particles only. With `xnuomi` = 1e-3, ion 3 of 529-JET has 5 % in E\*·J (also with the old operator) and nothing in `wdot`.
 
 **8. Choose the artificial terms again.** `delta0` now grows with k², so it absorbs more on finer grids (2 % at 32x32 and 16 % at 96x96 in 529-JET-ql), and half of the power in the resonance of WHAM-mirror. Decide whether `delta0` should still act once per species.
 
@@ -845,7 +850,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 | `nzfun` | 1 | Without `symmetric_op`: 0 no broadening, 1 Brambilla's effective k_par. With it: 0 no gradient terms, 1 gradient terms with their signs |
 | `z2_electron` | 0 | 1: electron table with dk_par/dl (Berry 2016). 0: plain Z function, as in the WHAM cases |
 | `use_new_wdot` | `.false.` | `.true.` adds the non-resonant terms to `wdot`. Not allowed with `symmetric_op` |
-| `upshift` | 1 | 1: k_par of each mode. 0: k_par from k_φ only |
+| `upshift` | 1 | 1: k_par of each mode. 0: k_par from k_φ only. Works with `symmetric_op` |
 | `delta0`, `damping`, `xkperp_cutoff` | 0, 0, 0.75 | Artificial terms (sections 2.5 and 4.4) |
 | `nprow`, `npcol` | | Process grid. Both 1 with `symmetric_op` |
 | `nphi_array` | | Toroidal modes. The condition at the axis acts for 0 only |

@@ -31,7 +31,7 @@ Build first. Each case runs in a scratch `test/<case>/run/` (recreated every tim
 compared to the `gold-*` files. test/README.md has the details.
 
 ```
-(cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET*, Mirror*
+(cd test && ctest -j6 --output-on-failure)   # all: Helicon, Whistler, JET*, Mirror*, Minority-sym
 test/runtests.sh                    # the same, one after the other
 test/DIIID-helicon/test.sh          # one case: 1 rank, seconds (also DIIID-whistler: 2 toroidal modes)
 test/529-JET/test.sh                # 4 ranks, 8 seconds, 1.6 GB of memory
@@ -39,6 +39,8 @@ test/529-JET-ql/test.sh             # 4 ranks, 1 second: wdot and quasilinear po
 test/529-JET-reversed/test.sh       # 1 rank, 1 second: 529-JET-ql at 16x16 with F > 0
 test/WHAM-mirror/test.sh            # 4 ranks, 1 second: eqtype = 'mirror', no electron Z table
 test/WHAM-mirror-sym/test.sh        # 1 rank, 12 seconds: symmetric_op = 1 and nzfun = 1, nphi = 0 and 1
+test/JET-minority-sym/test.sh       # 4 ranks, 2 seconds: symmetric_op = 2, upshift = -1
+test/529-JET-cql3d-sym/test.sh      # 1 rank, 1 second: symmetric_op = 1, nzfun = 0, CQL3D, collisions
 ```
 
 - `GRID=1x1 OMP_NUM_THREADS=10 test/runtests.sh` runs all cases on one rank with threads, which has its own solver. Do
@@ -75,11 +77,9 @@ here once it is covered.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
       synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
-- [ ] Symmetric operator: `symmetric_op = 2`, `nzfun = 0`, collisions, CQL3D distributions, and a tokamak. WHAM-mirror-sym has only
-      `nzfun = 1`.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
-      slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` other than 1, `nzeta_wdoti = 1`, `nkperp`.
+      slowing-down ions (`eta_slo`), `plot_only`, `read_solution`, `upshift` 0 and -2, `nzeta_wdoti = 1`, `nkperp`.
 - [ ] DIIID-helicon is a weak test: its fields are only about 1e-10 and absorbed powers about 1e-23. Check whether that
       input is what was intended.
 

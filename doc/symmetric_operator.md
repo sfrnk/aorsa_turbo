@@ -462,13 +462,13 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | The same with two toroidal modes, `nphi` = 0 and 1 (WHAM-mirror-sym on 2x2, 1x3, 3x1, 2x3, and 2x1 with 3 threads) | Same digits in `out38`, except one value of `spx` (5e-9) |
 | `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
 
-The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1.
+The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1. The other two are in point 9 below.
 
 ## Open points
 
 In this order:
 
-1. **Level B: done** in January 2027 (`symmetric_op = 2`). It was the reason why E\*·J and `wdot` did not agree at the second and higher harmonics, see [above](#level-b-against-level-a). Missing: species with a CQL3D distribution and electrons, which still have level A, and a regression case.
+1. **Level B: done** in January 2027 (`symmetric_op = 2`). It was the reason why E\*·J and `wdot` did not agree at the second and higher harmonics, see [above](#level-b-against-level-a). Missing: species with a CQL3D distribution and electrons, which still have level A.
 2. **Several processes: done** in January 2027, see Implementation. Not tried on several nodes yet.
 3. **A mirror case that can show convergence.** WHAM-mirror does not, because it is a cavity. Needed is one with stronger damping, or averages over several frequencies. For the tokamak there is `examples/JET-minority` since January 2027: the power of each species changes by less than 1 point between 48x48 and 96x96 modes. 529-JET-ql does not converge, the power of D changes by a factor of 2 from grid to grid.
 4. **E_∥ noise at high radial resolution.** In a mirror the largest E_∥ grew by a factor of 14 between 32 and 96 radial modes, and a quarter of its energy is then near the limit of the axial grid. The power split is not affected yet. The cause is not known.
@@ -476,6 +476,6 @@ In this order:
 6. **Gradient terms that are missing:** dk_par/dl of the ions; species with a CQL3D distribution. For fast ions that turn near the resonance v_par goes to zero and the expansion to second order fails, so they need the exact orbit.
 7. **Axis for other toroidal modes:** the conditions for `nphi` not 0, see [above](#axis-of-a-mirror).
 8. **Speed of the gradient terms.** Species with the same cyclotron frequency, thermal velocity and collisions share one table since January 2027, which makes the fill and the currents of WHAM-mirror-sym 5 times faster (from 11 s to 2.2 s each, one thread). `gradient_tables` is still called for every point in the matrix fill and again for the currents. Keeping the tables in between is not worth it: a table has 0.2 to 0.5 MB per point and distinct ion species (`lmax` = 6), so 3 to 6 GB for 12000 points, next to 20 GB for the matrix. And their time grows only with the number of points, that of the solution with its cube.
-9. **Not tested with `symmetric_op`:** collisions (`iprofile = 5`) in the regression cases, CQL3D distributions, `upshift` other than 1. No regression case has `nzfun = 0` with the symmetric operator.
+9. **Regression cases: done** in January 2027. `JET-minority-sym` (tokamak, `symmetric_op = 2`, `upshift = -1`, 2x2 processes) and `529-JET-cql3d-sym` (`nzfun = 0`, collisions, CQL3D species). Not covered: a CQL3D species next to ions with level B, which balances to 100.000000 % in 529-JET-cql3d.
 10. **Level C for mirrors** (level B is point 1). Level C is less urgent since the gradient terms have the right signs.
 11. **Comparison with another code or a measurement.** Power balance and convergence do not show that a result is right.

@@ -7,7 +7,7 @@ Each case directory has the inputs for one run and `gold-*` files with the expec
 cd test
 ./runtests.sh                  # all cases, one after the other
 ctest -j6 --output-on-failure  # the same through ctest, cases in parallel
-ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d, JET-reversed or Mirror
+ctest -R Helicon               # one case: Helicon, Whistler, JET$, JET-ql, JET-cql3d, JET-reversed, Mirror ...
 DIIID-helicon/test.sh          # one case directly
 ```
 
@@ -21,11 +21,13 @@ DIIID-helicon/test.sh          # one case directly
 | 529-JET-reversed | 1   | 16x16 | 1 second   |
 | WHAM-mirror    | 4     | 16x32 | 1 second   |
 | WHAM-mirror-sym | 1    | 16x32 | 12 seconds |
+| JET-minority-sym | 4   | 24x24 | 2 seconds  |
+| 529-JET-cql3d-sym | 1  | 24x24 | 1 second   |
 
 DIIID-whistler has two toroidal modes. `out38`, `out138` and `rho` are those of the last one; `out_swim` has the power
 of each species summed over the modes.
 
-The last five turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
+All except the first three turn on `wdot` and the quasilinear coefficients. They are too coarse to be physical, and are only there
 to show when results change.
 
 - `529-JET-ql`: Maxwellian species. Compares `out38`, which has `wdot` and the quasilinear power.
@@ -43,6 +45,14 @@ to show when results change.
   time it has two deuterium species, `lmax = 3` and a smaller velocity mesh. Most of the time goes to the quasilinear
   coefficients with the gradient terms (`src/ql_gradient.f90`).
   Compares `out38` (`nphi = 1`) and `out_swim` (power of both).
+- `JET-minority-sym`: the case of `examples/JET-minority` on a coarse grid. The symmetric operator with the Bessel
+  functions of both modes (`symmetric_op = 2`, `src/level_b.f90`), with the gradient terms and `upshift = -1`, on 2x2
+  processes. Compares `out38`.
+- `529-JET-cql3d-sym`: 529-JET-cql3d with the symmetric operator without gradient terms (`symmetric_op = 1`,
+  `nzfun = 0`) and with collisions (`xnuome`, `xnuomi`). Compares `out38` and `out_cql3d.coef1`.
+
+In the last three E\*.J plus the artificial absorption has to be 100.0000 % of the emitted power (block "Power balance"
+in `out15`).
 
 `cql3d_maxwellian.nc` is a synthetic CQL3D file with the same Maxwellian. To change it, edit `make_cql3d.py` in the case
 directory and run it (needs numpy and scipy); the test itself only needs the `.nc` file.
