@@ -75,7 +75,8 @@ here once it is covered.
 - [ ] Mirror geometry beyond WHAM-mirror, which has only deuterium, flat profiles, Maxwellian distributions, a
       domain that ends before the throats and no ripples of B in the central cell.
 - [ ] Non-Maxwellian distributions beyond 529-JET-cql3d, which reads an isotropic Maxwellian for species 1 from a
-      synthetic file: anisotropic f, species 2 (`ndisti2 = 1`), a real CQL3D file, `mets2aorsa.f90`.
+      synthetic file: anisotropic f (first a bi-Maxwellian, it shows the k_phi bug below), species 2 (`ndisti2 = 1`), a
+      real CQL3D file, `mets2aorsa.f90`.
       The netCDF output of `dql_write.f` is written but not compared.
 - [ ] Driven current (`xjprl*`, zero because of a bug, see below) and `vyavg`: zero in every case.
 - [ ] Options never varied: `read_ztable`, `isigma = 0`, `nzfun` other than 1, `odd_order`,
@@ -109,6 +110,13 @@ Fix each in its own commit, with the gold files it changes. Remove the entry her
   nearest one: a shift by half a bin. Found by reading, its effect was not measured.
 - With a CQL3D distribution, sigma_xz and sigma_yz have the wrong sign for a negative charge (`mets2aorsa.f90` and
   `dist_kernel.f90`; compared with a Maxwellian). No effect yet, because the code reads no electron distribution.
+- With a CQL3D distribution, the matrix and the currents use k_phi = n/R instead of k_par in the driving term
+  df/du_perp - n_par (u_par df/du_perp - u_perp df/du_par): `npar0` in `dist_kernel.f90`, `kpara0` in `mets2aorsa.f90`
+  ("no upshift version"). No effect for isotropic f, which is all that the tests have. For anisotropic f it is an
+  approximation in a tokamak with F < 0, has the wrong sign with F > 0 (b_phi < 0), and is wrong in a mirror, where k_phi
+  is perpendicular to B. Found by reading; rough estimate for resonant ions in a mirror: 0 to 17 % of the weight at 5 keV
+  and T_perp/T_par = 2, up to a factor of several for beam ions. `wdot` does not have it (`general` in
+  `ql_kernel.f90`). Fix: "Non-Maxwellian ions" below. Do not use an anisotropic f in a mirror before.
 - The conductivity of a species with a CQL3D distribution is 0.8 % too large: `wp2fact` is not consistent with the
   rounded constants (`q`, `eps0`, `xm`) used elsewhere.
 - The sum over toroidal modes stops with "unexpected format in fpm" if `nphi_array` contains 0 but not as its first mode
@@ -164,6 +172,42 @@ order, is at the end of `doc/symmetric_operator.md`. More points, not only for t
 - `examples/JET-minority` (D(H) in JET, `run.py` and `plot.py`, not a test) is a tokamak case that converges: each
   species within 1 point from 64x64 to 96x96 modes. Its D absorbs at the second harmonic: 8 to 9 % with level B, but
   5 to 6 % in E*.J and 12 to 15 % in `wdot` with level A.
+- The gradient terms have the mirror force, but not the second derivative of B nor dk_par/ds of the ions, which are
+  formally of the same order: W/kappa is about 1 % in JET and 14 to 23 % in WHAM-mirror (l = 1 and 3). In the 1D test
+  the second derivative did not help. Not tested: a resonance at the minimum of B, where it decides.
+- `doc/symmetric_operator_derivation.tex` derives all of this from the Vlasov equation.
+  `test/physics/derivation_check.py` checks its equations.
+
+### Non-Maxwellian ions: gradient terms and level B (to do)
+
+Species with a CQL3D distribution have level A, no gradient terms and the k_phi bug above. The equations here are for all
+three. Tested only in small programs: the gradient terms at one v_perp and without the mirror force.
+
+Write the driving term of harmonic l with constants of the motion, without k_par. `wdot` already does:
+
+    g_l = (l Omega/omega) (1/v_perp) df/dv_perp + (1 - l Omega/omega) (1/v_par) df/dv_par
+
+It is constant along the orbit and takes the place of -(m/T) F0, so the two halves of the symmetric operator stay as they
+are. What is left over has no resonance and is a local current (reactive, zero for isotropic f), to be added once:
+J_perp = -i q**2/(m omega) E_perp int 1/2 v_perp**2 [(1/v_perp) df/dv_perp - (1/v_par) df/dv_par] d3v.
+
+The phase is linear in v_par. So in `gradient_z.f90` the Fourier transform of v_par**n g_l over v_par, at
+y = k_par t - 1/2 L' t**2, replaces exp(-y**2/4) and its factors, for each v_perp. This works on the mesh of CQL3D, also
+with a loss cone. The contour of Frank 2022 gives the same numbers (with the corrected signs), but needs f at complex
+v_par, so a fit. It is an option only if the phase is not linear in v_par: dk_par/ds (electrons, l = 0), relativistic.
+
+- [ ] Test case with an anisotropic f. E*.J and `wdot` of the species should agree (at the first harmonic, or with
+      level B), and a Maxwellian f should give the results of the Maxwellian kernels.
+- [ ] g_l and the local current in `dist_kernel.f90` (fixes the k_phi bug). The weight then depends on l, so the
+      tables can no longer be shared between harmonics.
+- [ ] B, C, E, F with gradients: the resonant sums in `ql_gradient.f90` do not contain f. `with_grad` in
+      `ql_operator.f90` only switches them off for these species.
+- [ ] `wdot` with gradients: the same sums with the weight g_l instead of the Maxwellian tables (`all_terms`).
+- [ ] Matrix: level B with its own table of G_n for each v_perp node instead of exp(-u**2) times one table. Level A stays
+      the matrix for GMRES. If f is not even in v_par, the source half needs another table: that of f(-v_par) at -k_par.
+- [ ] Fast ions stay in resonance over a longer distance, so a linear B fails earlier than for thermal ions, and the
+      cutoff of the echo (5 to 7, in thermal units) should depend on the velocity. Ions that turn near the resonance need
+      the full orbit.
 
 ### Open questions
 

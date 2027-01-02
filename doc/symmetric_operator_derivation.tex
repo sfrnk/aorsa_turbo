@@ -1,0 +1,1152 @@
+% Derivation of the symmetric wave operator (symmetric_op = 1, 2) and of its gradient terms (nzfun = 1).
+% Build: tectonic symmetric_operator_derivation.tex     or   pdflatex (twice)
+% The equations are checked by test/physics/derivation_check.py, which also prints the data of Fig. 2 (--figures).
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,array,tabularx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\definecolor{cblue}{HTML}{257DE0}
+\definecolor{corange}{HTML}{F47230}
+\definecolor{ink}{HTML}{191919}
+\definecolor{ink2}{HTML}{666666}
+
+\newcommand{\kpar}{k_\parallel}
+\newcommand{\kperp}{k_\perp}
+\newcommand{\vpar}{v_\parallel}
+\newcommand{\vperp}{v_\perp}
+\newcommand{\rv}{\mathbf r}
+\newcommand{\kv}{\mathbf k}
+\newcommand{\vv}{\mathbf v}
+\newcommand{\bv}{\mathbf b}
+\newcommand{\Ev}{\mathbf E}
+\newcommand{\Jv}{\mathbf J}
+\newcommand{\Rg}{\mathbf X}
+\newcommand{\B}{\mathcal B}
+\newcommand{\Zl}{\mathcal Z_l}
+\newcommand{\obs}{\mathrm{obs}}
+\newcommand{\src}{\mathrm{src}}
+\newcommand{\Lp}{L'}
+\newcommand{\eps}{\varepsilon_0}
+\newcommand{\wps}{\omega_p^2}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\ii}{\mathrm i}
+\newcommand{\ee}{\mathrm e}
+\newcommand{\Real}{\operatorname{Re}}
+\newcommand{\Imag}{\operatorname{Im}}
+\newcommand{\sgn}{\operatorname{sgn}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newtcolorbox{result}[1][]{colback=black!3,colframe=black!45,boxrule=0.5pt,arc=1pt,left=6pt,right=6pt,top=4pt,bottom=4pt,after={\par\noindent\ignorespaces},#1}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{2em}
+\numberwithin{equation}{section}
+
+\title{The symmetric wave operator of AORSA2D and its parallel-gradient terms\\[4pt]
+\large Derivation from the Vlasov equation, and how it is implemented}
+\author{}
+\date{January 2027, for commit \texttt{9614858} of branch \texttt{turbo}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\noindent
+This note derives the plasma current used with \code{symmetric\_op}~$=1$ and $2$, and the gradient terms that
+\code{nzfun}~$=1$ adds to it. The starting point is that the exact linear response can be written in two equivalent ways:
+by following particles back from the point where the current flows, or forward from the point where the field acts. A local
+approximation of either one alone lets non-resonant particles absorb power. The average of both does not, however crude the
+approximation of the orbit is. The gradient of $B$ along the field then enters each half with its own sign, and replaces
+$Z(\zeta_l)/\kpar$ by a time integral that stays finite for $\kpar\to0$. The remaining sections cover the Bessel functions
+(level~B), the conservative curl term, \code{wdot} and the quasilinear coefficients, the numerical methods, and the limits
+of the model. Measurements and history are in \code{symmetric\_operator.md} and
+\code{summary\_mirror\_symmetric\_operator.md}.
+\end{abstract}
+
+\tableofcontents
+
+%======================================================================================================================
+\section{The operator on one page}\label{sec:onepage}
+
+AORSA used to calculate the current of a species as
+$\Jv(\rv)=\sum_{\kv}\sigma(\rv,\kv)\cdot\Ev_{\kv}\,\ee^{\ii\kv\cdot\rv}$, with the conductivity of a homogeneous plasma
+evaluated at the point $\rv$ where the current flows (\code{symmetric\_op}~$=0$). The symmetric operator changes three
+things.
+
+\begin{enumerate}
+\item \textbf{Both ends of the orbit are treated alike} (Secs.~\ref{sec:exact}--\ref{sec:levelA}). On a grid with points
+$p,q$ and volume weights $V\propto R$, the current is $\Jv_p=\sum_q S(p,q)\cdot\Ev_q$ with
+\begin{equation}\label{eq:S-first}
+S(p,q)=\tfrac12\Big[\,s^{\obs}(\rv_p;\rv_p-\rv_q)+\frac{V_q}{V_p}\,s^{\src}(\rv_q;\rv_p-\rv_q)\Big],\qquad
+s(\rv;\mathbf d)=\frac1N\sum_{\kv}\sigma(\rv,\kv)\,\ee^{\ii\kv\cdot\mathbf d}.
+\end{equation}
+\item \textbf{The gradient of $B$ along the field line is in the resonance} (Sec.~\ref{sec:gradient}), for harmonics
+$l\neq0$ of Maxwellian ions. With $L=l\Omega$, $\Lp=\bv\cdot\nabla L$ and $W=\bv\cdot\nabla B/B$, the factor $Z(\zeta_l)/\kpar$
+becomes, at the observation point,
+\begin{equation}\label{eq:G-first}
+G_0^{\obs}(\kpar)=\ii\alpha\!\int_0^\infty\!\!\dd t\;\ee^{\ii(\omega-L)t}\;
+\ee^{-\frac{\alpha^2}4\left(\kpar t-\frac12\Lp t^2\right)^2}
+\Big[1-\frac{\ii\alpha^2W}{4}\Big(\!-\kpar t^2+\tfrac13\Lp t^3\Big)\Big]^{-(|l|+1)},
+\end{equation}
+and at the source point the same with $\Lp\to-\Lp$, $W\to-W$.
+\item \textbf{The particle interacts with both modes through their own Bessel functions} (\code{symmetric\_op}~$=2$,
+Sec.~\ref{sec:levelB}): $J_l(k_{\perp1}\rho)\,J_l(k_{\perp2}\rho)$ instead of $J_l^2$ of one of them.
+\end{enumerate}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+Input & Maxwellian ions & Electrons, CQL3D species\\
+\midrule
+\code{symmetric\_op = 0} & one point, \code{nzfun = 1}: effective $\kpar$ (Sec.~\ref{sec:brambilla}) & one point\\
+\code{symmetric\_op = 1} (level A) & average of both ends, $J_l^2$ of one mode per half & the same\\
+\code{symmetric\_op = 2} (level B) & average of both ends, $J_l(k_1)J_l(k_2)$ & level A\\
+\quad with \code{nzfun = 1} & gradient terms of Eq.~\eqref{eq:G-first} for $l\ne0$ & none for CQL3D; electrons: Sec.~\ref{sec:neglected}\\
+\quad with \code{nzfun = 0} & no gradient terms, no broadening & the same\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+With \code{symmetric\_op}~$>0$ the curl term and the artificial terms are also replaced by forms that conserve power
+(Sec.~\ref{sec:curl}).
+
+\paragraph{Two properties that are easy to confuse.}
+\emph{(i) Emitted power equals absorbed power.} This needs a curl term that does no work, and currents calculated with the
+same operator as the matrix. It holds for \emph{any} plasma operator, also a wrong one. \emph{(ii) Only resonant particles
+absorb.} This is what the average in Eq.~\eqref{eq:S-first} provides. An error in (ii) does not show in the power balance,
+because the matrix and $\Ev^*\!\cdot\Jv$ contain it alike. It shows when $\Ev^*\!\cdot\Jv$ is compared with \code{wdot}, which
+counts resonant particles only.
+
+``Symmetric'' means symmetric in the two ends of the orbit. The matrix is neither Hermitian nor complex symmetric: damping
+is still there.
+
+%======================================================================================================================
+\section{Setting and conventions}\label{sec:setting}
+
+Fields vary as $\ee^{-\ii\omega t}$. The code solves the wave equation divided by $k_0^2=\omega^2/c^2$,
+\begin{equation}\label{eq:wave}
+\Ev-\frac1{k_0^2}\nabla\times\nabla\times\Ev+\frac{\ii}{\eps\omega}\sum_s\Jv_s=-\frac{\ii}{\eps\omega}\,\Jv_{\rm ant}.
+\end{equation}
+For one toroidal mode $n_\varphi$, each component of the field is expanded as
+\begin{equation}\label{eq:modes}
+\Ev(x,y,\varphi)=\ee^{\ii n_\varphi\varphi}\sum_{\kv}\Ev_{\kv}\,\ee^{\ii(k_xx+k_yy)},\qquad k_\varphi=n_\varphi/R .
+\end{equation}
+The components are those in the local frame $(\alpha,\beta,b)$, where $\bv=\mathbf B/B$ and
+$\mathbf e_\alpha,\mathbf e_\beta$ are perpendicular to it. So $\Ev_{\kv}$ are the Fourier coefficients of
+$E_\alpha(\rv)$, $E_\beta(\rv)$ and $E_b(\rv)$, and a first index $a$ of $\sigma_{ab}$ belongs to the frame at the point of the
+current, a second index to the frame at the point of the field. In this frame a mode has the local wave numbers
+$k_\alpha=\kperp\cos\phi$, $k_\beta=\kperp\sin\phi$ and $\kpar=\kv\cdot\bv$, which change from point to point.
+
+The power absorbed by species $s$ is
+\begin{equation}\label{eq:P}
+P_s=\tfrac12\Real\int\dd V\,\Ev^*\!\cdot\Jv_s .
+\end{equation}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Symbol & Meaning\\
+\midrule
+$\Omega=qB/m$ & cyclotron frequency with the sign of the charge; $L=l\Omega$ for harmonic $l$\\
+$W=\bv\cdot\nabla B/B$ & relative gradient of $B$ along $\bv$, with its sign; $\Lp=\bv\cdot\nabla L=LW$\\
+$\alpha=\sqrt{2T/m}$ & thermal speed; $x=\vpar/\alpha$, $u=\vperp/\alpha$; $\rho=\alpha/\Omega$\\
+$\kappa=\sqrt{|\Lp|/2\alpha}$ & inverse of the length over which a thermal ion stays in resonance (Sec.~\ref{sec:dimensionless})\\
+$\tau=\alpha\kappa t,\;\; b=\kpar/\kappa$ & time and parallel wave number in units of $\kappa$; $s=\sgn\Lp$\\
+$d=(\omega-L)/(\alpha\kappa)$ & distance from the resonance in the same units\\
+$\zeta_l=(\omega-L)/(\kpar\alpha)$ & argument of the plasma dispersion function $Z$\\
+$z_0,z_1,z_2$ & $Z$, $1+\zeta Z$, $\zeta(1+\zeta Z)$, as in the code; in general $z_n=\kpar G_n$\\
+$\Lambda_l(\lambda)=\ee^{-\lambda}I_l(\lambda)$ & with $\lambda=\tfrac12\kperp^2\rho^2$\\
+observation, source & point where the current flows, point where the field acts\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%======================================================================================================================
+\section{The exact response can be written in two ways}\label{sec:exact}
+
+\subsection{Orbit integral}
+
+Let $F_0$ be a Maxwellian that is constant along the unperturbed orbits, and let $\phi_t$ be the motion of a particle in the
+equilibrium field, $z(t)=\phi_t z$ with $z=(\rv,\vv)$. Because $\partial F_0/\partial\vv=-(m\vv/T)F_0$ is parallel to $\vv$,
+the magnetic force of the wave drops out of the linearized Vlasov equation:
+\begin{equation}
+\frac{\dd f_1}{\dd t}=\frac qT F_0\,\vv\cdot\Ev .
+\end{equation}
+Integrating over the past of the particle gives
+\begin{equation}\label{eq:f1}
+f_1(z)=\frac qT F_0\int_0^\infty\!\dd t\;\ee^{\ii\omega t}\,w(\phi_{-t}z),\qquad w(z)\equiv\vv\cdot\Ev(\rv).
+\end{equation}
+The current is $\Jv=q\int\vv f_1\dd^3v$. Put it into a bilinear form of a test field $\Ev_1$ and a field $\Ev_2$, so that
+$P=\frac12\Real\B(\Ev,\Ev)$:
+\begin{result}
+\begin{equation}\label{eq:Bobs}
+\B(\Ev_1,\Ev_2)=\int\dd V\,\Ev_1^*\!\cdot\Jv[\Ev_2]
+=\frac{q^2}{T}\int\dd\Gamma\,F_0\int_0^\infty\!\dd t\;\ee^{\ii\omega t}\;w_1^*(z)\;w_2(\phi_{-t}z)
+\qquad\text{(observation form)}
+\end{equation}
+\end{result}%
+with $\dd\Gamma=\dd^3r\,\dd^3v$. The particle is at the point of the current \emph{now}, and we ask what field it saw at the time $t$
+before.
+
+\subsection{The same thing from the other end}
+
+The flow $\phi_t$ conserves phase-space volume (Liouville) and $F_0$. So for each $t$ we may rename the integration variable,
+$z\to\phi_tz$:
+\begin{result}
+\begin{equation}\label{eq:Bsrc}
+\B(\Ev_1,\Ev_2)=\frac{q^2}{T}\int\dd\Gamma\,F_0\int_0^\infty\!\dd t\;\ee^{\ii\omega t}\;w_1^*(\phi_{t}z)\;w_2(z)
+\qquad\text{(source form)}
+\end{equation}
+\end{result}%
+Now the particle is at the point of the field, and we ask to which test field it delivers its response at the time $t$ later. For the
+exact orbits, Eqs.~\eqref{eq:Bobs} and \eqref{eq:Bsrc} are the same number. Figure~\ref{fig:ends} shows the two readings.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>={Stealth[length=2.2mm]},font=\small]
+  \draw[->,ink2] (-0.4,0) -- (12.6,0) node[right,ink2] {$s$ along $\bv$};
+  \draw[ink2,thick] (0,1.9) .. controls (4,2.1) and (8,2.7) .. (12,3.6) node[right,ink2] {$B(s)$};
+  \fill[cblue] (2.4,0) circle (2.3pt); \fill[corange] (9.6,0) circle (2.3pt);
+  \node[below=3pt,align=center] at (2.4,0) {source $s'$\\ field $\Ev_2$ acts};
+  \node[below=3pt,align=center] at (9.6,0) {observation $s$\\ current, test field $\Ev_1$};
+  \draw[->,cblue,very thick] (2.5,0.35) -- (9.5,0.35);
+  \node[above] at (6,0.35) {source form: start at $s'$, go forward, $+t$};
+  \draw[->,corange,very thick] (9.5,1.05) -- (2.5,1.05);
+  \node[above] at (6,1.05) {observation form: start at $s$, go back, $-t$};
+\end{tikzpicture}
+\caption{One piece of an orbit and its two expansions. Both forms describe the same particles. An expansion of the orbit about its
+starting point uses $B$ and $\bv\cdot\nabla B$ at $s$ in one case and at $s'$ in the other. Here $B$ grows in the direction of motion, so
+the particle of the source form runs into higher $B$ and that of the observation form came from lower $B$. This is why every term
+with one derivative changes its sign between the two.}\label{fig:ends}
+\end{figure}
+
+\subsection{Absorption is an integral over all times}
+
+The absorbed power needs only the Hermitian part of $\B$. Take the complex conjugate of Eq.~\eqref{eq:Bobs} with the fields
+exchanged, substitute $t\to-t$, and add it to Eq.~\eqref{eq:Bsrc}:
+\begin{equation}\label{eq:allt}
+\B(\Ev_1,\Ev_2)+\B(\Ev_2,\Ev_1)^*=\frac{q^2}{T}\int\dd\Gamma\,F_0\int_{-\infty}^{\infty}\!\dd t\;\ee^{\ii\omega t}\,
+w_1^*(\phi_tz)\,w_2(z).
+\end{equation}
+Two half-lines in time have become one full line. An integral over all times picks out the frequency $\omega$ in the motion of the
+particle, which is the resonance condition. For $\Ev_1=\Ev_2$ it is also a square,
+\begin{equation}\label{eq:positive}
+P=\frac{q^2}{4T}\lim_{\mathcal T\to\infty}\frac1{2\mathcal T}\int\dd\Gamma\,F_0\,
+\Big|\int_{-\mathcal T}^{\mathcal T}\!\dd t\;\ee^{-\ii\omega t}\,w(\phi_tz)\Big|^2\;\ge0 .
+\end{equation}
+So the exact operator has two properties: \textbf{non-resonant particles absorb nothing, and a Maxwellian only absorbs.} The symmetric
+operator keeps the first one exactly and the second one only approximately (Sec.~\ref{sec:negative}).
+
+\subsection{What survives when the orbit is approximated}\label{sec:theorem}
+
+Replace $\phi_t$ by any approximate motion $\tilde\phi_t$ that is expanded about its starting point: a helix in a constant field, or one
+with a linear change of $B$. Liouville's theorem no longer connects the two forms, and they become two different operators,
+$\B_\obs$ and $\B_\src$. Define
+\begin{equation}\label{eq:BA}
+\B_{\rm sym}=\tfrac12\big(\B_\obs+\B_\src\big).
+\end{equation}
+The step that led to Eq.~\eqref{eq:allt} pairs the observation form with the conjugate of the \emph{source} form, and it never used
+that the motion is exact:
+\begin{equation}\label{eq:pair}
+\B_\obs(\Ev_1,\Ev_2)+\B_\src(\Ev_2,\Ev_1)^*=\frac{q^2}{T}\int\dd\Gamma F_0\int_{-\infty}^\infty\!\dd t\,\ee^{\ii\omega t}\,
+w_1^*(z)\,w_2(\tilde\phi_{-t}z).
+\end{equation}
+The Hermitian part of $\B_{\rm sym}$ consists of this pair and the one with the fields exchanged. Hence:
+
+\begin{result}
+\textbf{The average of both forms absorbs power only through integrals over all times, that is through resonant particles, for any
+approximation $\tilde\phi_t$ of the orbit} (provided that the same $\tilde\phi_t$ is used for $t>0$ and $t<0$). One form alone does not
+have this property.
+\end{result}
+
+Everything else in this note is a choice of $\tilde\phi_t$:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Perpendicular motion & Parallel motion\\
+\midrule
+Level A, \code{nzfun = 0} & gyration, expanded about the \emph{particle} position & constant $\vpar$, constant $B$\\
+Level B, \code{nzfun = 0} & gyration about a common \emph{guiding centre} & constant $\vpar$, constant $B$\\
+\code{nzfun = 1} & as above & $B$ linear in $s$, and mirror force\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+%======================================================================================================================
+\section{The homogeneous building block}\label{sec:homogeneous}
+
+\subsection{Gyration and the amplitudes \texorpdfstring{$a_l$}{a\_l}}
+
+In a constant field the equation of motion $\dot\vv=\Omega\,\vv\times\bv$ has the solution
+\begin{equation}
+\vv_\perp=\vperp(\cos\vartheta,\sin\vartheta),\qquad \dot\vartheta=-\Omega,\qquad
+\rv_\perp=\Rg_\perp+\frac{\vperp}{\Omega}(-\sin\vartheta,\cos\vartheta),
+\end{equation}
+with the guiding centre $\Rg$. For one mode, $\kv\cdot(\rv-\Rg)=(\kperp\vperp/\Omega)\sin(\phi-\vartheta)$, and the Jacobi--Anger
+expansion gives the work of the field on the particle as a series in the gyrophase:
+\begin{equation}\label{eq:wmodes}
+\vv\cdot\Ev_{\kv}\,\ee^{\ii\kv\cdot\rv}=\ee^{\ii\kv\cdot\Rg}\sum_{l=-\infty}^{\infty}\ee^{-\ii l\vartheta}\;\alpha\,\big(A_l+x\,B_l\big),
+\end{equation}
+\begin{equation}\label{eq:AB}
+\boxed{\;
+\begin{aligned}
+A_l&=u\,\big[J_{l-1}\,\ee^{\ii(l-1)\phi}\,F_++J_{l+1}\,\ee^{\ii(l+1)\phi}\,F_-\big],\\
+B_l&=J_l\,\ee^{\ii l\phi}\,E_b,\qquad F_\pm=\tfrac12(E_\alpha\pm\ii E_\beta),
+\end{aligned}\;}
+\end{equation}
+where the Bessel functions have the argument $\kperp\rho\,u$. $F_+$ rotates with positive ions. It drives the fundamental through $J_0$,
+which is why ions absorb $E_+$. Since $\vartheta(-t)=\vartheta+\Omega t$, looking back by $t$ multiplies harmonic $l$ by
+$\ee^{-\ii l\Omega t}$, and the parallel motion adds $\ee^{-\ii\kpar\vpar t}$. Together with $\ee^{\ii\omega t}$ of Eq.~\eqref{eq:f1} the
+phase of harmonic $l$ is
+\begin{equation}\label{eq:phase0}
+\varphi_0(t)=(\omega-l\Omega-\kpar\vpar)\,t .
+\end{equation}
+
+\subsection{Velocity integrals}
+
+Insert two modes into Eq.~\eqref{eq:Bobs}. The average over the gyrophase leaves the products of equal $l$. With
+$F_0=n\,\pi^{-3/2}\alpha^{-3}\ee^{-u^2-x^2}$ and $q^2n/m=\eps\wps$, all powers of $\alpha$ combine to
+\begin{equation}\label{eq:Bhom}
+\B=\frac{2\eps\wps}{\ii\alpha}\int\!\dd^3X\sum_{\kv_1\kv_2}\ee^{\ii(\kv_2-\kv_1)\cdot\Rg}\sum_l\int_0^\infty\!\!\dd u^2\,\ee^{-u^2}
+\begin{pmatrix}A_1\\B_1\end{pmatrix}^{\!\!H}\!\!
+\begin{pmatrix}G_0&G_1\\G_1&G_2\end{pmatrix}\!
+\begin{pmatrix}A_2\\B_2\end{pmatrix},
+\end{equation}
+where the index 1 or 2 is the mode, the index $l$ is not written, and
+\begin{equation}\label{eq:Gdef}
+G_n=\ii\alpha\int_{-\infty}^{\infty}\!\frac{\dd x}{\sqrt\pi}\,\ee^{-x^2}x^n\int_0^\infty\!\dd t\;\ee^{\ii\varphi(t)} .
+\end{equation}
+For the phase \eqref{eq:phase0} the integral over $x$ is Gaussian. With $y=\alpha\kpar t$,
+\begin{equation}\label{eq:gauss}
+\int\frac{\dd x}{\sqrt\pi}\,\ee^{-x^2-\ii yx}\,(1,\;x,\;x^2)=\ee^{-y^2/4}\,\big(1,\;-\tfrac{\ii y}{2},\;\tfrac12-\tfrac{y^2}4\big),
+\end{equation}
+and what is left is the plasma dispersion function, $Z(\zeta)=\ii\int_0^\infty\ee^{\ii\zeta y-y^2/4}\dd y$ for $\kpar>0$:
+\begin{equation}\label{eq:GZ}
+G_n=\frac{z_n}{\kpar},\qquad z_0=Z(\zeta_l),\quad z_1=1+\zeta_lZ(\zeta_l),\quad z_2=\zeta_l\,[1+\zeta_lZ(\zeta_l)] .
+\end{equation}
+For $\kpar<0$ the same integral gives $z_0=-Z(-\zeta_l)$, and $\Imag z_0=\sgn(\kpar)\sqrt\pi\,\ee^{-\zeta_l^2}$. This is the
+sign that \code{zfunctions} carries in \code{fs}.
+
+The factor $\ee^{-y^2/4}$ is phase mixing: ions of different $\vpar$ lose their common phase after the time $1/(|\kpar|\alpha)$. For
+$\kpar\to0$ they never do, and the response becomes the cold pole $1/(\omega-l\Omega)$. This is the problem that
+Sec.~\ref{sec:gradient} solves.
+
+\subsection{The conductivity}
+
+For $\kv_1=\kv_2$ the integral over $u$ can be done (Appendix~\ref{app:weber}) and Eq.~\eqref{eq:Bhom} defines $\sigma(\kv)$ through
+$\Ev_1^*\cdot\sigma\cdot\Ev_2$. This is Stix's hot tensor (Jaeger 2001, Eqs.~15--16) in the form that \code{species\_sums} uses:
+\begin{equation}\label{eq:sigma}
+\sigma=\begin{pmatrix}
+s_1+s_0k_\beta^2&s_2-s_0k_\alpha k_\beta&s_4k_\alpha+s_5k_\beta\\
+-s_2-s_0k_\alpha k_\beta&s_1+s_0k_\alpha^2&s_4k_\beta-s_5k_\alpha\\
+s_4k_\alpha-s_5k_\beta&s_4k_\beta+s_5k_\alpha&s_3\end{pmatrix},
+\end{equation}
+\begin{equation}\label{eq:s05}
+\begin{aligned}
+s_0&=-\rho^2c_0\sum_lG_0\,\Lambda_l', &
+s_1&=c_0\sum_lG_0\,\tfrac{l^2}{\lambda}\Lambda_l, &
+s_2&=\ii\,c_0\sum_lG_0\,l\Lambda_l',\\
+s_3&=2c_0\sum_lG_2\,\Lambda_l,&
+s_4&=\rho\,c_0\sum_lG_1\,\tfrac l\lambda\Lambda_l,&
+s_5&=\ii\rho\,c_0\sum_lG_1\,\Lambda_l',
+\end{aligned}
+\end{equation}
+where $c_0=-\ii\eps\wps/\alpha$ and $\Lambda_l'=\dd\Lambda_l/\dd\lambda$.
+The parallel physics enters only through $G_0,G_1,G_2$. So \textbf{the gradient terms need no new tensor: it is enough to replace the three
+functions $G_n$}, which is what the call of \code{gradz} in \code{species\_sums} does.
+
+%======================================================================================================================
+\section{What is wrong with one point}\label{sec:onepoint}
+
+Use the homogeneous orbit in the observation form and nothing else. The particle position $\rv$ is fixed, all plasma parameters are taken
+there, and only the field mode $\kv_2$ is followed along the orbit. This is AORSA's original operator,
+\begin{equation}\label{eq:one}
+\B_\obs=\int\dd V\sum_{\kv_1\kv_2}\Ev_{\kv_1}^*\!\cdot\sigma(\rv,\kv_2)\cdot\Ev_{\kv_2}\,\ee^{\ii(\kv_2-\kv_1)\cdot\rv}.
+\end{equation}
+Split $\sigma=\sigma_{\rm res}+\ii\eta$ into a resonant Hermitian part (from $\Imag Z$) and a reactive part with Hermitian $\eta$ (from
+$\Real Z$). The power of the reactive part is half the real part of the form. Writing that as half the sum with its conjugate, and exchanging
+the names of $\kv_1$ and $\kv_2$ in the conjugate,
+\begin{equation}\label{eq:false0}
+\Delta P=\tfrac14\int\dd V\sum_{\kv_1\kv_2}\Ev_{\kv_1}^*\!\cdot\ii\big[\eta(\rv,\kv_2)-\eta(\rv,\kv_1)\big]\cdot\Ev_{\kv_2}\,
+\ee^{\ii(\kv_2-\kv_1)\cdot\rv}.
+\end{equation}
+In a homogeneous plasma the integral over $\rv$ allows only $\kv_1=\kv_2$, and $\Delta P=0$. Otherwise expand the bracket,
+$\eta(\kv_2)-\eta(\kv_1)\simeq(\kv_2-\kv_1)\cdot\partial\eta/\partial\kv$, note that $\ii(\kv_2-\kv_1)$ is the gradient of the exponential, and
+integrate by parts with $\dd V=R\,\dd R\,\dd Z\,\dd\varphi$:
+\begin{result}
+\begin{equation}\label{eq:false}
+\Delta P=-\frac14\int\dd V\;\Ev^H\!\cdot\Big[\frac1R\,\frac{\partial}{\partial\rv}\cdot\Big(R\,\frac{\partial\eta}{\partial\kv}\Big)\Big]
+\cdot\Ev ,\qquad \partial/\partial\rv\text{ at constant }k_x,k_y,n_\varphi .
+\end{equation}
+\end{result}%
+This false power is of first order in the gradients. It is large where $\eta$ changes quickly with both $\kv$ and $\rv$, and that is at a
+cyclotron resonance, on the flank of $\Real Z$. It can have either sign.
+
+The source form alone has the same error with the opposite sign. So the average removes it, for a reason that does not depend on the
+expansion.
+
+\paragraph{The same statement about operators.} $\sigma(\rv,\kv)$ is a symbol, a function of position and wave number that stands for an
+operator. Equation~\eqref{eq:one} orders it with $\rv$ to the left of $\kv$. The source form has $\rv$ to the right. The
+product of two Hermitian operators, such as $x$ and $-\ii\partial_x$, is not Hermitian in either order, but half the sum of both is. The third
+ordering (Weyl) evaluates the symbol at the mean $\frac12(\kv_1+\kv_2)$. It is ``level C'' below.
+
+%======================================================================================================================
+\section{Level A: the average of both points}\label{sec:levelA}
+
+\subsection{In modes}
+
+The source form with the homogeneous orbit fixes the particle at the point of the field and follows the test mode $\kv_1$ forward. No new
+calculation is needed. Its kernel can depend only on the parameters at that point and on $\kv_1$, and in a homogeneous plasma both
+forms are equal for all amplitudes, so the kernel has to be the same tensor, not its transpose:
+\begin{equation}\label{eq:WA}
+\B_A=\int\dd V\sum_{\kv_1\kv_2}\Ev_{\kv_1}^*\!\cdot\tfrac12\big[\sigma(\rv,\kv_2)+\sigma(\rv,\kv_1)\big]\cdot\Ev_{\kv_2}\,
+\ee^{\ii(\kv_2-\kv_1)\cdot\rv}.
+\end{equation}
+The bracket in Eq.~\eqref{eq:false0} is now zero for every pair of modes.
+
+\subsection{On the grid}
+
+The code needs $\Jv_p=\sum_qS(p,q)\cdot\Ev_q$. Insert $\Ev_{\kv}=\frac1N\sum_q\Ev_q\ee^{-\ii\kv\cdot\rv_q}$. The first term of
+Eq.~\eqref{eq:WA} becomes
+$\sum_{pq}V_p\,\Ev_p^*\cdot s(\rv_p;\rv_p-\rv_q)\cdot\Ev_q$. In the second the integration point is the point $q$ of the field:
+$\sum_{pq}V_q\,\Ev_p^*\cdot s(\rv_q;\rv_p-\rv_q)\cdot\Ev_q$. The current is what multiplies $V_p\Ev_p^*$, and this gives
+Eq.~\eqref{eq:S-first}:
+\begin{equation}\label{eq:S}
+S(p,q)=\tfrac12\Big[s(\rv_p;\rv_p-\rv_q)+\frac{V_q}{V_p}\,s(\rv_q;\rv_p-\rv_q)\Big],\qquad \frac{V_q}{V_p}=\frac{R_q}{R_p}.
+\end{equation}
+
+\emph{Proof that the reactive part absorbs nothing.} For $\sigma=\ii\eta$ with $\eta=\eta^H$, the definition of $s$ gives
+$s(\rv;\mathbf d)^H=-s(\rv;-\mathbf d)$. With $\mathbf d=\rv_p-\rv_q$,
+\begin{equation}
+[V_pS(p,q)]^H=-\tfrac12\big[V_ps(\rv_p;-\mathbf d)+V_qs(\rv_q;-\mathbf d)\big]=-V_qS(q,p),
+\end{equation}
+so $\Real\sum_{pq}V_p\Ev_p^*\cdot S(p,q)\cdot\Ev_q=0$ for any field. \hfill$\square$
+
+Two details in Eq.~\eqref{eq:S} are essential.
+\begin{itemize}
+\item \textbf{The factor $R_q/R_p$.} Without it the operator is symmetric in a slab and not in a torus or a mirror.
+\item \textbf{The local frame.} $S$ connects components in the frame at $q$ with components in the frame at $p$. The rotation to the lab
+directions of the three equations, $U^T(p)$, is applied after the average. Averaging lab-frame matrices is a different, wrong operator.
+\end{itemize}
+
+\subsection{How good is it?}\label{sec:trapez}
+
+Along the field line the exact symbol is the one at the mean wave number (Sec.~\ref{sec:equivalence}). Level A replaces a function at the
+midpoint by the mean of its end values, like the trapezoidal rule:
+\begin{equation}\label{eq:trapez}
+\tfrac12\big[g(k_1)+g(k_2)\big]-g\Big(\frac{k_1+k_2}2\Big)\simeq\frac{(k_2-k_1)^2}{8}\,\frac{\partial^2g}{\partial\kpar^2},
+\qquad g=G_n .
+\end{equation}
+So the error is of second order, where one point has the first-order error $\frac12(k_2-k_1)\,\partial g/\partial\kpar$. The average already
+contains the first-order effect of the gradient \emph{without} any gradient term in $\sigma$. But $G_n$ varies on the scale $\kpar$ itself, so
+the expansion fails for modes with $|\kpar|\lesssim\kappa$.
+
+%======================================================================================================================
+\section{Level B: one guiding centre, two Bessel functions}\label{sec:levelB}
+
+\subsection{Derivation}
+
+Level A fixes the \emph{particle} at one end and lets only the mode at the other end see the gyration. The integral over the gyrophase
+then produces $J_l^2$ of this one mode. But a gyrating ion is displaced by up to $\rho$ at both ends. Integrate instead over the position
+$\Rg$ of the guiding centre, and expand $\vv\cdot\Ev$ at both ends about it. This is Eq.~\eqref{eq:Bhom} as it stands, before setting
+$\kv_1=\kv_2$. The gyration is then exact for both modes, and only the parallel motion has two forms. In the observation form the guiding
+centre at $\Rg$ is the one at the end of the orbit and $G_n$ belongs to $\kv_2$, in the source form it is the one at the start and $G_n$
+belongs to $\kv_1$:
+\begin{result}
+\begin{equation}\label{eq:levelB}
+\Ev_{\kv_1}^*\!\cdot W_B\cdot\Ev_{\kv_2}=2c_0\sum_l\int_0^\infty\!\!\dd u^2\,\ee^{-u^2}
+\begin{pmatrix}A_1\\B_1\end{pmatrix}^{\!\!H}\!\!\tfrac12\big[\Zl^{\src}(k_{\parallel1})+\Zl^{\obs}(k_{\parallel2})\big]\!
+\begin{pmatrix}A_2\\B_2\end{pmatrix}
+\end{equation}
+\end{result}%
+with $\Zl$ the matrix of $G_0,G_1,G_1,G_2$ in Eq.~\eqref{eq:Bhom}. $A$ and $B$ are those of Eq.~\eqref{eq:AB}, each with its own $\kperp$ and $\phi$. For $\kv_1=\kv_2$ this is $\sigma$ of
+Eq.~\eqref{eq:sigma}. Its Hermitian part has the product $J(k_{\perp1})J(k_{\perp2})$, which is the kernel of \code{wdot} and
+of the quasilinear operator (Jaeger 2006, Eqs.~10--12). \textbf{So with level B, $\Ev^*\!\cdot\Jv$ and \code{wdot} agree for each species, and
+not only the sum.}
+
+\subsection{When the difference matters}\label{sec:AvsB}
+
+If $G_n$ is the same for both modes, the difference between the levels is
+\begin{equation}
+\tfrac12\big(J_l^2(k_{\perp1})+J_l^2(k_{\perp2})\big)-J_l(k_{\perp1})J_l(k_{\perp2})=\tfrac12\big[J_l(k_{\perp1})-J_l(k_{\perp2})\big]^2 .
+\end{equation}
+It is of second order in $\kv_2-\kv_1$, but for $J_l\sim(\kperp\rho)^{l}$ it is not small when the spectrum is wide. The second harmonic
+shows what goes wrong. To lowest order in $\kperp\rho$, $A_2=\frac12\rho u^2(k_\alpha+\ii k_\beta)F_+$: the ion feels the gradient of
+$E_+$. For a field that varies in one direction $s$ across an absorbing layer $D(s)\ge0$, the power densities are
+\begin{equation}\label{eq:secondharm}
+\text{level B: } D\,|E_+'|^2,\qquad\qquad
+\text{level A: } -D\,\Real\big(E_+^*E_+''\big)=D\,|E_+'|^2-\tfrac12D\,\big(|E_+|^2\big)''.
+\end{equation}
+The extra term integrates to zero if $D$ is constant. After two integrations by parts it is $-\frac12\int D''|E_+|^2$, and $D''$ is large in a
+thin layer. In the extreme case of an evanescent field, $E_+\propto\ee^{qs}$, \textbf{level A gives exactly minus the power of level B}:
+negative absorption in a Maxwellian plasma. The same happens for every even harmonic, where level A has the sign
+$(-1)^{l-1}$. This is a mechanism that can explain the negative deuterium power with level A at $n_\varphi=-14$ in
+\code{examples/JET-minority}, and the trouble with the fourth harmonic in WHAM-mirror. That it is the only cause has not been shown.
+
+At the fundamental, $A_1=uJ_0F_+$ starts with a constant, and both levels agree for $\kperp\rho\ll1$.
+
+\subsection{Level C, and why it is not used}
+
+The exact parallel response belongs to the mean wave number, $\Zl\big(\frac12(k_{\parallel1}+k_{\parallel2})\big)$. This is called level C. It
+does not split into a function of $\kv_1$ times one of $\kv_2$, and the algorithm of Sec.~\ref{sec:algB} depends on that split. The
+gradient terms of the next section reach the same accuracy with functions of a single $\kv$.
+
+%======================================================================================================================
+\section{The gradient of \texorpdfstring{$B$}{B} along the field line}\label{sec:gradient}
+
+\subsection{Why it has to be there}
+
+Without gradients the layer of resonant absorption has the width $|\kpar|\alpha/|\Lp|$ along the field line, which goes to zero with
+$\kpar$. In reality an ion leaves the resonance because $\Omega$ changes along its path. It gains the phase $\frac12\Lp\vpar t^2$ and falls out
+of step after $t\sim(|\Lp|\alpha)^{-1/2}$, whatever $\kpar$ is.
+
+\subsection{The phase, step by step}
+
+Consider a guiding centre at $s=0$ at the time of the current, in a field $B(s)=B(1+Ws)$. The mirror force is
+$\dot v_\parallel=-\frac12\vperp^2W$, with $\vperp$ the value at $s=0$. At the time $t$ earlier it was at
+\begin{equation}\label{eq:sobs}
+s(-t)=-\vpar t-\tfrac14\vperp^2W\,t^2 .
+\end{equation}
+Two phases accumulate on the way, in addition to $\omega t$:
+\begin{align}
+\text{wave:}\quad&\kpar s(-t)=-\kpar\vpar t-\tfrac14\kpar\vperp^2Wt^2,\\
+\text{gyration:}\quad&-l\int_0^t\Omega\big(s(-t')\big)\dd t'=-Lt-\Lp\int_0^ts(-t')\dd t'=-Lt+\tfrac12\Lp\vpar t^2+\tfrac1{12}\Lp\vperp^2Wt^3 .
+\end{align}
+The sum is the phase at the observation point:
+\begin{result}
+\begin{equation}\label{eq:phiobs}
+\varphi_\obs(t)=\underbrace{(\omega-L)t-\kpar\vpar t}_{\text{homogeneous}}
++\underbrace{\tfrac12\Lp\vpar t^2}_{\text{change of }\Omega}
++\underbrace{\tfrac14\vperp^2W\big(-\kpar t^2+\tfrac13\Lp t^3\big)}_{\text{mirror force}} .
+\end{equation}
+\end{result}
+
+For the source half, start the guiding centre at the point of the field and follow it forward, $s(t)=\vpar t-\frac14\vperp^2Wt^2$. The test field
+contributes $-k_{\parallel1}s(t)$ and the gyration $-l\int_0^t\Omega(s(t'))\dd t'$:
+\begin{result}
+\begin{equation}\label{eq:phisrc}
+\varphi_\src(t)=(\omega-L)t-\kpar\vpar t-\tfrac12\Lp\vpar t^2+\tfrac14\vperp^2W\big(\kpar t^2+\tfrac13\Lp t^3\big).
+\end{equation}
+\end{result}%
+This is $\varphi_\obs$ with $\Lp\to-\Lp$ and $W\to-W$. (In the last term both change sign, so it stays.) Comparing the two formulas gives two
+symmetries that the code uses:
+\begin{equation}\label{eq:sym}
+\varphi_\src(t)=-\varphi_\obs(-t),\qquad\qquad \varphi_\src(t;\kpar,\vpar)=\varphi_\obs(t;-\kpar,-\vpar).
+\end{equation}
+The first one joins the halves to one line in time (Sec.~\ref{sec:wdot}). The second one means that, because a Maxwellian is even in $\vpar$,
+\begin{equation}\label{eq:halves}
+G_n^{\src}(\kpar)=(-1)^n\,G_n^{\obs}(-\kpar),
+\end{equation}
+so that one table serves both halves. In \code{gradz} this is the argument \code{half}~$=\pm1$.
+
+\subsection{The velocity integrals}
+
+\paragraph{Parallel.} The phase \eqref{eq:phiobs} is still linear in $\vpar$. So Eq.~\eqref{eq:gauss} holds as before, with
+\begin{equation}\label{eq:y}
+y(t)=\alpha\big(\kpar t-\tfrac12\Lp t^2\big)=\alpha t\,\big(\kpar-\tfrac12\Lp t\big).
+\end{equation}
+The wave number in the phase mixing is no longer constant: $\kpar-\frac12\Lp t$ takes its place. This one substitution is the broadening.
+
+\paragraph{Perpendicular.} The mirror force adds $\ee^{\ii\psi u^2}$ with
+\begin{equation}\label{eq:psi}
+\psi(t)=\frac{\alpha^2W}4\Big(-\kpar t^2+\tfrac13\Lp t^3\Big).
+\end{equation}
+In principle this belongs under the integral over $u$ with the Bessel functions. To keep the tensor \eqref{eq:sigma}, the code averages it once
+with the weight that the products of $A$ and $B$ have for small gyroradii. There $A_l\propto u\,J_{l-1}\propto u^{l}$ and $B_l\propto J_l\propto u^l$,
+so the weight is $u^{2|l|}\ee^{-u^2}$ for every element driven by $F_+$ and $E_b$:
+\begin{equation}\label{eq:mirror}
+\frac1{|l|!}\int_0^\infty\!\dd u^2\,u^{2|l|}\,\ee^{-u^2+\ii\psi u^2}=(1-\ii\psi)^{-(|l|+1)} .
+\end{equation}
+
+\paragraph{Result.} Collisions enter as $\omega\to\omega(1+\ii\nu)$. At the observation point
+\begin{result}
+\begin{equation}\label{eq:G}
+\begin{pmatrix}G_0\\G_1\\G_2\end{pmatrix}=\ii\alpha\int_0^\infty\!\dd t\;
+\ee^{\ii[\omega(1+\ii\nu)-L]t}\;\ee^{-y^2/4}
+\begin{pmatrix}1\\-\ii y/2\\\frac12-y^2/4\end{pmatrix}(1-\ii\psi)^{-(|l|+1)},
+\end{equation}
+\end{result}%
+with $y$ and $\psi$ from Eqs.~\eqref{eq:y} and \eqref{eq:psi}. This is the header of \code{gradient\_z.f90}. For $W\to0$ it is
+Eq.~\eqref{eq:GZ}.
+
+\subsection{One parameter: \texorpdfstring{$b=\kpar/\kappa$}{b = kpar/kappa}}\label{sec:dimensionless}
+
+Measure time so that the gradient term has the coefficient one. With $\kappa^2=|\Lp|/2\alpha$, $\tau=\alpha\kappa t$, $b=\kpar/\kappa$,
+$s=\sgn\Lp$ and $d=(\omega-L)/\alpha\kappa$,
+\begin{equation}\label{eq:dimless}
+\kappa\,G_0=\ii\int_0^\infty\!\dd\tau\;\ee^{\ii d\tau}\;\ee^{-\frac14(b\tau-s\tau^2)^2}\,(1-\ii\psi)^{-(|l|+1)},\qquad
+\psi=\frac{W}{4\kappa}\Big(-b\tau^2+\tfrac23s\tau^3\Big).
+\end{equation}
+Without the mirror force the result depends on $d$ and $sb$ only. The ratio $(\kappa/\kpar)^2=1/b^2$ is Brambilla's $|\gamma|$. Since
+$\Lp=LW$ with $W\sim1/\ell$, where $\ell$ is the scale length of $B$,
+\begin{equation}
+\kappa\sim\sqrt{\frac{|l|}{2\rho\,\ell}} .
+\end{equation}
+An ion stays in resonance over a length $1/\kappa\sim\sqrt{\rho\,\ell}$, between the gyroradius and the scale of $B$.
+
+Values from two runs of the code, at the grid points with $|\omega-l\Omega|<0.05\,\omega$ (medians; fractions over all modes of the grid):
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & $|W|$ (1/m) & $\kappa$ (1/m) & $W/\kappa$ & modes with $|b|<1$ & with $|b|<3$\\
+\midrule
+JET-minority, H, $l=1$ & 0.027 & 2.6 & 0.011 & 0\,\% & 28\,\%\\
+JET-minority, D, $l=2$ & 0.027 & 3.1 & 0.009 & 0\,\% & 44\,\%\\
+WHAM-mirror, D, $l=1$ (4 points) & 6.3 & 27.5 & 0.23 & 47\,\% & 100\,\%\\
+WHAM-mirror, D, $l=3$ & 2.2 & 16.2 & 0.14 & 27\,\% & 81\,\%\\
+WHAM-mirror, D, $l=4$ & 0.17 & 4.5 & 0.04 & 8\,\% & 23\,\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+In JET the toroidal mode number keeps $|\kpar|$ near $3\kappa$. In the mirror $b_\varphi=0$ and nothing keeps $\kpar$ away from zero. At the
+first and the third harmonic most modes have $|b|<3$, and the gradient decides their response.
+
+\subsection{What the gradient does to the resonance}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{groupplot}[group style={group size=3 by 1,horizontal sep=7mm,yticklabels at=edge left},
+  width=0.38\linewidth,height=6.0cm,xmin=-6,xmax=6,ymin=-0.25,ymax=2.2,
+  axis lines=left,axis line style={ink2},tick style={ink2},tick label style={font=\footnotesize,ink2},
+  label style={font=\small},title style={font=\small},xtick={-4,-2,0,2,4},
+  ymajorgrids,grid style={black!8},xlabel={$d=(\omega-l\Omega)/\alpha\kappa$},every axis plot/.append style={line width=1.1pt}]
+\nextgroupplot[title={$\kpar=0.3\,\kappa$},ylabel={resonance function},clip=true]
+\addplot[ink2,dashed] coordinates {
+(-6.000,0.0000) (-5.875,0.0000) (-5.750,0.0000) (-5.625,0.0000) (-5.500,0.0000) (-5.375,0.0000) (-5.250,0.0000) (-5.125,0.0000)
+(-5.000,0.0000) (-4.875,0.0000) (-4.750,0.0000) (-4.625,0.0000) (-4.500,0.0000) (-4.375,0.0000) (-4.250,0.0000) (-4.125,0.0000)
+(-4.000,0.0000) (-3.875,0.0000) (-3.750,0.0000) (-3.625,0.0000) (-3.500,0.0000) (-3.375,0.0000) (-3.250,0.0000) (-3.125,0.0000)
+(-3.000,0.0000) (-2.875,0.0000) (-2.750,0.0000) (-2.625,0.0000) (-2.500,0.0000) (-2.375,0.0000) (-2.250,0.0000) (-2.125,0.0000)
+(-2.000,0.0000) (-1.875,0.0000) (-1.750,0.0000) (-1.625,0.0000) (-1.500,0.0000) (-1.375,0.0000) (-1.250,0.0000) (-1.125,0.0000)
+(-1.000,0.0001) (-0.875,0.0012) (-0.750,0.0114) (-0.625,0.0770) (-0.500,0.3674) (-0.375,1.2384) (-0.250,2.9503) (-0.125,4.9666)
+(0.000,5.9082) (0.125,4.9666) (0.250,2.9503) (0.375,1.2384) (0.500,0.3674) (0.625,0.0770) (0.750,0.0114) (0.875,0.0012)
+(1.000,0.0001) (1.125,0.0000) (1.250,0.0000) (1.375,0.0000) (1.500,0.0000) (1.625,0.0000) (1.750,0.0000) (1.875,0.0000)
+(2.000,0.0000) (2.125,0.0000) (2.250,0.0000) (2.375,0.0000) (2.500,0.0000) (2.625,0.0000) (2.750,0.0000) (2.875,0.0000)
+(3.000,0.0000) (3.125,0.0000) (3.250,0.0000) (3.375,0.0000) (3.500,0.0000) (3.625,0.0000) (3.750,0.0000) (3.875,0.0000)
+(4.000,0.0000) (4.125,0.0000) (4.250,0.0000) (4.375,0.0000) (4.500,0.0000) (4.625,0.0000) (4.750,0.0000) (4.875,0.0000)
+(5.000,0.0000) (5.125,0.0000) (5.250,0.0000) (5.375,0.0000) (5.500,0.0000) (5.625,0.0000) (5.750,0.0000) (5.875,0.0000)
+(6.000,0.0000)};
+\addplot[cblue] coordinates {
+(-6.000,0.0080) (-5.875,0.0096) (-5.750,0.0111) (-5.625,0.0122) (-5.500,0.0130) (-5.375,0.0131) (-5.250,0.0125) (-5.125,0.0109)
+(-5.000,0.0081) (-4.875,0.0041) (-4.750,-0.0013) (-4.625,-0.0082) (-4.500,-0.0166) (-4.375,-0.0263) (-4.250,-0.0374) (-4.125,-0.0494)
+(-4.000,-0.0621) (-3.875,-0.0750) (-3.750,-0.0876) (-3.625,-0.0991) (-3.500,-0.1089) (-3.375,-0.1162) (-3.250,-0.1201) (-3.125,-0.1196)
+(-3.000,-0.1140) (-2.875,-0.1023) (-2.750,-0.0838) (-2.625,-0.0579) (-2.500,-0.0241) (-2.375,0.0181) (-2.250,0.0686) (-2.125,0.1275)
+(-2.000,0.1943) (-1.875,0.2685) (-1.750,0.3491) (-1.625,0.4351) (-1.500,0.5251) (-1.375,0.6175) (-1.250,0.7107) (-1.125,0.8029)
+(-1.000,0.8920) (-0.875,0.9762) (-0.750,1.0537) (-0.625,1.1226) (-0.500,1.1814) (-0.375,1.2287) (-0.250,1.2633) (-0.125,1.2844)
+(0.000,1.2915) (0.125,1.2844) (0.250,1.2633) (0.375,1.2287) (0.500,1.1814) (0.625,1.1226) (0.750,1.0537) (0.875,0.9762)
+(1.000,0.8920) (1.125,0.8029) (1.250,0.7107) (1.375,0.6175) (1.500,0.5251) (1.625,0.4351) (1.750,0.3491) (1.875,0.2685)
+(2.000,0.1943) (2.125,0.1275) (2.250,0.0686) (2.375,0.0181) (2.500,-0.0241) (2.625,-0.0579) (2.750,-0.0838) (2.875,-0.1023)
+(3.000,-0.1140) (3.125,-0.1196) (3.250,-0.1201) (3.375,-0.1162) (3.500,-0.1089) (3.625,-0.0991) (3.750,-0.0876) (3.875,-0.0750)
+(4.000,-0.0621) (4.125,-0.0494) (4.250,-0.0374) (4.375,-0.0263) (4.500,-0.0166) (4.625,-0.0082) (4.750,-0.0013) (4.875,0.0041)
+(5.000,0.0081) (5.125,0.0109) (5.250,0.0125) (5.375,0.0131) (5.500,0.0130) (5.625,0.0122) (5.750,0.0111) (5.875,0.0096)
+(6.000,0.0080)};
+\node[font=\footnotesize,ink,anchor=west] at (axis cs:0.45,1.95) {peak 5.9};
+\nextgroupplot[title={$\kpar=\kappa$}]
+\addplot[ink2,dashed] coordinates {
+(-6.000,0.0000) (-5.875,0.0000) (-5.750,0.0000) (-5.625,0.0000) (-5.500,0.0000) (-5.375,0.0000) (-5.250,0.0000) (-5.125,0.0000)
+(-5.000,0.0000) (-4.875,0.0000) (-4.750,0.0000) (-4.625,0.0000) (-4.500,0.0000) (-4.375,0.0000) (-4.250,0.0000) (-4.125,0.0000)
+(-4.000,0.0000) (-3.875,0.0000) (-3.750,0.0000) (-3.625,0.0000) (-3.500,0.0000) (-3.375,0.0000) (-3.250,0.0000) (-3.125,0.0001)
+(-3.000,0.0002) (-2.875,0.0005) (-2.750,0.0009) (-2.625,0.0018) (-2.500,0.0034) (-2.375,0.0063) (-2.250,0.0112) (-2.125,0.0194)
+(-2.000,0.0325) (-1.875,0.0527) (-1.750,0.0829) (-1.625,0.1264) (-1.500,0.1868) (-1.375,0.2676) (-1.250,0.3715) (-1.125,0.4999)
+(-1.000,0.6520) (-0.875,0.8243) (-0.750,1.0099) (-0.625,1.1993) (-0.500,1.3804) (-0.375,1.5399) (-0.250,1.6651) (-0.125,1.7450)
+(0.000,1.7725) (0.125,1.7450) (0.250,1.6651) (0.375,1.5399) (0.500,1.3804) (0.625,1.1993) (0.750,1.0099) (0.875,0.8243)
+(1.000,0.6520) (1.125,0.4999) (1.250,0.3715) (1.375,0.2676) (1.500,0.1868) (1.625,0.1264) (1.750,0.0829) (1.875,0.0527)
+(2.000,0.0325) (2.125,0.0194) (2.250,0.0112) (2.375,0.0063) (2.500,0.0034) (2.625,0.0018) (2.750,0.0009) (2.875,0.0005)
+(3.000,0.0002) (3.125,0.0001) (3.250,0.0000) (3.375,0.0000) (3.500,0.0000) (3.625,0.0000) (3.750,0.0000) (3.875,0.0000)
+(4.000,0.0000) (4.125,0.0000) (4.250,0.0000) (4.375,0.0000) (4.500,0.0000) (4.625,0.0000) (4.750,0.0000) (4.875,0.0000)
+(5.000,0.0000) (5.125,0.0000) (5.250,0.0000) (5.375,0.0000) (5.500,0.0000) (5.625,0.0000) (5.750,0.0000) (5.875,0.0000)
+(6.000,0.0000)};
+\addplot[cblue] coordinates {
+(-6.000,-0.0129) (-5.875,-0.0161) (-5.750,-0.0191) (-5.625,-0.0216) (-5.500,-0.0233) (-5.375,-0.0241) (-5.250,-0.0237) (-5.125,-0.0220)
+(-5.000,-0.0189) (-4.875,-0.0145) (-4.750,-0.0089) (-4.625,-0.0024) (-4.500,0.0048) (-4.375,0.0121) (-4.250,0.0191) (-4.125,0.0253)
+(-4.000,0.0299) (-3.875,0.0326) (-3.750,0.0330) (-3.625,0.0308) (-3.500,0.0259) (-3.375,0.0185) (-3.250,0.0092) (-3.125,-0.0014)
+(-3.000,-0.0123) (-2.875,-0.0220) (-2.750,-0.0291) (-2.625,-0.0319) (-2.500,-0.0287) (-2.375,-0.0176) (-2.250,0.0030) (-2.125,0.0344)
+(-2.000,0.0777) (-1.875,0.1336) (-1.750,0.2022) (-1.625,0.2830) (-1.500,0.3750) (-1.375,0.4764) (-1.250,0.5852) (-1.125,0.6984)
+(-1.000,0.8130) (-0.875,0.9255) (-0.750,1.0325) (-0.625,1.1302) (-0.500,1.2154) (-0.375,1.2851) (-0.250,1.3368) (-0.125,1.3686)
+(0.000,1.3794) (0.125,1.3686) (0.250,1.3368) (0.375,1.2851) (0.500,1.2154) (0.625,1.1302) (0.750,1.0325) (0.875,0.9255)
+(1.000,0.8130) (1.125,0.6984) (1.250,0.5852) (1.375,0.4764) (1.500,0.3750) (1.625,0.2830) (1.750,0.2022) (1.875,0.1336)
+(2.000,0.0777) (2.125,0.0344) (2.250,0.0030) (2.375,-0.0176) (2.500,-0.0287) (2.625,-0.0319) (2.750,-0.0291) (2.875,-0.0220)
+(3.000,-0.0123) (3.125,-0.0014) (3.250,0.0092) (3.375,0.0185) (3.500,0.0259) (3.625,0.0308) (3.750,0.0330) (3.875,0.0326)
+(4.000,0.0299) (4.125,0.0253) (4.250,0.0191) (4.375,0.0121) (4.500,0.0048) (4.625,-0.0024) (4.750,-0.0089) (4.875,-0.0145)
+(5.000,-0.0189) (5.125,-0.0220) (5.250,-0.0237) (5.375,-0.0241) (5.500,-0.0233) (5.625,-0.0216) (5.750,-0.0191) (5.875,-0.0161)
+(6.000,-0.0129)};
+\nextgroupplot[title={$\kpar=3\,\kappa$},legend style={at={(1,1.0)},anchor=north east,draw=none,fill=none,font=\footnotesize,cells={anchor=west}}]
+\addplot[ink2,dashed] coordinates {
+(-6.000,0.0108) (-5.875,0.0128) (-5.750,0.0150) (-5.625,0.0176) (-5.500,0.0205) (-5.375,0.0238) (-5.250,0.0276) (-5.125,0.0319)
+(-5.000,0.0367) (-4.875,0.0421) (-4.750,0.0482) (-4.625,0.0549) (-4.500,0.0623) (-4.375,0.0704) (-4.250,0.0794) (-4.125,0.0892)
+(-4.000,0.0999) (-3.875,0.1114) (-3.750,0.1238) (-3.625,0.1372) (-3.500,0.1515) (-3.375,0.1666) (-3.250,0.1827) (-3.125,0.1996)
+(-3.000,0.2173) (-2.875,0.2358) (-2.750,0.2550) (-2.625,0.2748) (-2.500,0.2950) (-2.375,0.3157) (-2.250,0.3366) (-2.125,0.3577)
+(-2.000,0.3788) (-1.875,0.3998) (-1.750,0.4204) (-1.625,0.4406) (-1.500,0.4601) (-1.375,0.4789) (-1.250,0.4967) (-1.125,0.5133)
+(-1.000,0.5287) (-0.875,0.5426) (-0.750,0.5550) (-0.625,0.5657) (-0.500,0.5746) (-0.375,0.5817) (-0.250,0.5867) (-0.125,0.5898)
+(0.000,0.5908) (0.125,0.5898) (0.250,0.5867) (0.375,0.5817) (0.500,0.5746) (0.625,0.5657) (0.750,0.5550) (0.875,0.5426)
+(1.000,0.5287) (1.125,0.5133) (1.250,0.4967) (1.375,0.4789) (1.500,0.4601) (1.625,0.4406) (1.750,0.4204) (1.875,0.3998)
+(2.000,0.3788) (2.125,0.3577) (2.250,0.3366) (2.375,0.3157) (2.500,0.2950) (2.625,0.2748) (2.750,0.2550) (2.875,0.2358)
+(3.000,0.2173) (3.125,0.1996) (3.250,0.1827) (3.375,0.1666) (3.500,0.1515) (3.625,0.1372) (3.750,0.1238) (3.875,0.1114)
+(4.000,0.0999) (4.125,0.0892) (4.250,0.0794) (4.375,0.0704) (4.500,0.0623) (4.625,0.0549) (4.750,0.0482) (4.875,0.0421)
+(5.000,0.0367) (5.125,0.0319) (5.250,0.0276) (5.375,0.0238) (5.500,0.0205) (5.625,0.0176) (5.750,0.0150) (5.875,0.0128)
+(6.000,0.0108)};
+\addplot[cblue] coordinates {
+(-6.000,0.0459) (-5.875,0.0485) (-5.750,0.0457) (-5.625,0.0377) (-5.500,0.0258) (-5.375,0.0125) (-5.250,0.0010) (-5.125,-0.0052)
+(-5.000,-0.0029) (-4.875,0.0100) (-4.750,0.0338) (-4.625,0.0669) (-4.500,0.1059) (-4.375,0.1454) (-4.250,0.1792) (-4.125,0.2016)
+(-4.000,0.2078) (-3.875,0.1956) (-3.750,0.1662) (-3.625,0.1239) (-3.500,0.0764) (-3.375,0.0334) (-3.250,0.0052) (-3.125,0.0011)
+(-3.000,0.0274) (-2.875,0.0858) (-2.750,0.1728) (-2.625,0.2797) (-2.500,0.3931) (-2.375,0.4972) (-2.250,0.5762) (-2.125,0.6166)
+(-2.000,0.6101) (-1.875,0.5554) (-1.750,0.4590) (-1.625,0.3349) (-1.500,0.2028) (-1.375,0.0855) (-1.250,0.0056) (-1.125,-0.0186)
+(-1.000,0.0245) (-0.875,0.1367) (-0.750,0.3099) (-0.625,0.5263) (-0.500,0.7610) (-0.375,0.9852) (-0.250,1.1702) (-0.125,1.2919)
+(0.000,1.3344) (0.125,1.2919) (0.250,1.1702) (0.375,0.9852) (0.500,0.7610) (0.625,0.5263) (0.750,0.3099) (0.875,0.1367)
+(1.000,0.0245) (1.125,-0.0186) (1.250,0.0056) (1.375,0.0855) (1.500,0.2028) (1.625,0.3349) (1.750,0.4590) (1.875,0.5554)
+(2.000,0.6101) (2.125,0.6166) (2.250,0.5762) (2.375,0.4972) (2.500,0.3931) (2.625,0.2797) (2.750,0.1728) (2.875,0.0858)
+(3.000,0.0274) (3.125,0.0011) (3.250,0.0052) (3.375,0.0334) (3.500,0.0764) (3.625,0.1239) (3.750,0.1662) (3.875,0.1956)
+(4.000,0.2078) (4.125,0.2016) (4.250,0.1792) (4.375,0.1454) (4.500,0.1059) (4.625,0.0669) (4.750,0.0338) (4.875,0.0100)
+(5.000,-0.0029) (5.125,-0.0052) (5.250,0.0010) (5.375,0.0125) (5.500,0.0258) (5.625,0.0377) (5.750,0.0457) (5.875,0.0485)
+(6.000,0.0459)};
+\legend{homogeneous,with gradient}
+\end{groupplot}
+\end{tikzpicture}
+\caption{Absorption of one mode against the distance from the resonance, for $s=+1$ and no mirror force. Solid:
+$\Real D_0=\frac12\Real\int_{-\infty}^{\infty}\dd\tau\,\exp[\ii d\tau-\frac14(b\tau-s\tau^2)^2]$. Dashed: homogeneous plasma,
+$\Real D_0=(\sqrt\pi/|b|)\,\ee^{-(d/b)^2}$. The area under each curve is $\pi$. The side peaks at $\kpar=3\kappa$ are the echo.}\label{fig:res}
+\end{figure}
+
+Figure~\ref{fig:res} shows the absorbing part, which is the combination of both halves derived in Sec.~\ref{sec:wdot}.
+
+\begin{itemize}
+\item \textbf{The width stays finite.} At $\kpar=0$, on the resonance,
+\begin{equation}\label{eq:kzero}
+\kappa\,G_0=\ii\int_0^\infty\!\ee^{-\tau^4/4}\dd\tau=\ii\,\frac{\Gamma(1/4)}{2\sqrt2}=1.282\,\ii ,
+\end{equation}
+as in a homogeneous plasma with $|\kpar|=1.38\,\kappa$. In space the layer has the half width $|\kpar|\alpha/|\Lp|=|b|/2\kappa$ for
+$|b|\gg1$, and it does not become thinner than about $0.7/\kappa$.
+
+\item \textbf{The total does not change.} The integral over $d$ gives $2\pi\,\delta(\tau)$ under the integral over all $\tau$, and the
+gradient terms vanish at $\tau=0$:
+\begin{equation}\label{eq:sumrule}
+\int_{-\infty}^\infty\!D_0\,\dd d=\pi\qquad\text{for every }b,\;s\text{ and }W .
+\end{equation}
+Along a field line $d$ is proportional to the distance from the resonance. So a single mode that crosses a layer loses the same power with and
+without the gradient, and the gradient only distributes it. What changes the power of a species is the interference between modes, and that the field
+itself reacts to a layer of another width. This fits with the species powers in JET (Sec.~\ref{sec:evidence}), which move by about one point when \code{nzfun} is switched, although the
+single-mode functions in Fig.~\ref{fig:res} look quite different at $b=3$.
+
+\item \textbf{The echo.} For $sb>0$ the exponent in Eq.~\eqref{eq:dimless} vanishes a second time, at
+\begin{equation}
+\tau=sb,\qquad\text{that is}\qquad t_e=\frac{2\kpar}{\Lp} .
+\end{equation}
+Ions that lost their common phase on one side of the resonance regain it on the other. At this time
+$\ee^{\ii(\omega-L(s))t_e}=\ee^{-2\ii\kpar s}$ if $s$ is the distance from the resonance. Together with $\ee^{\ii\kpar s}$ of the mode, the echo is a
+current with the wave number $-\kpar$. It causes the structure of the right panel. The echo is real where $B$ is linear over the distance $\sim b/\kappa$
+that the ions fly in this time. For large $b$ it is not, and the code removes the echo: fully for $sb>7$, not at all for $sb<5$, smoothly in
+between. The choice of 5 and 7 is a judgement about how far a linear $B$ can be trusted, and not derived. The mirror factor \eqref{eq:mirror} weakens
+the echo as well, because $\psi$ grows with $\tau$.
+\end{itemize}
+
+\subsection{Why the signs are opposite: proof for a linear gradient}\label{sec:equivalence}
+
+Without the mirror force and with linear $\Omega(s)$ the kernel between two points of a field line can be written down without any expansion. An ion that flies
+from $s'$ to $s$ in the time $t$ has $\vpar=(s-s')/t$ and sees on average the frequency at the midpoint:
+\begin{equation}\label{eq:kernel}
+K(s,s')=\int_0^\infty\!\frac{\dd t}{\sqrt\pi\,\alpha t}\,\exp\!\Big[-\frac{(s-s')^2}{\alpha^2t^2}+\ii\Big(\omega-L\big(\tfrac{s+s'}2\big)\Big)t\Big].
+\end{equation}
+It is symmetric in $s$ and $s'$. Now write $L$ at the midpoint with its value at one of the ends:
+\begin{equation}
+L\big(\tfrac{s+s'}2\big)=L(s)-\tfrac12\Lp\vpar t=L(s')+\tfrac12\Lp\vpar t .
+\end{equation}
+The first gives the phase $+\frac12\Lp\vpar t^2$ of the observation half, the second the phase $-\frac12\Lp\vpar t^2$ of the source half. So with
+these signs \textbf{both halves are the same exact operator}, and it is also level C. This gives the possible choices a clear order. Errors of
+$\B$ for one pair of wave packets ($\kpar$ around 1.2 and 2.0\,$\kappa$) in this exactly solvable problem:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Operator & Input & Relative error\\
+\midrule
+One point, no gradient & \code{symmetric\_op = 0, nzfun = 0} & 17\,\%\\
+Average, gradient with the \emph{same} sign in both halves & not available & 11\,\%\\
+Average, no gradient & \code{symmetric\_op = 1, nzfun = 0} & 1.4\,\%\\
+Average, opposite signs & \code{symmetric\_op = 1, nzfun = 1} & below $10^{-9}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The third row works because the first-order terms $\pm\frac12\Lp\vpar t^2$ cancel in the average. The second row shows that putting the same
+``broadening'' into both halves undoes this. For such an operator it is better to leave the gradient out.
+
+\subsection{What is neglected, and its size}\label{sec:neglected}
+
+At the time $t\sim1/\alpha\kappa$ that matters, the terms kept and dropped have these sizes, with $W/\kappa$ from the table above:
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}llX@{}}
+\toprule
+Term in the phase or amplitude & Size & In the code\\
+\midrule
+$\frac12\Lp\vpar t^2$ & 1 by definition & yes\\
+Mirror force, $\frac14\vperp^2W(\dots)$ & $W/\kappa$ & yes, averaged over $u$ with $u^{2|l|}$ in the matrix and \code{wdot}\\
+Curvature of $B$, $-\frac16l\Omega''\vpar^2t^3$ & $W/\kappa$ & no\\
+Change of $\kpar$, $\frac12(\dd\kpar/\dd s)\,\vpar^2t^2$ & $b\,/(\kappa\ell_k)$ & electrons only, $l=0$, with \code{z2\_electron = 1}\\
+Change of $\vperp$ and $\vpar$ in the amplitudes $A_l$, $B_l$ & $W/\kappa$ & no. Odd in the exchange of the ends, so it cancels to first order in the average\\
+Drifts across flux surfaces, $\nabla n$, $\nabla T$ & & no, here and in the old operator\\
+\bottomrule
+\end{tabularx}
+\end{center}
+Formally the curvature of $B$ and $\dd\kpar/\dd s$ are of the same order as the mirror force, so keeping only the latter is not a consistent expansion to the
+next order. The choice is an empirical one: in the test against full orbits (Sec.~\ref{sec:evidence}) the mirror force reduces the error, and the notes report that
+the second derivative of $B$ did not. In JET all of them are about 1\,\%. In the mirror they are 15 to 25\,\% for the first and the third harmonic. Two places need
+more than any local expansion: a resonance at the minimum of $B$, where $\Lp=0$ and $\Omega''$ decides, and ions that turn close to the
+resonance, where $\vpar\to0$.
+
+For the electrons the term $\frac12(\dd\kpar/\dd s)\vpar^2t^2$ is in the table of Berry 2016, and \code{species\_sums} changes the sign of its argument
+$\dd\kpar/\dd s$ for the source half, for the same reason as above.
+
+\subsection{Relation to the broadening that the code had before}\label{sec:brambilla}
+
+Brambilla (1994, Eq.~9) has the observation half of Eq.~\eqref{eq:dimless} without the mirror force and with $|\gamma|$ instead of a signed $\gamma$. To avoid the
+integral he uses the ordinary $Z$ with an effective wave number. In the present notation the rule of the code with \code{symmetric\_op = 0} is
+\begin{equation}\label{eq:keff}
+k_{\rm eff}=\kpar\,\frac{1+\sqrt{1+4y_0\gamma\,\sgn\kpar}}2,\qquad \gamma=-\frac{\Lp}{2\alpha\kpar^2},\qquad y_0=1.5 .
+\end{equation}
+(This form is for the case where the root is real. Otherwise \code{broadening} changes the sign under the root and of the result.) The root solves a quadratic
+equation, and written in this way its meaning is plain. For $\kpar>0$:
+\begin{equation}
+k_{\rm eff}=\kpar-\tfrac12\Lp t_0,\qquad t_0=\frac{y_0}{\alpha k_{\rm eff}} .
+\end{equation}
+It is the time-dependent wave number $\kpar-\frac12\Lp t$ of Eq.~\eqref{eq:y}, frozen at the time $t_0$ at which the phase mixing $y$ reaches $y_0$. So
+$y_0$ is the amount of phase mixing at which one decides that the ions have lost their phase.
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Effective $Z$ (\code{symmetric\_op = 0}) & Integral \eqref{eq:G}\\
+\midrule
+$|k_{\rm eff}|$ for $\kpar\to0$, on resonance & $\sqrt{y_0}\,\kappa$: $1.22\,\kappa$ (Brambilla: $y_0=1$) & $1.38\,\kappa$\\
+Sign of $\Lp$ & since January 2027; before, $|\Lp|$ in all places & yes\\
+Narrowing side ($\gamma\kpar<0$) & good only for $|\gamma|<0.05$ & yes\\
+Echo, mirror force & no & yes\\
+Number of halves & one & two, with opposite signs\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Two remarks on the papers, for anyone who compares formulas:
+\begin{itemize}
+\item Brambilla's Eq.~12 is printed as $\kpar(\sqrt{1+4\gamma}-1)/2\gamma$. This goes to zero for $\kpar\to0$ and contradicts his Eq.~13. The inverse factor,
+$2\gamma/(\sqrt{1+4\gamma}-1)=\frac12(1+\sqrt{1+4\gamma})$, gives his Eq.~13 and is what the code uses.
+\item Frank, Wright and Bonoli (arXiv:2210.10214v1) expand the phase as $\alpha_n\tau+\beta_n\tau^2$ for $\tau<0$ with
+$\alpha_n=\kpar\vpar+n\Omega-\omega$. The orbit \eqref{eq:sobs} gives
+$\beta_n=\frac12\vpar^2\,\dd\kpar/\dd s+\frac12\vpar\,n\Omega'-\frac14\kpar\vperp^2W$ in this convention. Their Eq.~4 uses the first and the third term for
+$n=0$ and the second for $n>0$, with the coefficients $+\frac12$, $+\frac12$ and $-\frac12$. So the first agrees, the third differs in sign and by a factor of 2, and the second
+in sign. Only version 1 of the preprint was compared.
+\end{itemize}
+
+%======================================================================================================================
+\section{Curl term, artificial terms and the axis}\label{sec:curl}
+
+\paragraph{Curl.} In the continuum $\int\Ev^*\!\cdot\nabla\times\nabla\times\Ev\,\dd V=\int|\nabla\times\Ev|^2\dd V$ is real if $\Ev=0$ at the wall, so this term
+does no work. The old discrete form expands $\nabla\times\nabla\times(U^T\Ev)$ with the product rule, and collocation with smoothed derivatives of $U$ does not obey the
+product rule. The new form discretizes the identity instead. With $K$ the spectral curl of the lab components on the whole grid and $V$ the diagonal matrix of
+the volumes,
+\begin{equation}\label{eq:curl}
+\Ev-\frac1{k_0^2}\,V^{-1}K^HV K\,\Ev,\qquad
+\Imag\Big(\Ev^HV\Ev-\frac1{k_0^2}\big|V^{1/2}K\Ev\big|^2\Big)=0\;\text{ for any }\Ev .
+\end{equation}
+All elements are products of one-dimensional matrices (Appendix~\ref{app:curl}).
+
+\paragraph{Artificial terms.} \code{delta0} and \code{damping} were multiplied into $\sigma$. The average of two non-negative rates $a_1,a_2$ over two modes
+can have a negative eigenvalue (Sec.~\ref{sec:negative}), so averaging them could generate power. They are added separately as
+\begin{equation}
+T(p,q)=\sqrt{\tfrac{R_q}{R_p}}\,\sqrt{c_pc_q}\;\frac1N\sum_{\kv}h(\kv)\,\ee^{\ii\kv\cdot(\rv_p-\rv_q)},\qquad
+\sum_{pq}V_p\Ev_p^*T\Ev_q=N\sum_{\kv}h(\kv)\,\big|(\sqrt{cV}\,\Ev)_{\kv}\big|^2 ,
+\end{equation}
+with $h\ge0$. For \code{delta0}, $h\propto k^2/k_0^2$, and the term absorbs. For \code{damping}, $h$ is a step at the cutoff
+and the term is the inertia of additional cold electrons along $\bv$, which absorbs nothing. These are not the same terms as before, so values tuned for the old
+operator do not carry over. The default and recommended value is \code{delta0 = 0}.
+
+\paragraph{Axis of a mirror.} For $n_\varphi=0$ a smooth vector field has no component perpendicular to $\bv$ at $R=0$. The symmetric form weights each equation with
+$V\propto R$, which is smallest in the first column of points, and the computed field violated the condition there. So for $n_\varphi=0$, and if the grid begins
+at the axis, the two perpendicular equations at $R=\Delta x/2$ are replaced by $E_\alpha=E_\beta=0$ (\code{axis\_condition}). Other $n_\varphi$ have
+conditions as well, which are not in the code.
+
+%======================================================================================================================
+\section{\texttt{wdot} and the quasilinear coefficients}\label{sec:wdot}
+
+\subsection{Both halves join}
+
+Equation~\eqref{eq:pair} says what the absorbed power becomes in terms of modes. Write $T_n=G_n/\ii\alpha$ for the plain time integral. Collecting, in the
+Hermitian part of Eq.~\eqref{eq:levelB}, the terms that depend on the same mode gives
+\begin{result}
+\begin{equation}\label{eq:D}
+D_n(\kpar)=\tfrac12\big[T_n^{\obs}+\overline{T_n^{\src}}\,\big]
+=\tfrac12\Big\langle x^n\int_{-\infty}^{\infty}\!\dd t\;\ee^{\ii\varphi_\obs(t)}\Big\rangle ,
+\end{equation}
+\begin{equation}\label{eq:wdot}
+\dot w=\eps\wps\,\Real\sum_l\int_0^\infty\!\!\dd u^2\ee^{-u^2}\Big[
+\overline{\mathcal A}\sum_{\kv}\ee^{\ii\kv\cdot\rv}(A\,D_0+B\,D_1)+\overline{\mathcal C}\sum_{\kv}\ee^{\ii\kv\cdot\rv}(A\,D_1+B\,D_2)\Big],
+\end{equation}
+\end{result}%
+with $\mathcal A=\sum_{\kv}A\,\ee^{\ii\kv\cdot\rv}$ and $\mathcal C=\sum_{\kv}B\,\ee^{\ii\kv\cdot\rv}$. The brackets $\langle\,\rangle$ are the Maxwellian averages over $x$ and over $u$ of
+Sec.~\ref{sec:gradient}. Equation~\eqref{eq:D} follows from $\varphi_\src(t)=-\varphi_\obs(-t)$: the conjugate source half is the
+observation half continued to negative times.
+
+Without gradients $\frac12\int_{-\infty}^\infty\ee^{\ii\varphi_0t}\dd t=\pi\,\delta(\omega-l\Omega-\kpar\vpar)$, which is the sharp resonance that the code always had. So the sums over modes stay, and
+only the resonance function changes. In the variables of the code, $z_n=\kpar G_n$, this is the replacement
+$\ii\Imag z_n\to\frac12\big[z_n^{\obs}-\overline{z_n^{\src}}\big]$ in \code{both\_halves}. $D_n$ is complex now. Its phase matters, because it multiplies products of different modes.
+
+\subsection{Velocity-resolved: the field along the orbit}
+
+$B$, $C$, $E$ and $F$ need the resonance for each $(\vperp,\vpar)$, before any velocity average. In units of $\kappa$, with $p=\vperp/\alpha$ and $c=W/4\kappa$, the phase is
+\begin{equation}\label{eq:qlphase}
+\varphi=d\,\tau+s\,x\,\tau^2+\tfrac23\,s\,c\,p^2\tau^3-b\,\varsigma(\tau),\qquad \varsigma(\tau)=x\tau+c\,p^2\tau^2 ,
+\end{equation}
+where $-\varsigma/\kappa$ is the position $s(-t)$ of Eq.~\eqref{eq:sobs}. Only the last term contains the mode. Therefore the sum over modes can be done first,
+\begin{equation}\label{eq:orbitfield}
+\frac12\sum_{\kv}E_{\kv}\!\int\!\dd\tau\,\ee^{\ii\varphi}=\frac12\int\!\dd\tau\;\ee^{\ii(d\tau+sx\tau^2+\frac23scp^2\tau^3)}\;\mathcal E\big(\varsigma(\tau)\big),\qquad
+\mathcal E(\varsigma)=\sum_{\kv}E_{\kv}\,\ee^{-\ii b_{\kv}\varsigma},
+\end{equation}
+and $\mathcal E(\varsigma)$ is the field that the ion meets at the distance $-\varsigma/\kappa$ along the field line. It does not depend on the velocity. \code{ql\_gradient.f90} calculates it once per
+point, harmonic and $\vperp$ with an FFT, and then does the integral over $\tau$ for every velocity by interpolation in $\varsigma$. Here the mirror force is kept for each $\vperp$, without the average \eqref{eq:mirror}.
+
+With $S$ the conjugated sum of amplitudes at the point and $T$ the resonant sum \eqref{eq:orbitfield}, both for one harmonic and velocity,
+\begin{equation}
+B\propto\Real(S\,T),\qquad E=B\,\Phi,\qquad C=E/\sin\theta,\qquad F=C\,\Phi,\qquad \Phi=\frac{l\Omega/\omega-\sin^2\theta}{u_\parallel}.
+\end{equation}
+The factors $1/u_\parallel$ are applied after the mapping to the midplane. Modes with $|b|>7$, and all modes with $l=0$, keep the sharp resonance. Times beyond
+$|\tau|=5$ to $7$ are left out, like the echo in the tables, so that matrix, \code{wdot} and the coefficients describe the same particles.
+
+%======================================================================================================================
+\section{How the code does it}\label{sec:code}
+
+\subsection{Tables of \texorpdfstring{$G_n$}{G\_n} (\texttt{gradient\_z.f90})}
+
+For each grid point, each distinct Maxwellian ion species and each harmonic, \code{gradz\_make} tabulates $G_0,G_1,G_2$ over $\kpar$.
+\begin{itemize}
+\item \emph{Nodes:} $b=6\sinh(j\,\Delta/6)$ with $\Delta=0.05$, which is even near zero and logarithmic far out, up to the largest $|\kpar|$ of the grid.
+\item \emph{Time integral:} step $0.15$ in units of $1/\alpha\sqrt{\kpar^2+\kappa^2}$, up to $y^2/4=25$, at most 400 steps. Filon's rule treats the factor
+$\ee^{\ii(\omega-L)t}$ exactly, so the step does not depend on the distance from the resonance.
+\item \emph{One integral for $\pm l$:} $\Lp$ changes sign with $l$, so the integrand of $-l$ at $-b$ is the conjugate of that of $+l$ at $b$. \code{integrals} returns both.
+\item \emph{Interpolation:} \code{gradz} uses cubic polynomials in $j$ and returns $z_n=\kpar G_n$, for the source half at $-\kpar$ with the sign of Eq.~\eqref{eq:halves}.
+\item \emph{Floor:} $\kappa$ (for $l=1$) is at least $2\times10^{-3}$ of the largest $|\kpar|$, to keep the table finite where $W\approx0$.
+\end{itemize}
+
+\subsection{Matrix of level A (\texttt{symmetric\_fill})}
+
+For one grid point $P$, evaluate $\sigma(\rv_P,\kv)$ for all modes and transform its nine elements with FFTs to $s(\rv_P;\mathbf d)$. By Eq.~\eqref{eq:S} this one function is used twice:
+\begin{equation}
+\underbrace{S(P,q)\mathrel{+}=\tfrac12\,s^\obs(\rv_P;\rv_P-\rv_q)}_{\text{a row of the matrix}},\qquad
+\underbrace{S(p,P)\mathrel{+}=\tfrac12\,\frac{R_P}{R_p}\,s^\src(\rv_P;\rv_p-\rv_P)}_{\text{a column of the matrix}} .
+\end{equation}
+With gradients the two halves have different $G_n$, so the evaluation and the FFTs are done twice. The row and the column belong to different processes, and
+\code{mpi\_alltoallv} distributes them. \code{add\_conservative} then adds Eq.~\eqref{eq:curl} and the artificial terms.
+
+\subsection{Level B by iteration (\texttt{level\_b.f90}, \texttt{level\_b\_solve})}\label{sec:algB}
+
+Equation~\eqref{eq:levelB} is a sum of products of a function of $\kv_1$ and a function of $\kv_2$, for each harmonic $l$ and each node $u_i$ of a Gauss--Laguerre quadrature in $u^2$. So the
+current of a \emph{given} field needs no matrix. At each guiding centre $\Rg$:
+\begin{enumerate}
+\item sum over all $\kv_2$: $\;\mathbf S=\sum\ee^{\ii\kv_2\cdot\Rg}(A_2,B_2)^T\;$ and $\;\mathbf S_Z=\sum\ee^{\ii\kv_2\cdot\Rg}\Zl^\obs(k_{\parallel2})(A_2,B_2)^T$;
+\item for every $\kv_1$: add $\;\ee^{-\ii\kv_1\cdot\Rg}(A_1,B_1)^H\big[\Zl^\src(k_{\parallel1})\,\mathbf S+\mathbf S_Z\big]$ with the weight of the node;
+\item after all $\Rg$: transform from $\kv_1$ to $\rv_p$ and divide by $V_p$.
+\end{enumerate}
+The work is points $\times$ modes $\times$ harmonics $\times$ nodes. Building level B as a matrix would cost about as much as one LU factorization for every $l$ and $u_i$. Instead the code factorizes the
+level A matrix $M_A$ and solves $M_B=M_A+\Delta$ with GMRES,
+\begin{equation}
+\big(1+M_A^{-1}\Delta\big)\,\Ev=M_A^{-1}\,\mathbf b,
+\end{equation}
+where $\Delta\Ev$ is the current of level B minus that of level A (\code{level\_difference}). It stops at a residual of $10^{-8}$. The runs of Sec.~\ref{sec:evidence} took 11 (JET) and 36
+(WHAM) iterations. The number of iterations measures how far apart the levels are, it is not a measure of the error.
+
+\subsection{Currents}
+
+\code{wave\_currents} uses the same two halves, without the matrix. The source half of level A is, for each mode, a sum over the source points, followed by a transform back:
+\begin{equation}
+\Jv^\src_p=\frac1{2R_p}\sum_{\kv}\ee^{\ii\kv\cdot\rv_p}\,\frac1N\sum_qR_q\,\sigma^\src(\rv_q,\kv)\cdot\Ev_q\,\ee^{-\ii\kv\cdot\rv_q}.
+\end{equation}
+
+\subsection{Where to find what}
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+Equation & Routine\\
+\midrule
+\eqref{eq:AB}, \eqref{eq:levelB} & \code{level\_b\_point} (\code{level\_b.f90})\\
+\eqref{eq:sigma}, \eqref{eq:s05} & \code{species\_sums}, \code{full\_sigma} (\code{sigma\_kernel.f90})\\
+\eqref{eq:GZ} & \code{zfunctions}; \eqref{eq:keff}: \code{broadening} (\code{zfun\_vec.f90})\\
+\eqref{eq:G}, \eqref{eq:halves} & \code{integrals}, \code{gradz} (\code{gradient\_z.f90}); called from \code{gradient\_tables}, \code{ion\_z}, \code{species\_sums}\\
+\eqref{eq:S} & \code{point\_parts} in \code{symmetric\_fill} (\code{wave\_solver.f90})\\
+\eqref{eq:curl} and artificial terms & \code{add\_conservative}, \code{wave\_artificial}\\
+GMRES, level B minus level A & \code{level\_b\_solve}, \code{difference}, \code{level\_difference}\\
+Currents & \code{wave\_currents}, \code{source\_modes}\\
+\eqref{eq:D} & \code{both\_halves} in \code{mode\_sums} (\code{ql\_kernel.f90})\\
+\eqref{eq:qlphase}, \eqref{eq:orbitfield} & \code{along\_orbit}, \code{field\_on\_orbit}, \code{time\_integral} (\code{ql\_gradient.f90})\\
+$W=\bv\cdot\nabla B/B$ & \code{dlnb} in \code{aorsa2dMain.F}, centred differences, not smoothed\\
+Table of emitted power, $\Ev^*\!\cdot\Jv$, \code{wdot} & \code{power\_balance} in \code{aorsa2dMain.F}\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%======================================================================================================================
+\section{Evidence}\label{sec:evidence}
+
+\paragraph{The equations.} \code{test/physics/derivation\_check.py} was written for this note. It compares the formulas with calculations that do not use them: the amplitudes \eqref{eq:AB}, the limit
+\eqref{eq:GZ}, the tensor \eqref{eq:s05}, the phases \eqref{eq:phiobs} and \eqref{eq:phisrc} against an integrated orbit, the velocity integrals, the symmetries \eqref{eq:halves} and \eqref{eq:D}, the sum rule
+\eqref{eq:sumrule}, the equivalence of Sec.~\ref{sec:equivalence}, the false power \eqref{eq:false}, and the matrix properties \eqref{eq:S} and \eqref{eq:curl} on a small torus grid. All 17 checks pass.
+
+\paragraph{The code against an independent solver.} \code{test/physics/solver.py} solves the same problem from Stix's tensor and full matrices, without gradient terms
+(\code{nzfun = 0}). For \code{test/JET-minority-sym} ($24\times24$ modes, with \code{upshift = 1} and \code{z2\_electron = 0}, so that both solve the same equations) the fields differ by
+$3.9\times10^{-5}$ (level A) and $3.1\times10^{-5}$ (level B), and the powers of the species by at most one unit of the last of six digits. Between the two levels the fields differ by 15\,\%.
+
+\paragraph{The tables.} \code{test/gradient\_z\_check.f90} compares them with direct integration at random points. In seven runs the largest error was between $1.3\times10^{-4}$ and $1.3\times10^{-3}$, where the values are of order 1 to 5.
+
+\paragraph{The gradient terms against full orbits.} \code{test/physics/orbit1d.py} follows ions along the axis of a mirror cell with the full mirror force ($l=1$, small gyroradius, $W=0.16\,\kappa$ at the
+resonance) and compares the power of random wave packets. Errors in \%, and the smallest over the largest eigenvalue of the damping:
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Operator & $|\kpar|<1.3\,\kappa$ & $|\kpar|<3.2\,\kappa$ & Eigenvalue\\
+\midrule
+One point, no gradients & 30.6 & 37.5 & $-0.264$\\
+Average, no gradients & 29.0 & 32.9 & $-0.069$\\
+Average, always broader (old $|\Lp|$) in both halves & 19.6 & 35.7 & $-0.008$\\
+Average, gradient with the same signs & 11.2 & 22.6 & $-0.117$\\
+Average, opposite signs & 2.6 & 18.2 & $-0.060$\\
+\textbf{The same with the mirror force (\code{nzfun = 1})} & \textbf{1.5} & \textbf{8.9} & $\mathbf{-0.014}$\\
+Full orbits & & & $-0.016$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Here the average without gradients is hardly better than one point, unlike in Sec.~\ref{sec:equivalence}. These packets contain many modes with $|\kpar|<\kappa$, for which the expansion \eqref{eq:trapez} fails. This is
+the practical reason for \code{nzfun = 1}.
+
+\paragraph{Full runs.} Power in \% of the emitted power, $\Ev^*\!\cdot\Jv$\,/\,\code{wdot}, for \code{examples/JET-minority} at $32\times32$ modes ($n_\varphi=-27$, D at its second harmonic, H at the fundamental) and
+\code{test/WHAM-mirror} at $16\times32$ modes ($n_\varphi=1$, sum of its six deuterium species):
+\begin{center}\small
+\begin{tabular}{@{}cc@{\hspace{1.5em}}rrrr@{\hspace{1.5em}}rrr@{}}
+\toprule
+&&\multicolumn{4}{c}{JET-minority}&\multicolumn{3}{c}{WHAM-mirror}\\
+\cmidrule(r){3-6}\cmidrule{7-9}
+\code{sym.} & \code{nzfun} & e & D & H & sum & e & D & sum\\
+\midrule
+0 & 0 & 9.3 / 7.0 & 3.3 / 11.5 & 89.3 / 95.5 & 101.9 & 137 / 586 & 4.5 / 1142 & 141.9\\
+0 & 1 & 9.0 / 6.9 & 3.5 / 10.2 & 88.9 / 91.6 & 101.4 & 18.9 / 272 & 158 / 203 & 177.2\\
+1 & 0 & 7.2 / 6.7 & 5.3 / 11.9 & 85.3 / 85.3 & 100.0 & 11.6 / 24.8 & 82.0 / 300 & 100.0\\
+1 & 1 & 7.5 / 7.0 & 5.3 / 13.2 & 84.9 / 84.5 & 100.0 & 6.0 / 28.9 & 88.2 / 867 & 100.0\\
+2 & 0 & 7.2 / 6.7 & 9.8 / 9.8 & 80.9 / 81.1 & 100.0 & 17.3 / 19.4 & 75.6 / 74.7 & 100.0\\
+2 & 1 & 7.4 / 6.9 & 10.8 / 10.7 & 79.6 / 79.5 & 100.0 & 6.6 / 7.4 & 89.8 / 89.0 & 100.0\\
+\bottomrule
+\end{tabular}
+\end{center}
+(The sum is that of $\Ev^*\!\cdot\Jv$, for \code{sym.} 1 and 2 with the power of the artificial terms, 2 to 7\,\%.) The table shows the two properties of Sec.~\ref{sec:onepage} separately. With level A the sum is exact,
+but D has different powers in both columns, by a factor of 2.2 to 2.5 in JET and of 4 to 10 in the mirror. Level B closes this gap. The fundamental of H agrees already with level A, as Sec.~\ref{sec:AvsB} predicts.
+The electrons have level A also in the last two rows, where their two powers still differ by 6 to 12\,\%.
+
+These are consistency checks. They show that the equations of this note are solved, and not that a run is converged. WHAM-mirror in particular is a cavity next to a sharp resonance, and its power split changes with the grid and the
+frequency.
+
+%======================================================================================================================
+\section{Limits}\label{sec:limits}
+
+\subsection{The damping is not always positive}\label{sec:negative}
+
+Equation~\eqref{eq:positive} is a property of complete orbits. In a local form two modes enter with the matrix
+\begin{equation}
+\begin{pmatrix}D_1&\frac12(D_1+D_2)\\\frac12(D_1+D_2)&D_2\end{pmatrix},\qquad \det=-\tfrac14(D_1-D_2)^2\le0 ,
+\end{equation}
+so at a single point there is always a combination of two modes that gains energy, unless both are damped equally. Integrated over the layer most of this cancels, but not all: a field with a wide spectrum of $\kpar$ can still be amplified.
+This holds for levels A and B, for \code{wdot} and for the quasilinear coefficients, and it does not show in the power balance. It is also why $B$ and $F$ can be negative at some velocities. The gradient terms help: in the table of orbits the smallest eigenvalue, relative to the largest, goes from $-0.069$ without gradients to
+$-0.060$ with the change of $\Omega$ and to $-0.014$ with the mirror force as well. The full orbits, which cannot
+give a gain, have $-0.016$ on the same grid. So differences of this size are below the resolution of the test.
+
+\subsection{What is not in the model}
+
+\begin{itemize}
+\item \textbf{Species with a CQL3D distribution} have level A and no gradient terms. If a species changes from Maxwellian to CQL3D in an iteration, its resonances change too.
+\item \textbf{Electrons} have level A, no mirror force, and the sharp resonance in \code{wdot}.
+\item \textbf{The mirror factor} \eqref{eq:mirror} in the matrix and in \code{wdot} uses the weight of small gyroradii, although the Bessel functions are kept to all orders.
+\item \textbf{$\Omega''$ and $\dd\kpar/\dd s$ of the ions}, the resonance at a minimum of $B$, and ions that turn near the resonance (Sec.~\ref{sec:neglected}).
+\item \textbf{Ions that return to the resonance in phase.} Every form above assumes that an ion forgets its phase before it comes back.
+\item \textbf{The axis.} The conductivity uses $k_\varphi=n_\varphi/R$ as a plane wave, which is not valid within about one gyroradius of $R=0$.
+\end{itemize}
+
+\subsection{Which setting to use}
+
+\begin{itemize}
+\item \code{symmetric\_op = 2}, \code{nzfun = 1}: for a mirror, and wherever ions absorb at the second or a higher harmonic.
+\item \code{symmetric\_op = 1}, \code{nzfun = 1}: enough for absorption at the fundamental, and faster.
+\item \code{nzfun = 0}: for comparisons, and if all species have to be treated alike next to one with a CQL3D distribution.
+\item In all cases compare the two columns of the block ``Power balance'' in \code{out15} for each species before using $B$, $C$, $E$ and $F$.
+\end{itemize}
+
+%======================================================================================================================
+\appendix
+\section{Integrals over \texorpdfstring{$u$}{u} and the tensor}\label{app:weber}
+
+Let $J=J_l(\xi u)$ with $\xi=\kperp\rho$, $J^\pm=\frac12(J_{l-1}\pm J_{l+1})$ and $\lambda=\xi^2/2$. The recurrence relations give $uJ^+=lJ/\xi$ and $J^-=J'$. Weber's integral is
+\begin{equation}
+\int_0^\infty\!\dd u^2\,\ee^{-u^2}J_l^2(\xi u)=\ee^{-\lambda}I_l(\lambda)=\Lambda_l .
+\end{equation}
+Differentiating it with respect to $\xi$ gives the mixed products. All integrals have the weight $\dd u^2\,\ee^{-u^2}$:
+\begin{equation}
+\begin{aligned}
+\textstyle\int u^2(J^+)^2&=\frac{l^2}{2\lambda}\Lambda_l, &
+\textstyle\int u^2J^+J^-&=\tfrac l2\Lambda_l', &
+\textstyle\int u^2(J^-)^2&=\frac{l^2}{2\lambda}\Lambda_l-\lambda\Lambda_l',\\
+\textstyle\int uJ^+J&=\frac l\xi\Lambda_l,&
+\textstyle\int uJ^-J&=\tfrac\xi2\Lambda_l', &
+\Lambda_l'&=\tfrac12(\Lambda_{l-1}+\Lambda_{l+1})-\Lambda_l .
+\end{aligned}
+\end{equation}
+In terms of $E_\alpha$ and $E_\beta$, Eq.~\eqref{eq:AB} reads
+\begin{equation}
+A_l=u\,\ee^{\ii l\phi}\big[(J^+\cos\phi-\ii J^-\sin\phi)\,E_\alpha+(J^+\sin\phi+\ii J^-\cos\phi)\,E_\beta\big].
+\end{equation}
+Two examples for the use in Eq.~\eqref{eq:Bhom} with $\kv_1=\kv_2$:
+\begin{align}
+\sigma_{\alpha\alpha}&=2c_0\sum_lG_0\int u^2\big[(J^+)^2\cos^2\phi+(J^-)^2\sin^2\phi\big]
+=c_0\sum_lG_0\Big[\frac{l^2}\lambda\Lambda_l-\rho^2k_\beta^2\Lambda_l'\Big],\\
+\sigma_{\alpha\beta}&=2c_0\sum_lG_0\int u^2\big[\big((J^+)^2-(J^-)^2\big)\cos\phi\sin\phi+\ii J^+J^-\big]
+=c_0\sum_lG_0\Lambda_l'\big[\rho^2k_\alpha k_\beta+\ii l\big],
+\end{align}
+which are $s_1+s_0k_\beta^2$ and $s_2-s_0k_\alpha k_\beta$. The code adds the harmonics $l$ and $-l$ together, because they have the same $\Lambda_l$.
+
+\section{Elements of the conservative curl}\label{app:curl}
+
+$G_x(i,i')$ and $G_y(j,j')$ are the matrices of $\partial/\partial x$ and $\partial/\partial y$ between grid points, $p=(i,j)$, $q=(i',j')$, and the components are those of the lab frame $(x,y,\varphi)$. The curl is
+\begin{equation}
+K=\begin{pmatrix}0&-\ii k_\varphi&\partial_y\\\ii k_\varphi&0&-\frac1R\partial_xR\\-\partial_y&\partial_x&0\end{pmatrix},
+\end{equation}
+and the elements of $C=V^{-1}K^HVK$ are
+\begin{equation}
+\begin{aligned}
+C_{xx}&=\delta_{ii'}(G_y^HG_y)_{jj'}+k_\varphi^2\delta_{pq}, &
+C_{xy}&=-(G_y)^*_{j'j}(G_x)_{ii'},\\
+C_{yy}&=\delta_{jj'}\tfrac1{R_i}(G_x^HRG_x)_{ii'}+k_\varphi^2\delta_{pq}, &
+C_{yx}&=-\tfrac{R_{i'}}{R_i}(G_y)_{jj'}(G_x)^*_{i'i},\\
+C_{\varphi\varphi}&=\delta_{ii'}(G_y^HG_y)_{jj'}+\delta_{jj'}R_{i'}(G_x^HR^{-1}G_x)_{ii'}, &&\\
+C_{x\varphi}&=\ii k_\varphi(i)\tfrac{R_{i'}}{R_i}\delta_{jj'}(G_x)_{ii'}, &
+C_{\varphi x}&=-\ii k_\varphi(i')\,\delta_{jj'}(G_x)^*_{i'i},\\
+C_{y\varphi}&=\ii k_\varphi\,\delta_{ii'}(G_y)_{jj'}, &
+C_{\varphi y}&=-\ii k_\varphi\,\delta_{ii'}(G_y)^*_{j'j}.
+\end{aligned}
+\end{equation}
+The unknowns of the code are local components, so $C$ is multiplied by $U^T(q)$ from the right.
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+{\small
+\begin{itemize}[leftmargin=1.2em]
+\item L. A. Berry et al., Phys.\ Plasmas 23, 102504 (2016): $\dd\kpar/\dd s$ for electrons.
+\item M. Brambilla, Phys.\ Lett.\ A 188, 376 (1994): integral with the gradient of $\Omega$, effective $\kpar$.
+\item S. J. Frank, J. C. Wright, P. T. Bonoli, arXiv:2210.10214v1 (2022): expansion of the phase for any distribution.
+\item E. F. Jaeger et al., Phys.\ Plasmas 8, 1573 (2001): AORSA, one-point conductivity.
+\item E. F. Jaeger et al., Nucl.\ Fusion 46, S397 (2006): \code{wdot} and the quasilinear coefficients.
+\item D. Smithe et al., Phys.\ Rev.\ Lett.\ 60, 801 (1988): origin of the broadening. Not in \code{doc/papers} and not read for this note.
+\end{itemize}}
+\end{document}
