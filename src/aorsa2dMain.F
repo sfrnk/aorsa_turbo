@@ -28,9 +28,8 @@
       use dist_kernel, only: dist_can_do
       use sigma_mod
       use electron_ztable
+      use ono_dispersion_mod, only: ono_dispersion
       use text_io
-
-      use profile_mod
 
       use prof_mod
 
@@ -91,7 +90,6 @@
       integer  :: nxmx, nymx, nlmx, nkldim1, nkldim2, nkl, nkl1, nkl2
       integer nmax, mmax
       real  :: a1, psil
-      real :: rt_init, b0_init
 
       integer  :: ndfmax, nd, izoom1, izoom2, jzoom1, jzoom2
       integer :: nrow
@@ -172,6 +170,15 @@
 
       integer :: nsum
 
+*     major radius and field on the axis, height of the box
+      real :: rt, b0, ymax
+*     grid point whose matrix row is checked and whose lines are printed
+      integer :: idiag, jdiag
+      logical :: use_new_z2, use_fourier_z2
+
+*     power to which each mode is scaled, temperatures of iprofile = 5, 6
+      real :: prfin_mode, t_state(nrho_max, 0:6)
+
       real  :: xn_maj(ndim), xn_min(ndim)
 
       !JCW Fix number of flux surfaces for quantities
@@ -210,8 +217,6 @@
       complex, dimension(:,:), allocatable :: xx, yy
 
       real :: dldb_tot12(nxmx, nymx)
-
-      integer  :: mask(nxmx, nymx)
 
 *     rotation from the lab frame (x, y, phi) to (alpha, beta, b) at
 *     (i, j), row alpha, beta or b; and its derivatives: x, y, xx, yy, xy
@@ -395,7 +400,7 @@
       real :: re_acold, rho_giv, the_giv, isq2
 
       real, dimension(:,:), allocatable :: spx, spy, spz, bmod2, rhom1,
-     &   bxn, byn, bzn, pressi, muhat, nu_star, ipsi, gradprlb, zeff,
+     &   bxn, byn, bzn, pressi, muhat, nu_star, ipsi, gradprlb,
      &   dlnb,
      &   rho_pol2d, psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a,
      &   reomg2a, reomg3a, ntilda_e_real, reomglha
@@ -568,7 +573,7 @@ c     &         itable,jtable,ntable,mtable
      &   bmod2(nxmx, nymx), rhom1(nxmx, nymx), bxn(nxmx, nymx),
      &   byn(nxmx, nymx), bzn(nxmx, nymx), pressi(nxmx, nymx),
      &   muhat(nxmx, nymx), nu_star(nxmx, nymx), ipsi(nxmx, nymx),
-     &   gradprlb(nxmx, nymx), zeff(nxmx, nymx), rho_pol2d(nxmx, nymx),
+     &   gradprlb(nxmx, nymx), rho_pol2d(nxmx, nymx),
      &   dlnb(nxmx, nymx),
      &   psi_pol2d(nxmx, nymx), drhodr(nxmx, nymx), drhodz(nxmx, nymx),
      &   dthedr(nxmx, nymx), dthedz(nxmx, nymx), reomg1a(nxmx, nymx),
@@ -657,35 +662,27 @@ c     only set at interior points with rho below rhomax
       call profend('mpi_init')
       call default_threads
       call profstart('initialization')
+      call blacs_pinfo( myid, nproc )
       open(unit=63, file='aorsa2d.in',
      &          status='old', form='formatted')
-      rewind(63)
-
-*     ------------------------
-*     Read namelist input data
-*     ------------------------
-      read (63, aorsa2din)
+      call read_inputs(63, nproc, myid .eq. 0)
+      close(63)
 
 *     symmetric operator (doc/symmetric_operator.md): nzfun = 1 selects
 *     the gradients of B along the field lines, with opposite signs in
 *     the two halves of the average. No broadening in either case
       sym_op = symmetric_op
       if (sym_op .ne. 0) then
-         if (sym_op .ne. 1 .and. sym_op .ne. 2) stop
-     &      'symmetric_op has to be 0, 1 or 2 (3 is reserved)'
-         if (use_new_wdot)
-     &      stop 'symmetric_op needs use_new_wdot = .false.'
-         if (nzfun .gt. 1 .or. odd_order .ne. 0 .or. isigma .eq. 0
+         if (nzfun .gt. 1 .or. odd_order .ne. 0
      &       .or. z2_electron .eq. 2 .or. eta_slo .ne. 0.0)
      &      stop 'symmetric_op: not with nzfun > 1, odd_order,
-     & isigma = 0, z2_electron = 2 or slowing-down ions'
+     & z2_electron = 2 or slowing-down ions'
          sym_grad = nzfun .eq. 1
          nzfun = 0
       end if
 
 *     inputs by species. The density of ion 1 follows from neutrality
-      ndist_sp = [ndiste, ndisti1, ndisti2, ndisti3, ndisti4, ndisti5,
-     &            ndisti6]
+      ndist_sp = [0, ndisti1, ndisti2, 0, 0, 0, 0]
       z_sp = [-1.0, z1, z2, z3, z4, z5, z6, z_slo]
       amu_sp = [0.0, amu1, amu2, amu3, amu4, amu5, amu6, amu_slo]
       xnc_sp = [xn0, 0.0, xn2, xn3, xn4, xn5, xn6, xnslo]
@@ -703,17 +700,6 @@ c     only set at interior points with rho below rhomax
 *     density over that of the electrons; 1 and 2 are set below
       eta_sp = [1.0, 0.0, 0.0, eta3, eta4, eta5, eta6, eta_slo]
 
-! DLG - check to make sure the problem size you are running is <= the
-! compile time parameters, i.e.,
-
-      if (nmodesx .gt. nmodesmax .or. nmodesy .gt. mmodesmax) then
-        stop 'ERROR - nmodesx and nmodesy must be <= nmodesmax and '//
-     &        'mmodesmax respectively (see src/size_mode.f90)'
-      end if
-
-      rt_init = rt
-      b0_init = b0  !JCW value only from namelist at this point
-
       if (z2_electron .eq. 0) then
          use_new_z2 = .false.
          use_fourier_z2 = .false.
@@ -729,37 +715,14 @@ c     only set at interior points with rho below rhomax
          use_fourier_z2 = .true.
       end if
 
-      if (eqdsk_special .ne. 0) stop
-     &   'eqdsk_special: the special equilibrium was removed'
-
-*     -------------------------------------------
-*     Set the remainder of the nphi_array to zero
-*     -------------------------------------------
-      do i = nphi_number + 1, nphimx
-         nphi_array(i) = 0.0
-      end do
-
-*     ---------------------------------------------------------
-*     if (nphi_number .gt. 1), set prfin=0.0 so that pscale=1.0
-*     ---------------------------------------------------------
-      if(nphi_number .gt. 1) prfin=0.0
+*     with several modes only their sum is scaled to prfin
+      prfin_mode = prfin
+      if (nphi_number .gt. 1) prfin_mode = 0.0
 
       idiag = nmodesx / 2
       jdiag = nmodesy / 2
 
-!      idiag = 104  !bad assumes certain problem size
-!      jdiag = 90
-
       nbessj = lmax + 2
-
-      call blacs_pinfo( myid, nproc )
-      if (nproc .lt. 1) then
-         write(6,*) '** blacs_pinfo returns:myid,nproc',myid,nproc
-         write(15,*) '** blacs_pinfo returns:myid,nproc',myid,nproc
-         stop '** blacs not setup '
-      else if (nproc .ne. nprow*npcol) then
-         stop '** nproc is not equal to nprow*npcol '
-      endif
 
 #ifdef DEBUG
       write(*,*) 'myid', myid
@@ -935,7 +898,7 @@ c      jequat  = nnodey / 2
          xkphi0 = 1.0e-10
          xkphia = 1.0e-10
       else
-         xkphi0 = nphi / (rt_init+1.e-5)  !JCW fix better. cylindrical equations at the origin
+         xkphi0 = nphi / 1.68
          xkphia = nphi / (rant+1e-5)
       end if
 
@@ -1050,7 +1013,6 @@ c      jequat  = nnodey / 2
          write (u, 7014) lmax
          write (u,17014) lmaxe
 
-         write (u, 7015) ibessel
          write (u, 7115) nzfun
          write (u, 71160) xnuome
          write (u, 71161) xnuomi
@@ -1059,10 +1021,7 @@ c      jequat  = nnodey / 2
          write (u, 1321) wphase
          write (u, 1323) vthe
          write (u, 1021) rnz
-         write (u, 1882) rt_init
-         write (u, 1822) aplasm
          write (u, 1823) rant
-         write (u, 1889) b0_init
          write (u, 6813) xn0
          write (u, 1813) xn1
          write (u, 1814) xn2
@@ -1075,12 +1034,8 @@ c      jequat  = nnodey / 2
          write (u, 1322) vphase
          write (u, 1323) vthe
          write (u, 1714) xk0
-         write (u, 1016) xnuead
-         write (u, 1017) xnu1ad
-         write (u, 1018) xnu2ad
          write (u, 1020) nnodex, nnodey
 
-         write (u, 7113) nwdot
          write (u, *) "iprofile = ", iprofile
          write (u, *) "psilim = ", psilim
          end do
@@ -1103,8 +1058,6 @@ c      jequat  = nnodey / 2
 *     Flux surfaces from EQDSK (ga version)
 *------------------------------------------
       call blacs_barrier(icontxt, 'All')
-
-      if(igeom .eq. 5) then
 
          call profstart('eqdsk_setup')
          call eqdsk_setup(myid, eqdsk, nmodesx, nmodesy,
@@ -1213,7 +1166,7 @@ c      jequat  = nnodey / 2
                btau(i,j) = sqrt(bxn(i,j)**2 + byn(i,j)**2)
                bpol(i,j) = btau(i,j) * bmod(i,j)
                bzeta(i,j) = bzn(i,j)
-               if (eqtype=='mirror' .or. eqtype=='dipole') then !JCW mirror
+               if (eqtype=='mirror') then
                   if (abs(byn(i,j)) > 1.e-6) then
                      pitch(i,j) = bxn(i,j)/byn(i,j)
                   else
@@ -1230,175 +1183,6 @@ c      jequat  = nnodey / 2
                urot(i,j,:,:) = rotation([bxn(i,j), byn(i,j), bzn(i,j)])
             end do
          end do
-
-      end if
-*     -------------------
-*     End of igeom .eq. 5
-*     -------------------
-
-c----------------------------------------------------
-c     Solovev flux surfaces with analytic derivatives:
-c----------------------------------------------------
-      if(igeom .eq. 2)then
-
-         psi_lim = xiota0 * b0 / 2.0 *
-     &       ( (rlim**2 - rt**2)**2 / 4. / rt**2 )
-
-         do j = 1, nnodey
-            do i = 1, nnodex
-               psi1 = b0 * xiota0 / 2. *
-     1             ((capr(i) * y(j) / rt / ekappa)**2
-     1             + (capr(i)**2 - rt**2)**2 / 4. / rt**2 )
-
-               psi(i,j) = psi1 / psi_lim
-               if(psi(i,j) .eq. 0.0)psi(i,j) = 1.0e-10
-
-               rho(i,j) = sqrt(psi(i,j))
-
-               dxpsi = b0 * xiota0 / (2. * psi_lim) *
-     &             (2. * capr(i) * (y(j) / rt / ekappa)**2
-     &             + (capr(i)**2 - rt**2) * capr(i) / rt**2 )
-
-               dxxpsi = b0 * xiota0 / (2. * psi_lim) *
-     &             (2. * (y(j) / rt / ekappa)**2
-     &             + 3.0 * capr(i)**2 / rt**2 - 1.0 )
-
-               dxypsi = b0 * xiota0 / psi_lim *
-     &             2.0 * capr(i) * y(j) / (rt * ekappa)**2
-
-               dypsi = b0 * xiota0 / psi_lim *
-     &             capr(i)**2 * y(j) / (rt * ekappa)**2
-
-               dyypsi = b0 * xiota0 / psi_lim *
-     &                       (capr(i) / rt / ekappa)**2
-
-               denom = ekappa / 2. / capr(i) *(capr(i)**2 - rt**2)
-               if(y(j) .ne. 0.0 .or. denom .ne. 0.0) then
-                  theta0(i,j) = atan2(y(j), denom)
-                  if(theta0(i,j) .ge. 0.0) theta(i,j) = theta0(i,j)
-                  if(theta0(i,j) .lt. 0.0) theta(i,j) =
-     1                                       theta0(i,j) + twopi
-               end if
-
-               bx(i,j) = -b0 * xiota0 * capr(i) * y(j)
-     1             / rt**2 / ekappa**2
-               by(i,j) = xiota0 * b0 / 2.0 *
-     1                ( 2.0 * y(j)**2 / rt**2 / ekappa**2
-     1                 + capr(i)**2 / rt**2 - 1.0)
-
-               gaussian =  exp(-psi(i,j) / psipne)
-
-c--            use for regular runs (default):
-               if (iqprof .eq. 1)then
-                  frho = gaussian
-                  dxfrho = - frho / psipne * dxpsi
-                  dyfrho = - frho / psipne * dypsi
-                  dxxfrho = dxfrho**2 / frho - frho / psipne * dxxpsi
-                  dyyfrho = dyfrho**2 / frho - frho / psipne * dyypsi
-                  dxyfrho = dxfrho * dyfrho / frho
-     &                                        - frho / psipne * dxypsi
-               end if
-
-c--            use for TAE modes:
-               if (iqprof .eq. 2)then
-                  frho = gaussian**(0.5)
-               end if
-
-               bx(i,j) = bx(i,j) * frho
-               by(i,j) = by(i,j) * frho
-               bz(i,j) = b0 * rt / capr(i)
-
-*              derivatives of B: x, y, xx, yy, xy
-               db(1,1) = bx(i,j) * (1. / capr(i) + dxfrho / frho)
-
-               db(1,2) = - b0 * xiota0 * capr(i)
-     &             / rt**2 / ekappa**2 * frho + bx(i,j) / frho * dyfrho
-
-               db(1,3) = db(1,1)**2 / bx(i,j)
-     &            + bx(i,j) * (-1.0 / capr(i)**2
-     &            - (dxfrho / frho)**2 + dxxfrho / frho)
-
-               db(1,4) = - b0 * xiota0 * capr(i)
-     &             / rt**2 / ekappa**2 * dyfrho
-     &             + db(1,2) * dyfrho / frho
-     &             + bx(i,j) * (- dyfrho**2 / frho**2 + dyyfrho / frho)
-
-               db(1,5) = db(1,1) * db(1,2) / bx(i,j) + bx(i,j) * (
-     &            - dxfrho * dyfrho / frho**2 + dxyfrho / frho)
-
-               db(2,1) = xiota0 * b0 * capr(i) / rt**2 * frho
-     &                                       + by(i,j) / frho * dxfrho
-               db(2,2) = xiota0 * b0 * 2.0 * y(j) / rt**2
-     &                    / ekappa**2 * frho + by(i,j) / frho * dyfrho
-
-               db(2,3) =  xiota0 * b0 / rt**2
-     &            * (frho + capr(i) * dxfrho)
-     &            + db(2,1) * dxfrho / frho  + by(i,j) *
-     &                        ( - (dxfrho / frho)**2  + dxxfrho / frho)
-               db(2,4) =  xiota0 * b0 * 2.0 / rt**2 / ekappa**2
-     &                * (frho + y(j) * dyfrho) + db(2,2) * dyfrho / frho
-     &            + by(i,j) * (- (dyfrho / frho)**2  + dyyfrho / frho)
-               db(2,5) =  xiota0 * b0 * capr(i) / rt**2 * dyfrho +
-     &             db(2,2) * dxfrho / frho + by(i,j) *
-     &                (- dxfrho * dyfrho / frho**2  + dxyfrho / frho)
-
-               db(3,1) = - bz(i,j) / capr(i)
-               db(3,3) = - db(3,1) / capr(i) + bz(i,j) / capr(i)**2
-               db(3,2) = 0.0
-               db(3,4) = 0.0
-               db(3,5) = 0.0
-
-               bmod(i, j) = sqrt(bx(i, j)**2 + by(i, j)**2
-     1                      + bz(i, j)**2)
-
-               dxdth(i, j) = - y(j) / ekappa
-               dzdth(i, j) = ekappa * (capr(i)**2 - rt**2) /
-     1            (2. *capr(i)) + y(j)**2 / (capr(i) * ekappa)
-               xntau(i, j) = sqrt(dxdth(i, j)**2 + dzdth(i, j)**2)
-               if(xntau(i,j) .eq. 0.0)xntau(i,j) = 1.0e-08
-
-               btau(i,j) = 1.0 / xntau(i, j) *
-     1               (dxdth(i, j) * bx(i, j) + dzdth(i, j) * by(i, j))
-     1               / bmod(i,j)
-               bpol(i,j) = btau(i,j) * bmod(i,j)
-               bzeta(i,j) = bz(i,j) / bmod(i,j)
-
-               bxn(i,j) = bx(i,j) / bmod(i,j)
-               byn(i,j) = by(i,j) / bmod(i,j)
-               bzn(i,j) = bz(i,j) / bmod(i,j)
-
-               xiota(i,j) = btau(i,j)/ bzeta(i,j) * capr(i) / xntau(i,j)
-               if(xiota(i,j) .eq. 0.0) xiota(i,j) = 1.0e-06
-               qsafety(i,j) = 1.0 / xiota(i,j)
-
-c               if(j .eq. jequat)write(6, 1312) i, capr(i), btau(i,j),
-c     1             bzeta(i,j)
-
-               urot(i,j,:,:) = rotation([bxn(i,j), byn(i,j), bzn(i,j)])
-               durot(i,j,:,:,:) = rotation_derivatives(
-     &            [bx(i,j), by(i,j), bz(i,j)], db)
-
-*              Gradient of B along B
-               gradprlb(i,j) = (bxn(i,j) * sum(db(:,1) * urot(i,j,3,:))
-     &                        + byn(i,j) * sum(db(:,2) * urot(i,j,3,:)))
-               if (nzfun .eq. 0) gradprlb(i,j) = 0.0
-
-               drhodx = 0.5 / sqrt(psi(i,j)) * dxpsi
-               drhody = 0.5 / sqrt(psi(i,j)) * dypsi
-
-               gradrho = sqrt(drhodx**2 + drhody**2)
-               if (gradrho .eq. 0.0) gradrho = 1.0e-08
-
-               rhohatx(i,j) = drhodx / gradrho
-               rhohaty(i,j) = drhody / gradrho
-
-            end do
-         end do
-
-      end if
-*     --------------------------------------------
-*     End of igeom .eq. 2 and analytic derivatives
-*     --------------------------------------------
 
       xwleft = rwleft - rt
       xwright = rwright - rt
@@ -1506,14 +1290,6 @@ c      akprl_min = abs(nphi / rt)
       drdx(nnodex) = (capr(nnodex) - capr(nnodex -1)) / dx
       d2rdx2(nnodex) = 0.0
 
-      if(rzoom1 .eq. 0.0)rzoom1 = capr(1)
-      if(rzoom2 .eq. 0.0)rzoom2 = capr(nnodex)
-
-      izoom1 = int((rzoom1 - rwleft - dx / 2.0) / dx) + 1
-      izoom2 = int((rzoom2 - rwleft - dx / 2.0) / dx) + 1
-c      write(6, 1312) izoom1
-c      write(6, 1312) izoom2
-
 *     -----------------------------------
 *     Define y mesh: y(j), yprime(j)
 *     -----------------------------------
@@ -1530,17 +1306,8 @@ c--      Note: the code gives slightly smoother results with dy/2.0 added
 c         write(6, 1312)j, y(j), yprime(j)
       end do
 
-      if(yzoom1 .eq. 0.0)yzoom1 = ybottom
-      if(yzoom2 .eq. 0.0)yzoom2 = ytop
-
-      jzoom1 = int((yzoom1 - ybottom - dy / 2.0) / dy) + 1
-      jzoom2 = int((yzoom2 - ybottom - dy / 2.0) / dy) + 1
-
       jdisp = int((ydisp - ybottom - dy / 2.0) / dy) + 1
       if(myid==0)write(6, *)  "ydisp = ", ydisp, "jdisp = ", jdisp
-
-c      write(6, 1312) jzoom1
-c      write(6, 1312) jzoom2
 
 *--------------------------------------
 *     find jmid = j in equatorial plane
@@ -1632,8 +1399,6 @@ c           if(myid==0)write(6,*)n, m, capr_flux(n,m), xj
 
       delta = sqrt(dx**2 + dy**2)
 
-      xant = rant - rt !not used
-
       antang_rad = antang / 180. * pi
       sin_antang = sin(antang_rad)
       cos_antang = cos(antang_rad)
@@ -1644,10 +1409,6 @@ c--   note curden is in Amps per meter of toroidal length (2.*pi*rt).
       xjantx = curdnx / dx
       xjanty = curdny / dx
       xjantz = curdnz / dx
-
-      xjant=sqrt(xjantx**2 + xjanty**2 + xjantz**2) !not used
-
-      rlim   = rt + alim
 
 *     ----------------------------------------
 *     Set up r mesh for circular flux surfaces
@@ -1808,10 +1569,7 @@ c         end do
 *     Antenna current
 *     ---------------
 
-      theta_antr = theta_ant / 180. * pi
-
       dpsiant = dpsiant0
-      dthetant = dthetant0 / 360. * twopi
       yant_max = antlen / 2.0
 
       if (.not. allocated(shape_ant)) allocate(shape_ant(nxmx, nymx))
@@ -1827,8 +1585,7 @@ c         end do
          if (k==1 .and. curved_ant) psiant = psi(iant, jant)
       end if
 
-      if (i_antenna .eq. 0 .or. i_antenna .eq. 1)
-     &   call antenna_shape(yant(k), shape_ant)
+      call antenna_shape(yant(k), shape_ant)
 
       do i = 1, nnodex
          do j = 1, nnodey
@@ -1841,43 +1598,16 @@ c         end do
             gradpsi = sqrt(dpsidx**2 + dpsidy**2)
             if (gradpsi .le. 1.0e-06)gradpsi = 1.0e-06
 
-            delta_theta = theta0(i,j) - theta_antr
-            gaussantth = exp(-delta_theta**2 / dthetant**2) !JCW not presently used
+            Ix = - dpsidy / gradpsi * cos_antang
+            Iy =   dpsidx / gradpsi * cos_antang
+            Iz =   sin_antang
 
-            if(i_antenna .eq. 0 .or. i_antenna .eq. 1) then
-
-               Ix = - dpsidy / gradpsi * cos_antang
-               Iy =   dpsidx / gradpsi * cos_antang
-               Iz =   sin_antang
-
-               xjx(i,j) = xjx(i,j)+xjantx * shape_ant(i,j) *
-     &             Ix * exp(zi*phaseant(k))*ampant(k)
-               xjy(i,j) = xjy(i,j)+xjanty * shape_ant(i,j) * 
-     &             Iy * exp(zi*phaseant(k))*ampant(k)
-               xjz(i,j) = xjz(i,j)+xjantz * shape_ant(i,j) * 
-     &             Iz * exp(zi*phaseant(k))*ampant(k)
-            end if
-
-            if(i_antenna .eq. 2) then
-               call random_number(ranval)
-               xjx(i,j) = 0
-               xjy(i,j) = ranval * 1.0e-06
-               xjz(i,j) = 0
-            end if
-
-            if(i_antenna .eq. 3) then
-               call random_number(ranval)
-               xjx(i,j) = ranval * 1.0e-06
-               xjy(i,j) = 0
-               xjz(i,j) = 0
-            end if
-
-            if(i_antenna .eq. 4) then
-               call random_number(ranval)
-               xjx(i,j) = 0
-               xjy(i,j) = 0
-               xjz(i,j) = ranval * 1.0e-06
-            end if
+            xjx(i,j) = xjx(i,j)+xjantx * shape_ant(i,j) *
+     &          Ix * exp(zi*phaseant(k))*ampant(k)
+            xjy(i,j) = xjy(i,j)+xjanty * shape_ant(i,j) *
+     &          Iy * exp(zi*phaseant(k))*ampant(k)
+            xjz(i,j) = xjz(i,j)+xjantz * shape_ant(i,j) *
+     &          Iz * exp(zi*phaseant(k))*ampant(k)
 
          end do
       end do
@@ -2038,12 +1768,7 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
 *        ------------------
 *        read profile data:
 *        ------------------
-         rewind (63)
-         read(63, state)
-
          ndata = s_nrho_n
-         if (minval(s_n_s(1:s_nrho_n,0:s_nspec_th) )< 0.0) 
-     &   stop "density is le zero"
 
          if(myid==0)then
             do n = 1, s_nrho_n
@@ -2064,13 +1789,12 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
                write(u, *)
                do n = 1, s_nrho_n
                   write(u, 1312) n, s_rho_n_grid(n), s_n_s(n,0),
-     &               s_t_s(n,0:3), s_zeff(n), s_n_s(n,1:3)
+     &               s_t_s(n,0:3), s_n_s(n,1:3)
                end do
             end do
 66164       format(" " ,5x,"   n  ",3x," rhod ",
      &                 6x,"  ne  ",6x,"  te  ",6x,"  ti1 ",6x," ti2  ",
-     &                 6x,"  ti3 ",6x," zeff ",6x,"  n1  ",6x,"  n2  ",
-     &                 6x,"  n3  ")
+     &                 6x,"  ti3 ",6x,"  n1  ",6x,"  n2  ",6x,"  n3  ")
 
             call print_profile("rhod", s_rho_n_grid(1:ndata))
             call print_profile("xneavg", s_n_s(1:ndata,0))
@@ -2083,7 +1807,6 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
             call print_profile("xneavg_cgs", s_n_s(1:ndata,0) * 1.e-6)
             call print_profile("xn_majority_cgs", xn_maj(1:ndata)*1.e-6)
             call print_profile("xn_minority_cgs", xn_min(1:ndata)*1.e-6)
-            call print_profile("zeffavg", s_zeff(1:ndata))
             call print_profile("tekev", s_t_s(1:ndata,0))
             do is = 1, 6
                call print_profile("T_ion"//sp_name(is)//" (keV)",
@@ -2097,7 +1820,7 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
          end if
   100    format(1p,6e12.3)
 
-         s_t_s  = q * s_t_s * 1.0e3    !input is kev TEMPS IN JOULES
+         t_state = q * s_t_s * 1.0e3    !input is kev TEMPS IN JOULES
          Temin0 = q * Temin * 1.0e3    !input is kev TEMPS IN JOULES
 
          nmin_sp(0) = nmin
@@ -2106,7 +1829,7 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
          n = merge(ndata, 1, s_n_s(ndata,0) .gt. 0.0)
          do is = 1, 6
             nmin_sp(is) = s_n_s(n,is) / s_n_s(n,0) * nmin
-            tmin_sp(is) = s_t_s(ndata,is) / s_t_s(ndata,0) * Temin0
+            tmin_sp(is) = t_state(ndata,is) / t_state(ndata,0) * Temin0
          end do
 
 *        -----------------------------
@@ -2119,16 +1842,10 @@ c     everywhere if nboundary = 1, outside rholim only if nboundary = 0
      &           s_nrho_n, rho(1:nnodex,1:nnodey))
 
             xkt_sp(1:nnodex, 1:nnodey, is) = 1.0e-10 * q
-            call flux_to_rz(nnodex,nnodey,s_t_s(1:s_nrho_n,is),
+            call flux_to_rz(nnodex,nnodey,t_state(1:s_nrho_n,is),
      &           xkt_sp(1:nnodex,1:nnodey,is),s_rho_n_grid(1:s_nrho_n),
      &           s_nrho_n, rho(1:nnodex,1:nnodey))
          end do
-
-c        if(nboundary .eq. 0)zeff = s_zeff(ndata)
-
-         call flux_to_rz(nnodex,nnodey,s_zeff(1:s_nrho_n),
-     &        zeff(1:nnodex,1:nnodey),s_rho_n_grid(1:s_nrho_n),
-     &        s_nrho_n, rho(1:nnodex,1:nnodey))
 
          if (nboundary .eq. 0) then
             if (iprofile .eq. 5)then
@@ -2149,10 +1866,10 @@ c        if(nboundary .eq. 0)zeff = s_zeff(ndata)
                      do is = 0, 6
                         xn_sp(i,j,is) = nmin_sp(is) + (s_n_s(ndata,is)
      &                     - nmin_sp(is)) * exp(- drho1/ scrape)
-                        xkt_sp(i,j,is) = tmin_sp(is) + (s_t_s(ndata,is)
-     &                     - tmin_sp(is)) * exp(- drho1/ scrape)
+                        xkt_sp(i,j,is) = tmin_sp(is) +
+     &                     (t_state(ndata,is) - tmin_sp(is))
+     &                     * exp(- drho1/ scrape)
                      end do
-                     zeff(i,j) = s_zeff(ndata)
                   end if
                end do
             end do
@@ -2167,7 +1884,6 @@ c        if(nboundary .eq. 0)zeff = s_zeff(ndata)
                   if(rho(i,j) .gt. rholim) then
 c                    not for the density of 2, 4, 5, 6 and the
 c                    temperature of 2, 4, 5, 6
-                     zeff(i,j) = 1.0e-10
                      xn_sp(i,j,[0, 3]) = 1.0e-10
                      xn_sp(i,j,7) = 0.0
                      xkt_sp(i,j,[0, 1, 3]) = 1.0e-10 * q
@@ -2216,18 +1932,6 @@ c     write (6, *) "xmi1 = ", xmi1
       kperprhoi_sp = 0.0
       where (eta_sp(1:6) >= eps100)
      &   kperprhoi_sp = kalfven * rhoi0_sp
-
-*     -----------
-*     Mask array:
-*     -----------
-      do i = 1, nnodex
-         do j = 1, nnodey
-
-            mask(i,j) = 1
-            if (psi(i,j) .gt. psimask) mask(i,j) = 0
-
-         end do
-      end do
 
 *     ----------------------------------------------
 *     Calculate the differential volume on half mesh:
@@ -2547,10 +2251,9 @@ c     ---------------------------
          end do
       end do
 
-*     ----------------------------------------
-*     Take numerical derivatives for igeom = 5
-*     ----------------------------------------
-      if (igeom .eq. 5) then
+*     -----------------------------------------
+*     Numerical derivatives of B and rotation
+*     -----------------------------------------
       do i = 1, nnodex
          do j = 1, nnodey
 
@@ -2635,12 +2338,6 @@ c            end if
 
          end do
       end do
-
-      end if
-
-*     ----------------------------------------------
-*     End of numerical devivatives for igeom .eq. 5
-*     ---------------------------------------------
 
       call profend('equilibrium', .true.)
 
@@ -2834,7 +2531,7 @@ c            end if
 
          call profend('read solution', .true.)
 
-      else if (isolve .ne. 0) then
+      else
 
 *     ------------------------------------------------------------------
 *     Matrix: one group of three equations per grid point where E is not
@@ -2926,8 +2623,6 @@ c            end if
      1   ,f11.3," Gflops/sec")
   838 format('operations per sec per processor ='
      1   ,f9.3," Gflops/sec/processor")
-
-      if (write_for_azzam .and. nproc .eq. 1) call write_full_matrix
 
       end if
 
@@ -3031,29 +2726,39 @@ c              if (nperp .gt. 1.0) then
 *     Invert Fourier transform to real :: space:
 *     ------------------------------------------
 
-      if (root .eq. 'none') then
-         do k = 1, nmodes
-            emode(k, 1) = ealphak(mode_n(k), mode_m(k))
-            emode(k, 2) = ebetak(mode_n(k), mode_m(k))
-            emode(k, 3) = ebk(mode_n(k), mode_m(k))
+      do k = 1, nmodes
+         emode(k, 1) = ealphak(mode_n(k), mode_m(k))
+         emode(k, 2) = ebetak(mode_n(k), mode_m(k))
+         emode(k, 3) = ebk(mode_n(k), mode_m(k))
+      end do
+      call wave_field(.false., epoint, emode)
+      ealpha(1:nnodex, 1:nnodey) =
+     &   transpose(reshape(epoint(:, 1), [nnodey, nnodex]))
+      ebeta(1:nnodex, 1:nnodey) =
+     &   transpose(reshape(epoint(:, 2), [nnodey, nnodex]))
+      eb(1:nnodex, 1:nnodey) =
+     &   transpose(reshape(epoint(:, 3), [nnodey, nnodex]))
+
+*     ------------------------------------------------------------
+*     Slow and fast wave from the dispersion relation of one mode
+*     ------------------------------------------------------------
+      xkperp2_slow = 0.0
+      xkperp2_fast = 0.0
+      xkprl_a = 0.0
+      P_a = 0.0
+      if (n_ono .ge. nkx1 .and. n_ono .le. nkx2 .and.
+     &    m_ono .ge. nky1 .and. m_ono .le. nky2) then
+         do i = 1, nnodex
+            do j = 1, nnodey
+               call ono_dispersion(omgrf,
+     &            [xkxsav(n_ono), xkysav(m_ono), xkphi(i)],
+     &            urot(i,j,:,:), xkt_sp(i,j,0), xme, omgc_sp(i,j,0),
+     &            omgc_sp(i,j,1), omgp2_sp(i,j,0), omgp2_sp(i,j,1),
+     &            upshift, xk_cutoff, akprl_min, xkperp2_slow(i,j),
+     &            xkperp2_fast(i,j), xkprl_a(i,j), P_a(i,j))
+            end do
          end do
-         call wave_field(.false., epoint, emode)
-         ealpha(1:nnodex, 1:nnodey) =
-     &      transpose(reshape(epoint(:, 1), [nnodey, nnodex]))
-         ebeta(1:nnodex, 1:nnodey) =
-     &      transpose(reshape(epoint(:, 2), [nnodey, nnodex]))
-         eb(1:nnodex, 1:nnodey) =
-     &      transpose(reshape(epoint(:, 3), [nnodey, nnodex]))
-      else
-
-*     include only modes close to the slow or fast wave
-      call filtered_field(ealphak, ealpha, 0)
-      call filtered_field(ebetak, ebeta, 0)
-
       end if
-
-*     for root = 'none', only the dispersion relation of one mode
-      call filtered_field(ebk, eb, 1)
 
       do i = 1, nnodex
          kimag_slow(i) = aimag(sqrt(xkperp2_slow(i,jmid)))
@@ -3196,14 +2901,6 @@ c              if (nperp .gt. 1.0) then
          call echo("xkprl_pos_min", kz_range(2))
          call echo("xkprl_neg_max", kz_range(3))
          call echo("xkprl_min", kz_range(4))
-      end if
-
-!*     ---------------------------------
-!*     set artificial absorption to zero
-!*     ---------------------------------
-      if (use_no_damp .eqv. .true.)then
-         delta0 = 0.0
-         damping = 0.0
       end if
 
 !*     --------------------------------------
@@ -3527,10 +3224,10 @@ c                 c_ehst = 1.0
 !*     --------------------
       if(norm .eq. 3)powtot = pt_ql
 
-      if (powtot >= eps100) pscale = prfin / powtot
+      if (powtot >= eps100) pscale = prfin_mode / powtot
       if (powtot .eq. 0.0) pscale = 1.0
 
-      if (prfin .eq. 0.0) pscale = 1.0
+      if (prfin_mode .eq. 0.0) pscale = 1.0
       if (pscale .le. 0.0) pscale = 1.0
 
       if (myid==0) then
@@ -4143,7 +3840,7 @@ c--      Calculate species fractions from Wdot:
          call put_reals(38, z2_table1(1:nmax, 1:mmax))
 
          write(38, 309) nnodex, nnodey, jmid, idiag, jdiag
-         write(38, 310) psilim, prfin, omgrf
+         write(38, 310) psilim, prfin_mode, omgrf
          call put_reals(38, x(1:nnodex))
          call put_reals(38, y(1:nnodey))
          call put_reals(38, capr(1:nnodex))
@@ -4665,11 +4362,8 @@ c      write(6,*) "finished plots; starting deallocation"
  1021 format(3x,"          npar(R0) = ",1p,e12.4,"       ")
  1022 format(3x,"     npar(antenna) = ",1p,e12.4,"       ")
  1812 format(3x,"                rt = ",1p,e12.4," m     ")
- 1882 format(3x,"           rt_init = ",1p,e12.4," m     ")
- 1822 format(3x,"            aplasm = ",1p,e12.4," m     ")
  1823 format(3x,"              rant = ",1p,e12.4," m     ")
  1809 format(3x,"                b0 = ",1p,e12.4," T     ")
- 1889 format(3x,"           b0_init = ",1p,e12.4," T     ")
  1813 format(3x,"              xn10 = ",1p,e12.4," m-3   ")
  6813 format(3x,"              xne0 = ",1p,e12.4," m-3   ")
  1814 format(3x,"              xn20 = ",1p,e12.4," m-3   ")
@@ -4677,16 +4371,11 @@ c      write(6,*) "finished plots; starting deallocation"
 
  1815 format(3x,"               te0 = ",1p,e12.4," eV    ")
  1821 format(3x,"               ti0 = ",1p,e12.4," eV    ")
- 1016 format(3x," xnue/omgrf ad hoc = ",1p,e12.4,"       ")
- 1017 format(3x," xnu1/omgrf ad hoc = ",1p,e12.4,"       ")
- 1018 format(3x," xnu2/omgrf ad hoc = ",1p,e12.4,"       ")
  1013 format(3x,"              nphi = ",i12,"       ")
 
- 7113 format(3x,"             nwdot = ",i12,"       ")
 
  7014 format(3x,"              lmax = ",i12,"       ")
 17014 format(3x,"             lmaxe = ",i12,"       ")
- 7015 format(3x,"           ibessel = ",i12,"       ")
  7115 format(3x,"             nzfun = ",i12,"       ")
  7217 format(3x,"             qavg0 = ",1p,e12.4,"       ")
  1020 format(3x,"            nnodex = ",i12, "       "/
@@ -4774,7 +4463,7 @@ c      write(6,*) "finished plots; starting deallocation"
 
       deallocate(urot, durot, spx, spy, spz,
      &   bmod2, rhom1, bxn, byn, bzn,
-     &   pressi, muhat, nu_star, ipsi, gradprlb, zeff, rho_pol2d,
+     &   pressi, muhat, nu_star, ipsi, gradprlb, rho_pol2d,
      &   psi_pol2d, drhodr, drhodz, dthedr, dthedz, reomg1a, reomg2a,
      &   reomg3a, xjx, xjy, xjz)
 
@@ -4840,8 +4529,6 @@ c      write(6,*) "finished plots; starting deallocation"
          close (34)
          close (166)
       endif
-
-      close (63)
 
       call profend('cleanup')
 
@@ -4991,28 +4678,6 @@ c      write(6,*) "finished plots; starting deallocation"
   900 format(i5, i5, 1p,9e12.3)
   940 format("    i    j", 7x, "R(i)", 8x, "Z(j)", 1x, 6(4x, a8))
       end subroutine print_field
-
-
-*     ------------------------------------------------------------------
-*     Field in real space from the modes fk that are close to the slow or
-*     fast wave (root), and with ono = 1 the dispersion of one mode
-*     ------------------------------------------------------------------
-      subroutine filtered_field(fk, f, ono)
-      complex, intent(in) :: fk(nkdim1:nkdim2, mkdim1:mkdim2)
-      complex, intent(inout) :: f(nxmx, nymx)
-      integer, intent(in) :: ono
-
-      call sftinv_filter(root, xprime, yprime, xkxsav, xkysav,
-     &   f, fk, nxmx, nymx, nkdim1, nkdim2, mkdim1, mkdim2,
-     &   nnodex, nnodey, nkx1, nkx2, nky1, nky2, xx, yy,
-     &   myid, nproc, icontxt, urot,
-     &   z_sp(1), xkt_sp(:,:,0), xkt_sp(:,:,1), xm_sp(1), omgrf,
-     &   omgc_sp(:,:,1), omgc_sp(:,:,0), xkphi,
-     &   omgp2_sp(:,:,0), omgp2_sp(:,:,1), xme, upshift, nphi, rt, ono,
-     &   capr, y, jmid,
-     &   n_ono, m_ono, xkperp2_slow, xkperp2_fast, xkprl_a, P_a,
-     &   xk_cutoff)
-      end subroutine filtered_field
 
 
 *     ------------------------------------------------------------------
@@ -5602,79 +5267,6 @@ c      write(6,*) "finished plots; starting deallocation"
       c_ehst = -19.19E+15 / xlnlam * (xkt_sp(i, j, 0) / abs(qe))
      &   / xn_sp(i, j, 0) * xjtild * signkz
       end function ehst_efficiency
-
-*     ==================================================================
-*     Matrix in Fourier space, scaled, with the source and the solution,
-*     as text files (write_for_azzam, one process only)
-*     ==================================================================
-      subroutine write_full_matrix
-      complex, allocatable :: a(:, :), rhs(:), sol(:), res(:), sg(:, :)
-      real, allocatable, dimension(:, :, :) :: dr, di
-      complex :: ph
-      real :: scale
-      integer :: i, j, k, c, x, n, ip, ir, ic(nmodes)
-
-      n = 3 * nmodes
-      allocate(a(n, n), rhs(n), sol(n), dr(nmodes, 3, 3),
-     &         di(nmodes, 3, 3))
-      ic = (mode_n - nkx1) * 3 * nmodesy + (mode_m - nky1) * 3
-      a = 0.0
-      do i = 1, nnodex
-         do j = 1, nnodey
-            ip = (i-1) * nnodey + j
-            if (e_is_zero(i, j)) then
-               dr = 0.0
-               di = 0.0
-               do c = 1, 3
-                  dr(:, c, c) = 1.0
-               end do
-            else
-               call old_or_none(ip, nmodes, all_modes, sg)
-               call wave_operator(ip, nmodes, all_modes, sg, dr, di)
-            end if
-            do x = 1, 3
-               ir = 3 * (ip-1) + x
-               do c = 1, 3
-                  do k = 1, nmodes
-                     ph = xx(mode_n(k), i) * yy(mode_m(k), j)
-                     a(ir, ic(k) + c) = cmplx(dr(k,c,x), di(k,c,x)) * ph
-                     sol(ic(k) + c) = emode(k, c)
-                  end do
-               end do
-               scale = 1.0 / sqrt(sum(abs(a(ir, :))**2))
-               rhs(ir) = esrc(ip, x) * scale
-               a(ir, :) = a(ir, :) * scale
-            end do
-         end do
-      end do
-      res = matmul(a, sol) - rhs
-      write(6, *) 'full matrix: residual = ',
-     &   sqrt(sum(abs(res)**2)), ', source = ', sqrt(sum(abs(rhs)**2))
-
-      write(rowfmt,'(A,i10,A)') '(',n,
-     &   '(1X,"(",e18.10,",",e18.10,")"))'
-      open(unit=12, file="p_mat_for_azzam.txt",
-     &     action="write", status="replace", recl=(40*n+10))
-      write(12,'(i6)') n
-      do i = 1, n
-         write(12, fmt=rowfmt) a(i, :)
-      end do
-      close(unit=12)
-      call write_vector("p_brhs_for_azzam.txt", rhs)
-      call write_vector("p_solution_for_azzam.txt", sol)
-      call write_vector("p_solution2_for_azzam.txt", sol)
-      deallocate(a, rhs, sol, dr, di)
-      end subroutine write_full_matrix
-
-      subroutine write_vector(name, v)
-      character(*), intent(in) :: name
-      complex, intent(in) :: v(:)
-      open(unit=12, file=name, action="write", status="replace",
-     &     recl=40)
-      write(12,'(i6)') size(v)
-      write(12,'(1X,"(",e18.10,",",e18.10,")")') v
-      close(unit=12)
-      end subroutine write_vector
 
 *     ==================================================================
 *     Conductivity from the old routines, one mode at a time, for the

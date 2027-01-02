@@ -7,7 +7,6 @@
  ! ---- Wave
  freqcy = 49.0e+06,           ! Hz. Resonance of H at R = 2.97 m, next to the magnetic axis (2.98 m)
  nphi_array = -27,            ! toroidal mode number (dipole phasing).
- nphi_number = 1,
  prfin = 4.0e+06,             ! W, all powers and fields are scaled to this
 
  ! ---- Electrons: n = xnlim + (xn0 - xnlim) (1 - rho**betan)**alphan, the same for T (eV)

@@ -35,8 +35,7 @@ OBJ_FILES = \
  $(OBJ_DIR)/text_io.o \
 $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/aorsa2din_mod.o \
- $(OBJ_DIR)/swim_global_data_mod.o \
- $(OBJ_DIR)/profile_mod.o \
+ $(OBJ_DIR)/ono_dispersion.o \
  $(OBJ_DIR)/zfun_mod.o \
  $(OBJ_DIR)/zfun_vec.o \
  $(OBJ_DIR)/ql_kernel.o \
@@ -203,7 +202,8 @@ $(EXEC):  make_directories $(OBJ_FILES) $(OBJ_CQL3D_SETUP)
 $(OBJ_FILES) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
 
 # module-defining files that use other modules
-$(OBJ_DIR)/profile_mod.o:      $(OBJ_DIR)/swim_global_data_mod.o
+$(OBJ_DIR)/aorsa2din_mod.o:    $(OBJ_DIR)/size_mod.o
+$(OBJ_DIR)/ono_dispersion.o:   $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/zfun_vec.o:         $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/ql_kernel.o:        $(OBJ_DIR)/zfun_vec.o $(OBJ_DIR)/gradient_z.o
 $(OBJ_DIR)/ql_gradient.o:      $(OBJ_DIR)/ql_kernel.o $(OBJ_DIR)/gradient_z.o $(OBJ_DIR)/fft_mod.o
@@ -230,7 +230,6 @@ $(OBJ_DIR)/species_io.o:       $(OBJ_DIR)/text_io.o
 $(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/sigma_kernel.o \
                                $(OBJ_DIR)/zfun_mod.o
 $(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o
-$(OBJ_DIR)/fourier.o:          $(OBJ_DIR)/zfun_mod.o
 
 $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
 
@@ -250,7 +249,7 @@ $(OBJ_DIR)/plot.o \
 $(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/plot_lib.o $(OBJ_DIR)/text_io.o
 
 # main program
-$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/profile_mod.o \
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/ono_dispersion.o \
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
                                $(SRC_DIR)/dump_results.inc $(SRC_DIR)/dump_ql.inc \
                                $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \

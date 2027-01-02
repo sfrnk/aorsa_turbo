@@ -95,7 +95,6 @@
          call dump('xkt'//trim(ion_name(is)),
      &      xkt_sp(1:nnodex, 1:nnodey, is))
       end do
-      call dump('zeff', zeff(1:nnodex, 1:nnodey))
       do is = 0, 6
          call dump('omgc'//trim(ion_name(is)),
      &      omgc_sp(1:nnodex, 1:nnodey, is))

@@ -33,7 +33,6 @@
 
  freqcy = 26.0e+06,
  prfin = 1.0e+05,
- nphi_number = 1,
  nphi_array = 1,
 
  ! azimuthal loop: antang = 90 with only curdnz gives a current along phi

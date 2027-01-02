@@ -11,8 +11,7 @@ module mode_sum_mod
   use text_io
   use species_io, only: power_table, write_ql_grid, write_ql
   use size_mod, only: version_number
-  use aorsa2din_mod, only: aorsa2din, nphi_number, nphi_array, phase_array, nstrap, xlt, wd, rant, prfin, &
-       signbz, ndisti1, ndisti2
+  use aorsa2din_mod, only: nphi_number, nphi_array, phase_array, nstrap, xlt, wd, rant, prfin, ndisti1, ndisti2
   implicit none
   private
   public :: aorsa2dSum
@@ -56,20 +55,15 @@ contains
     real :: phi3d(nphi3d), rt, pabs_sum, jdriven_sum, pscale, ptotal, ptotal_edge, ptotal_core
     integer :: nnodex, nnodey, nr, i, k, u
 
-    open(unit=63, file='aorsa2d.in', status='old', form='formatted')
-    read(63, aorsa2din)
-    close(63)
-    write(6, aorsa2din)
-    nphi_array(nphi_number+1:) = 0
-    if (maxval(abs(nphi_array)) > nmax) error stop 'aorsa2dSum: toroidal mode number too large'
-    nphi1 = min(-50, minval(nphi_array))
-    nphi2 = max(50, maxval(nphi_array))
+    if (maxval(abs(nphi_array(:nphi_number))) > nmax) error stop 'aorsa2dSum: toroidal mode number too large'
+    nphi1 = min(-50, minval(nphi_array(:nphi_number)))
+    nphi2 = max(50, maxval(nphi_array(:nphi_number)))
     allocate(cnmod2(nphi1:nphi2), pabs(nphi1:nphi2), jdriven(nphi1:nphi2))
     open(unit=16, file='out16', status='unknown', form='formatted')
     do i = 1, 2
        write(units(i), *) 'AORSA2D: version_number = ', version_number
        write(units(i), *) 'nphi_number = ', nphi_number
-       write(units(i), *) 'nphi_array = ', nphi_array
+       write(units(i), *) 'nphi_array = ', nphi_array(:nphi_number)
        write(units(i), *) 'phase_array = ', phase_array
     end do
 
@@ -255,7 +249,7 @@ contains
       end do
       ! Poynting vector: from the fields before they are scaled (known bug)
       s_r = 1./(2.*xmu0)*real(conjg(e_lab(:, :, :, 3))*b_wave(:, :, :, 2) - conjg(e_lab(:, :, :, 2))*b_wave(:, :, :, 3))
-      s_phi = signbz/(2.*xmu0)*real(conjg(e_lab(:, :, :, 2))*b_wave(:, :, :, 1) &
+      s_phi = 1./(2.*xmu0)*real(conjg(e_lab(:, :, :, 2))*b_wave(:, :, :, 1) &
            - conjg(e_lab(:, :, :, 1))*b_wave(:, :, :, 2))
       s_z = 1./(2.*xmu0)*real(conjg(e_lab(:, :, :, 1))*b_wave(:, :, :, 3) - conjg(e_lab(:, :, :, 3))*b_wave(:, :, :, 1))
       factor = sqrt(pscale)
@@ -390,8 +384,7 @@ contains
          write(units(i), *) 'jhalf = ', jhalf
          write(units(i), *) 'nnodex = ', nnodex
          write(units(i), *) 'nphi3d = ', nphi3d
-         write(units(i), *) 'signbz = ', signbz
-         write(units(i), *) 'capr_max = ', r_max
+           write(units(i), *) 'capr_max = ', r_max
          write(units(i), *) 'capr_min = ', r_min
       end do
     end subroutine toroidal_section
@@ -488,7 +481,7 @@ contains
       write(u, '(10i10)') nnodex, nnodey, nphi3d
       call put_reals(u, capr)
       call put_reals(u, capz)
-      call put_reals(u, signbz*phi3d)
+      call put_reals(u, phi3d)
       do n = 1, 3
          call put_reals(u, e(:, :, :, n))
       end do
@@ -507,7 +500,7 @@ contains
       write(u, '(a, i8, a)') 'Y_COORDINATES', nnodey, ' float'
       write(u, line) capz
       write(u, '(a, i8, a)') 'Z_COORDINATES', nphi3d, ' float'
-      write(u, line) signbz*phi3d
+      write(u, line) phi3d
       write(u, '(a, i10)') 'POINT_DATA', nnodex*nnodey*nphi3d
       call vtk_scalar(u, 'redotj', edotj_3d, short=.true.)
       call vtk_scalar(u, 'mod_E_sum', modulus3(e), short=.true.)
@@ -517,7 +510,7 @@ contains
       call vtk_scalar(u, 'rho_sum', spread(rho, 3, nphi3d), short=.true.)
       call vtk_scalar(u, 'ntilda_real', ntilda_real, short=.true.)
       call vtk_scalar(u, 'xjmod_sum', modulus3(jant), short=.true.)
-      call vectors(u, 'B_3d_vector', spread(b(:, :, 1), 3, nphi3d), spread(signbz*b(:, :, 3), 3, nphi3d), &
+      call vectors(u, 'B_3d_vector', spread(b(:, :, 1), 3, nphi3d), spread(b(:, :, 3), 3, nphi3d), &
            spread(b(:, :, 2), 3, nphi3d))
       call vectors(u, 'Sp_3d_vector', s_r, s_phi, s_z)
       close(u)
