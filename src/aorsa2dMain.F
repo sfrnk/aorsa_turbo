@@ -5387,6 +5387,9 @@ c      write(6,*) "finished plots; starting deallocation"
      &   q_sp(7), points(xkt_sp(:,:,1)), points(omgc_sp(:,:,7)),
      &   points(omgp2_sp(:,:,7)), points(xnuomia), points(xnuomia),
      &   .false., .true., .false.)
+      if (sym_op .ne. 0 .and. any(old)) stop
+     &   'symmetric_op: distributions from CQL3D need nkperp > 0, ' //
+     &   'an odd nupar and a uniform mesh in u_par'
       end subroutine setup_waves
 
 *     distribution of CQL3D for the kernel in dist_kernel.f90

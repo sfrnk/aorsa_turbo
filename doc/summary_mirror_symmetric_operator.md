@@ -24,7 +24,7 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they do so only with `symmetric_op = 2`** (90 and 89 % of the emitted power for D). With 1 it is 88 against 867 %, because of the fourth harmonic and not because of the gradients. The second harmonic of D in the new example `examples/JET-minority` is the same: 8.5 and 8.5 % with 2, 5.4 and 11.2 % with 1. Before using B, C, E, F, compare the two columns of the block "Power balance".
 3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option works on several processes since January 2027** (section 10, item 6). It has run on one machine only, with up to 6 processes.
-5. **One defect with CQL3D species is left** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator leaves the species out of the matrix without a message. The second one, a power balance that was off by 0.7 to 1.3 %, is gone since 21d5c5f: 100.000000 with `nzfun` 0 and 1. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
+5. **Both defects with CQL3D species are gone** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator left the species out of the matrix without a message; now the run stops. The power balance, which was off by 0.7 to 1.3 %, is 100.000000 with `nzfun` 0 and 1 since 21d5c5f. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
 6. **The work is not pushed completely and not merged.** See 1.3.
 
 ### 1.3 State of the repository
@@ -447,7 +447,7 @@ E*.J + artificial  99.999999
 
 With 1 and 2: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
 
-The run stops if `symmetric_op` is combined with: `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It does **not** stop for a CQL3D species that needs the old routines (section 8.3).
+The run stops if `symmetric_op` is combined with: `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It also stops for a CQL3D species that needs the old routines (section 8.3).
 
 Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution. With level B, JET-minority with 64x64 modes on 16 cores takes 26 s instead of 8 s, with 96x96 about 4 minutes instead of 1.
 
@@ -689,7 +689,7 @@ Case 529-JET-cql3d (deuterium from a CQL3D file) on one process, with the symmet
 | Scratch copy with the correction below | Defaults | 28.2 | 97.8 | 2.2 | 100.000000 |
 | Scratch copy with the correction below | `nzfun = 1` | 25.9 | 97.6 | 2.4 | 100.000000 |
 
-**Defect 1: a species on the old routines is left out of the matrix.** A CQL3D species with `nkperp = 0`, an even `nupar` or an uneven u_par mesh uses the old conductivity routines (`old_sigma`). The main program calculates its conductivity and passes it to `wave_fill`, but `symmetric_fill` does not use it. The species is missing in the matrix and present in the currents. There is no message. With `symmetric_op = 0` the same input gives the same result as the fast routines. Until this is corrected: with `symmetric_op`, keep `nkperp` > 0 and `nupar` odd. The correction is a stop in the main program if `symmetric_op` is not 0 and any species is `old`, or the missing term in `symmetric_fill`.
+**Defect 1: a species on the old routines is left out of the matrix.** A CQL3D species with `nkperp = 0`, an even `nupar` or an uneven u_par mesh uses the old conductivity routines (`old_sigma`). The main program calculates its conductivity and passes it to `wave_fill`, but `symmetric_fill` does not use it. The species is missing in the matrix and present in the currents. There was no message. **Since January 2027 the run stops** (`setup_waves` in `src/aorsa2dMain.F`). With `symmetric_op = 0` the same input gives the same result as the fast routines. So with `symmetric_op`, keep `nkperp` > 0 and `nupar` odd.
 
 **Defect 2 is gone for the symmetric operator.** Since 21d5c5f (error 4 of the audit) the broadening has no lower limit any more, so without broadening k_par is not changed. The balance of 529-JET-cql3d is 100.000000 with `nzfun` 0 and 1 (checked in January 2027, one process). What follows is the state before.
 
@@ -739,10 +739,7 @@ In this order. Each item says why, where, and how to know that it is done.
 - c3793f3 is only on this machine. `origin/symmetric-operator` is 6 commits behind.
 - Merging into `turbo` is safe for the operator, which is off by default. But the two antenna commits change the results of every case. That is the decision to make.
 
-**2. Close the two defects of section 8.3.**
-- Stop in `aorsa2dMain.F` if `symmetric_op` is not 0 and any species is `old`. One line, no change of results.
-- The second defect is gone for the symmetric operator since 21d5c5f (section 8.3). For `symmetric_op = 0` the known bug is still there.
-- 529-JET-cql3d with `symmetric_op = 1` gives 100.0000. A regression case for this is missing (item 7).
+**2. Close the two defects of section 8.3: done** in January 2027. The run stops if `symmetric_op` is not 0 and a species needs the old routines. The power balance with a CQL3D species is exact since 21d5c5f.
 
 ### Second: needed before the results can be used
 
