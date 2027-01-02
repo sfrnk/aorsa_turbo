@@ -18,8 +18,7 @@
 ! and belong to one process column. One process solves with LAPACK (threaded), several
 ! with ScaLAPACK.
 !
-! Species that the kernels do not know (old = .true.) are added by the caller, who has to
-! provide sigma for all modes at a point. For this the matrix is filled in batches.
+! With several process rows the matrix is filled in batches, to have smaller send buffers.
 !
 ! Symmetric operator (sym_op = 1 or 2), see doc/symmetric_operator.md: sigma is the average of
 ! its values at r_p and at r_q, so that its reactive part neither absorbs nor generates power.
@@ -46,14 +45,13 @@ module wave_solver
   implicit none
   private
   public :: default_threads, wave_setup, wave_point, wave_species, wave_dist, wave_table
-  public :: wave_alloc, wave_batch, wave_fill, wave_solve
-  public :: wave_operator, wave_currents, wave_add_current, wave_field
+  public :: wave_alloc, wave_fill, wave_solve
+  public :: wave_operator, wave_currents, wave_field
   public :: wave_my_points, wave_kz_range, wave_artificial
 
-  integer, parameter, public :: nspecies = 7                 ! 0: electrons ... 7: slowing-down ions
+  integer, parameter, public :: nspecies = 6                 ! 0: electrons, 1 to 6: ions
 
   type(options_t), public :: opt
-  logical, public :: old(0:nspecies) = .false.
   integer, public :: sym_op = 0                              ! 1, 2: symmetric operator, level A or B
   logical, public :: sym_grad = .false.                      ! with the gradients along B
   integer, public :: nmodes = 0, npoints = 0                 ! Fourier modes, grid points
@@ -64,8 +62,7 @@ module wave_solver
   type(species_t) :: sp(0:nspecies)
   type(ztable_t) :: ztab
   logical :: on(0:nspecies) = .false.
-  logical :: cql(0:nspecies) = .false.                       ! distribution from CQL3D ...
-  logical :: dist(0:nspecies) = .false.                      ! ... and in dist_kernel, not old
+  logical :: dist(0:nspecies) = .false.                      ! distribution from CQL3D (dist_kernel)
   type(dist_t) :: df(0:nspecies)
   logical :: levb(0:nspecies) = .false.                      ! with level B of the symmetric operator
   type(level_b_t) :: lb(0:nspecies)
@@ -148,7 +145,7 @@ contains
     kmax = sqrt(maxval(kx**2) + maxval(ky**2))
     call fft_plan(planx, nx)
     call fft_plan(plany, ny)
-    on = .false.; old = .false.; dist = .false.; levb = .false.
+    on = .false.; dist = .false.; levb = .false.
   end subroutine wave_setup
 
   ! Grid point (i, j). u: rotation from (x, y, phi) to (alpha, beta, b), du: its derivatives
@@ -193,18 +190,18 @@ contains
   end subroutine wave_point
 
   ! Species is (0: electrons). Profiles at all grid points.
-  subroutine wave_species(is, lmax, xm, q, xkt, omgc, omgp2, nu, nu_density, use_table, is_old, is_cql)
+  subroutine wave_species(is, lmax, xm, q, xkt, omgc, omgp2, nu, nu_density, use_table, is_cql)
     integer, intent(in) :: is, lmax
     real(r8), intent(in) :: xm, q
     real(r8), intent(in), dimension(npoints) :: xkt, omgc, omgp2, nu, nu_density
-    logical, intent(in) :: use_table, is_old, is_cql
+    logical, intent(in) :: use_table, is_cql
     real(r8) :: xmax
     integer :: ip
-    on(is) = .true.; old(is) = is_old; cql(is) = is_cql
+    on(is) = .true.; dist(is) = is_cql
     sp(is)%lmax = lmax; sp(is)%electron = is == 0; sp(is)%use_table = use_table; sp(is)%q = q
     sp(is)%alpha = sqrt(2*xkt/xm); sp(is)%omgc = omgc; sp(is)%omgp2 = omgp2
     sp(is)%nu = nu; sp(is)%nu_density = nu_density
-    if (is_old .or. is_cql .and. is > 0) return
+    if (is_cql .and. is > 0) return
     xmax = 0
     do ip = 1, npoints
        if (inside(ip)) xmax = max(xmax, abs(sp(is)%alpha(ip)/omgc(ip))*sqrt((kmax**2 + geom(ip)%kphi**2) &
@@ -224,7 +221,6 @@ contains
     real(r8), intent(in) :: kperp_max, xm, vc, uper(nuper), upar(nupar), rhoa(npsi)
     real(r8), intent(in), dimension(nuper, nupar, npsi) :: fper, fpar
     real(r8), intent(in), dimension(npoints) :: rho, xn, bratio
-    dist(is) = .true.
     df(is)%nuper = nuper; df(is)%nupar = nupar; df(is)%npsi = npsi; df(is)%nkperp = nkperp
     df(is)%lmax = sp(is)%lmax; df(is)%electron = is == 0
     df(is)%dk = kperp_max/nkperp; df(is)%xm = xm; df(is)%q = sp(is)%q; df(is)%vc = vc
@@ -257,7 +253,7 @@ contains
     end associate
     do is = 1, nspecies
        gz(is)%as = 0
-       if (.not. on(is) .or. old(is) .or. dist(is)) cycle
+       if (.not. on(is) .or. dist(is)) cycle
        do js = 1, is - 1
           if (gz(js)%as == js .and. sp(js)%lmax == sp(is)%lmax .and. sp(js)%nu(ip) == sp(is)%nu(ip) .and. &
                sp(js)%omgc(ip) == sp(is)%omgc(ip) .and. sp(js)%alpha(ip) == sp(is)%alpha(ip)) gz(is)%as = js
@@ -286,31 +282,28 @@ contains
 
   ! --- matrix ---
 
-  ! D(k, c, x) of the modes ks at grid point ip. sg: sigma of the old species
-  subroutine wave_operator(ip, nk, ks, sg, dr, di)
+  ! D(k, c, x) of the modes ks at grid point ip
+  subroutine wave_operator(ip, nk, ks, dr, di)
     integer, intent(in) :: ip, nk, ks(nk)
-    complex(r8), intent(in) :: sg(:, :)                      ! (nk, 9), or of size zero
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t) :: dp(0:nspecies)
     type(gradz_t) :: gz(0:nspecies)
-    call operator_at(ip, nk, ks, sg, geom(ip)%u, curl(:, :, :, ip), opt, dr, di, dp, gz)
+    call operator_at(ip, nk, ks, geom(ip)%u, curl(:, :, :, ip), opt, dr, di, dp, gz)
   end subroutine wave_operator
 
   ! u, cc: rotation of the current and coefficients of the curl part. With the unit matrix and
   ! zero, D(k, c, r) is i sigma(r, c)/(eps0 omega) in the frame of the magnetic field.
-  subroutine operator_at(ip, nk, ks, sg, u, cc, opt, dr, di, dp, gz)
+  subroutine operator_at(ip, nk, ks, u, cc, opt, dr, di, dp, gz)
     integer, intent(in) :: ip, nk, ks(nk)
-    complex(r8), intent(in) :: sg(:, :), cc(6, 3, 3)
+    complex(r8), intent(in) :: cc(6, 3, 3)
     real(r8), intent(in) :: u(3, 3)
     type(options_t), intent(in) :: opt
     real(r8), intent(out), dimension(nk, 3, 3) :: dr, di
     type(dist_point_t), intent(inout) :: dp(0:nspecies)      ! work space
     type(gradz_t), intent(in) :: gz(0:nspecies)              ! from gradient_tables, for opt%half /= 0
     type(modes_t) :: md
-    real(r8) :: s(nblock, 0:11), sgb(nblock, 18), x(nblock), y(nblock)
-    logical :: has_sg
-    integer :: k1, n, is, c
-    has_sg = size(sg) > 0
+    real(r8) :: s(nblock, 0:11), x(nblock), y(nblock)
+    integer :: k1, n, is
     call dist_tables(ip, 0, dp)
     do k1 = 0, nk - 1, nblock
        n = min(nblock, nk - k1)
@@ -321,19 +314,14 @@ contains
           if (.not. on(is)) cycle
           if (dist(is)) then
              call dist_sums(n, md, opt, df(is), dp(is), dist_g1(is, ip), s)
-          else if (.not. old(is)) then
+          else
              call species_sums(n, md, geom(ip), opt, sp(is), ztab, gz(gz(is)%as), ip, s)
           end if
-          ! (sic) The old routine for CQL3D distributions overwrites k_par, so that the ion
-          ! species after it get its value for l = 1. Only here, not in the currents.
-          if (cql(is)) call effective_kz(n, md, dist_g1(is, ip))
+          ! (sic) The ion species after one with a distribution get its k_par for l = 1. Only here, not
+          ! in the currents. An error in the old code, kept because without it the results change
+          if (dist(is)) call effective_kz(n, md, dist_g1(is, ip))
        end do
-       if (has_sg) then
-          do c = 1, 9
-             sgb(1:n, 2*c-1) = real(sg(k1+1:k1+n, c)); sgb(1:n, 2*c) = aimag(sg(k1+1:k1+n, c))
-          end do
-       end if
-       call dispersion_block(n, md, x, y, s, has_sg, sgb, opt%omega, u, cc, &
+       call dispersion_block(n, md, x, y, s, opt%omega, u, cc, &
             nk, dr(k1+1, 1, 1), di(k1+1, 1, 1))
     end do
   end subroutine operator_at
@@ -381,12 +369,9 @@ contains
     if (nrl /= max(1, numroc(nunk, 3*nbp, myrow, 0, nprow)) .or. ncl /= numroc(nunk, 3*nbp, mycol, 0, npcol)) &
          stop 'wave_solver: wrong size of the local matrix'
     allocate(a(nrl, max(1, ncl)))
-    ! several process rows: send buffers of an eighth of the matrix.
-    ! old species: up to 64 points at a time, each with sigma for all modes
+    ! several process rows: send buffers of an eighth of the matrix
     nbatch = 1
     if (nprow > 1 .and. sym_op == 0) nbatch = 8
-    if (any(on .and. old)) nbatch = max(nbatch, (nfree/npcol + 64*nprow - 1)/(64*nprow))
-    if (nbatch == 0) nbatch = 1
     batches = nbatch
   end subroutine wave_alloc
 
@@ -400,18 +385,8 @@ contains
     l0 = min(nloc, (ib-1)*n); l1 = min(nloc, ib*n)
   end subroutine batch_range
 
-  ! Grid points that this process computes in batch ib
-  subroutine wave_batch(ib, ips)
+  subroutine wave_fill(ib)
     integer, intent(in) :: ib
-    integer, allocatable, intent(out) :: ips(:)
-    integer :: l0, l1, l
-    call batch_range(ib, l0, l1)
-    ips = [(ifree(iloc(l)), l = l0 + 1 + myrow, l1, nprow)]
-  end subroutine wave_batch
-
-  subroutine wave_fill(ib, sg)
-    integer, intent(in) :: ib
-    complex(r8), intent(in) :: sg(:, :, :)                   ! (modes, 9, points of the batch), or size zero
     integer :: l0, l1, mine, l, lc, r, k, ierr, nc, x
     integer, dimension(0:nprow-1) :: scount, rcount, sdisp, rdisp, npt
     complex(r8), allocatable :: sbuf(:), rbuf(:), eq(:, :)
@@ -429,7 +404,7 @@ contains
        !$omp do schedule(dynamic, 4)
        do l = 1, mine
           lc = l0 + l
-          call equations(iloc(lc), sigma_of(l), a(1, 3*lc-2), w)
+          call equations(iloc(lc), a(1, 3*lc-2), w)
        end do
        !$omp end parallel
        return
@@ -453,7 +428,7 @@ contains
     !$omp do schedule(dynamic, 4)
     do l = 1, mine
        lc = l0 + (l-1)*nprow + myrow + 1
-       call equations(iloc(lc), sigma_of(l), eq, w)
+       call equations(iloc(lc), eq, w)
        k = 0
        do r = 0, nprow - 1
           nc = 3*rowcnt(r)
@@ -476,19 +451,6 @@ contains
        end do
     end do
     call profend('matrix fill: exchange')
-
-  contains
-
-    pure function sigma_of(l) result(s)
-      integer, intent(in) :: l
-      complex(r8), allocatable :: s(:, :)
-      if (size(sg) > 0) then
-         s = sg(:, :, l)
-      else
-         allocate(s(0, 0))
-      end if
-    end function sigma_of
-
   end subroutine wave_fill
 
   subroutine new_eq_work(w)
@@ -500,15 +462,14 @@ contains
   end subroutine new_eq_work
 
   ! The three equations of free point k, in the order of rowperm and scaled to norm 1
-  subroutine equations(k, sg, eq, w)
+  subroutine equations(k, eq, w)
     integer, intent(in) :: k
-    complex(r8), intent(in) :: sg(:, :)
     complex(r8), intent(out) :: eq(nunk, 3)
     type(eq_work_t), intent(inout) :: w
     real(r8) :: f, norm2
     integer :: ip, i, j, q, c, x, l
     ip = ifree(k)
-    call operator_at(ip, nmodes, w%all, sg, geom(ip)%u, curl(:, :, :, ip), opt, w%dr, w%di, w%dp, w%gz)
+    call operator_at(ip, nmodes, w%all, geom(ip)%u, curl(:, :, :, ip), opt, w%dr, w%di, w%dp, w%gz)
     i = (ip-1)/ny; j = mod(ip-1, ny)
     do q = 1, nfree                                          ! place of r_q - r_p in the FFT
        l = rowperm(q) - 1
@@ -558,7 +519,7 @@ contains
     complex(r8), pointer :: rb(:)
     type(options_t) :: o
     type(eq_work_t), allocatable :: w(:)
-    complex(r8) :: cc(6, 3, 3), none(0, 0), m(3, 3)
+    complex(r8) :: cc(6, 3, 3), m(3, 3)
     integer, dimension(0:nprocs-1) :: prow, pcol, scount, rcount, sdisp, rdisp
     integer, allocatable :: sr(:, :), sc(:, :), rr(:), rc(:)  ! where the parts of a point are in the buffers
     integer :: k0, n, nb, nt, it, l, k, ip, lc, lr, x, d, j, ierr
@@ -708,7 +669,7 @@ contains
       f = 0.5_r8/nmodes
       do h = 1, merge(2, 1, sym_grad)                        ! the two halves differ only with gradients
          if (sym_grad) oh%half = merge(1, -1, h == 1)
-         call operator_at(ip, nmodes, w%all, none, unit, cc, oh, w%dr, w%di, w%dp, w%gz)
+         call operator_at(ip, nmodes, w%all, unit, cc, oh, w%dr, w%di, w%dp, w%gz)
          do r = 1, 3
             do c = 1, 3
                call fft2(planx, plany, nx, ny, w%dr(1, c, r), w%di(1, c, r), w%xr(1, c), w%xi(1, c), &
@@ -1202,7 +1163,7 @@ contains
     type(modes_t) :: md
     type(level_b_work_t) :: w
     integer, allocatable :: ips(:)
-    real(r8) :: f(nspecies), s(nblock, 0:11), s2(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), c(2, 3)
+    real(r8) :: f(nspecies), s(nblock, 0:11), s2(nblock, 0:11), e(nblock, 2, 3), c(2, 3)
     integer :: l, ip, k0, n, is, js, it, nt, ierr
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     o = sigma_options()
@@ -1219,7 +1180,7 @@ contains
     !$omp parallel private(it, w)
     it = 0
     !$ it = omp_get_thread_num()
-    !$omp do schedule(static, 4) private(ip, c, k0, n, md, f, e, s, s2, none, is, js)
+    !$omp do schedule(static, 4) private(ip, c, k0, n, md, f, e, s, s2, is, js)
     do l = 1, size(ips)
        ip = ips(l)
        f = 0                                                 ! ions with the same Z and Bessel functions as one
@@ -1248,7 +1209,7 @@ contains
              if (sym_grad) call species_sums(n, md, geom(ip), o2, sp(is), ztab, gzb(gzb(is, ip)%as, ip), ip, s2)
           end do
           if (.not. sym_grad) s2 = s
-          call current_block(n, md, s, .false., none, e, c)
+          call current_block(n, md, s, e, c)
           call source_modes(ip, k0, n, md, s2, -0.5_r8*e0(ip, :)*rpt(ip), g(1, 1, it))
        end do
        c0(:, ip) = -0.5_r8*cmplx(c(1, :), c(2, :), r8)
@@ -1278,7 +1239,7 @@ contains
     type(dist_point_t) :: dp(0:nspecies)
     type(gradz_t) :: gz(0:nspecies)
     type(level_b_work_t) :: w
-    real(r8) :: s(nblock, 0:11), none(nblock, 18), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
+    real(r8) :: s(nblock, 0:11), e(nblock, 2, 3), v(nblock, 6), c(2, 3, 0:nspecies), a, b
     integer :: l, ip, k0, n, is, k, it, nt, ierr
     !$ integer, external :: omp_get_max_threads, omp_get_thread_num
     cur = 0; ntilda = 0
@@ -1298,7 +1259,7 @@ contains
     it = 0
     !$ it = omp_get_thread_num()
     ! (static, so that the sums over threads are always the same)
-    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, dp, gz, e, s, none, v, is, k)
+    !$omp do schedule(static, 4) private(ip, c, a, b, k0, n, md, dp, gz, e, s, v, is, k)
     do l = 1, size(ips)
        ip = ips(l)
        call dist_tables(ip, 1, dp)
@@ -1313,21 +1274,21 @@ contains
           call mode_geometry(n, kx(k0+1), ky(k0+1), geom(ip), opt, md)
           call local_field(ip, k0, n, ek, e)
           do is = 0, nspecies
-             if (old(is) .or. .not. on(is) .or. levb(is)) cycle
+             if (.not. on(is) .or. levb(is)) cycle
              s = 0
              if (dist(is) .and. is > 0) then                 ! the electrons are always Maxwellian here
                 call dist_sums(n, md, o, df(is), dp(is), dist_g1(is, ip), s)
              else
                 call species_sums(n, md, geom(ip), o, sp(is), ztab, gz(gz(is)%as), ip, s)
              end if
-             call current_block(n, md, s, .false., none, e, c(1, 1, is))
+             call current_block(n, md, s, e, c(1, 1, is))
              if (sym_grad .and. .not. (dist(is) .and. is > 0)) then
                 s = 0
                 call species_sums(n, md, geom(ip), o2, sp(is), ztab, gz(gz(is)%as), ip, s)
              end if
              if (sym_op > 0) call source_modes(ip, k0, n, md, s, e0(ip, :)*rpt(ip), g(:, :, is, it))
           end do
-          if (on(0) .and. .not. old(0)) then
+          if (on(0)) then
              call density_sums(n, md, geom(ip), opt, sp(0), ztab, ip, v)
              do is = 1, 3
                 do k = 1, n
@@ -1345,7 +1306,7 @@ contains
 
     ! average with sigma at the point of the field: 1/R_p sum over q of R_q s(r_q; r_p - r_q) E_q
     do is = 0, nspecies
-       if (old(is) .or. .not. on(is)) cycle
+       if (.not. on(is)) cycle
        gs = sum(g(:, :, is, :), 3)/nmodes
        if (nprocs > 1) call mpi_allreduce(mpi_in_place, gs, 3*nmodes, mpi_double_complex, mpi_sum, &
             mpi_comm_world, ierr)
@@ -1368,10 +1329,10 @@ contains
     real(r8), intent(in) :: s(nblock, 0:11)
     complex(r8), intent(in) :: e(3)
     complex(r8), intent(inout) :: g(nmodes, 3)
-    real(r8) :: t(nblock, 2, 3, 3), none(nblock, 18)
+    real(r8) :: t(nblock, 2, 3, 3)
     complex(r8) :: ph
     integer :: i, j, k, r
-    call full_sigma(n, md, s, .false., none, t)
+    call full_sigma(n, md, s, t)
     i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
     do k = 1, n
        ph = conjg(phx((k0+k-1)/ny + 1, i)*phy(mod(k0+k-1, ny) + 1, j))
@@ -1381,22 +1342,5 @@ contains
        end do
     end do
   end subroutine source_modes
-
-  ! Current of one species at one point from its sigma(mode, 9)
-  subroutine wave_add_current(ip, ek, sg, cur)
-    integer, intent(in) :: ip
-    complex(r8), intent(in) :: ek(nmodes, 3), sg(nmodes, 9)
-    complex(r8), intent(out) :: cur(3)
-    complex(r8) :: ph
-    integer :: i, j, k, r
-    i = (ip-1)/ny + 1; j = mod(ip-1, ny) + 1
-    cur = 0
-    do k = 1, nmodes
-       ph = phx((k-1)/ny + 1, i)*phy(mod(k-1, ny) + 1, j)
-       do r = 1, 3
-          cur(r) = cur(r) + (sg(k, 3*r-2)*ek(k, 1) + sg(k, 3*r-1)*ek(k, 2) + sg(k, 3*r)*ek(k, 3))*ph
-       end do
-    end do
-  end subroutine wave_add_current
 
 end module wave_solver

@@ -15,16 +15,20 @@ GROUPS = ('aorsa2din', 'state')
 
 # Removed without a replacement. unused in src/aorsa2din_mod.f90 has the same names
 UNUSED = set("""
-    adip alim aplasm b0 b1rat b2rat dfreq dkz dthetant0 efold ekappa epszet eqdsk_special flat grad i_write iabsorb
-    ibackground ibessel idens iequat iexact iez inu iprint iql iqprof iqx iroot itemp izfunc n_bin nabs ndisti3 ndisti4
-    ndisti5 ndisti6 nfreqm nkzm nnode_local nnode_overlap nstep nwdot psipte psipti1 psipti2 psipti3 psipti4 psipti5
-    psipti6 q0 rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2 xdelta xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad
-    xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2
+    adip alim alphan_slo amu_slo aplasm b0 b1rat b2rat betan_slo dfreq dkz dthetant0 efold ekappa epszet eqdsk_special
+    eslowev flat grad i_write iabsorb ibackground ibessel idens iequat iexact iez inu iprint iql iqprof iqx iroot
+    itemp izfunc n_bin nabs ndisti3 ndisti4 ndisti5 ndisti6 nfreqm nkzm nmodeslb nnode_local nnode_overlap nstep nwdot
+    psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2
+    xdelta xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2
+    z_slo
     s_ant_model_src s_distribution_fun s_m_impurity s_m_s s_nrho_t s_nspec s_nspec_th s_q_s s_ql_operator s_r0_mach
     s_r_axis s_r_max s_r_min s_rho_t_grid s_s_name s_t0 s_t1 s_z0_mach s_z_axis s_z_max s_z_min s_zeff
 """.split())
 # removed in src/aorsa2din_mod.f90 has the same names, with a hint
-REPLACED = set('nphi_number signbz igeom isolve ndiste use_no_damp root write_for_azzam'.split())
+REPLACED = set("""
+    nphi_number signbz igeom isolve ndiste use_no_damp root write_for_azzam odd_order eta_slo
+    xnslo xnslolim
+""".split())
 
 # Values that need no comment, and what to say about others
 FINE = {
@@ -40,11 +44,17 @@ FINE = {
     'root': (('none',), 'the field is now always the sum of all modes'),
     'write_for_azzam': ((False,), 'the matrix is not written any more'),
     'eqdsk_special': ((0,), 'the special equilibrium was removed before'),
+    'odd_order': ((0,), 'the terms of odd order were removed. symmetric_op has the gradients along the field line'),
+    'eta_slo': ((0,), 'slowing-down ions were removed'),
+    'xnslo': ((0,), 'slowing-down ions were removed'),
+    'xnslolim': ((0,), 'slowing-down ions were removed'),
 }
 # The same for inputs that are still there
 POSSIBLE = {
     'i_antenna': ((0, 1), 'random currents (2 to 4) were removed: the code stops'),
     'eqtype': (('tokamak', 'mirror'), 'other types were removed: the code stops'),
+    'nzfun': ((0, 1), 'the Z functions of Smithe (2 and 3) were removed: the code stops'),
+    'z2_electron': ((0, 1), 'the expansion along the field line (2) was removed: the code stops'),
 }
 
 

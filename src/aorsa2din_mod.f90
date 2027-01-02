@@ -194,18 +194,6 @@ module aorsa2din_mod
   real :: xkx_ono = -30.              ! k_R and
   real :: xky_ono = 0.0               ! k_Z (1/m) for the electrostatic dispersion relation of Ono
 
-  ! --- old conductivity routines ---
-  integer :: odd_order = 0
-  integer :: nmodeslb = 256
-  real :: eslowev = 3.5e+06
-  real :: amu_slo = 4.0
-  real :: z_slo = 2.0
-  real :: eta_slo = 0.0
-  real :: xnslo = 0.0
-  real :: xnslolim = 0.0
-  real :: alphan_slo = 1.0
-  real :: betan_slo = 2.0
-
   ! --- plots and restarts ---
   logical :: plot_only = .false.
   logical :: nphi_sum_only = .false.
@@ -238,12 +226,11 @@ module aorsa2din_mod
        nzeta_wdote, nzeta_wdoti, use_new_wdot, nuper, nupar, &
        zeffcd, ftrap, taue, &
        ydisp, xkydisp, xkx_ono, xky_ono, &
-       odd_order, nmodeslb, eslowev, amu_slo, z_slo, eta_slo, xnslo, xnslolim, alphan_slo, betan_slo, &
        plot_only, nphi_sum_only, read_ztable, ql_plot_interp, dfquotient, rmin_zoom, rmax_zoom, yplot
   namelist /state/ S_nrho_n, S_rho_n_grid, S_n_s, S_T_s
 
   ! Removed inputs that have a replacement
-  character(72), parameter, private :: removed(2, 8) = reshape([character(72) :: &
+  character(72), parameter, private :: removed(2, 12) = reshape([character(72) :: &
        'nphi_number', 'the number of values in nphi_array counts', &
        'signbz', 'the sign of B is taken from the g-file', &
        'igeom', 'the equilibrium is always a g-file', &
@@ -251,15 +238,19 @@ module aorsa2din_mod
        'ndiste', 'the electrons are always Maxwellian', &
        'use_no_damp', 'E*.J always has the artificial terms; the power balance shows them', &
        'root', 'all modes are always summed (root = ''none'')', &
-       'write_for_azzam', 'the matrix is not written any more'], [2, 8])
+       'write_for_azzam', 'the matrix is not written any more', &
+       'odd_order', 'the terms of odd order are gone; symmetric_op has the gradients', &
+       'eta_slo', 'there are no slowing-down ions any more', &
+       'xnslo', 'there are no slowing-down ions any more', &
+       'xnslolim', 'there are no slowing-down ions any more'], [2, 12])
   ! and those that had no effect, or only one possible value
   character(*), parameter, private :: unused = ' ' // &
-       'adip alim aplasm b0 b1rat b2rat dfreq dkz dthetant0 efold ekappa epszet eqdsk_special flat grad i_write ' // &
-       'iabsorb ibackground ibessel idens iequat iexact iez inu iprint iql iqprof iqx iroot itemp izfunc n_bin ' // &
-       'nabs ndisti3 ndisti4 ndisti5 ndisti6 nfreqm nkzm nnode_local nnode_overlap nstep nwdot psipte psipti1 ' // &
-       'psipti2 psipti3 psipti4 psipti5 psipti6 q0 rt rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2 xdelta ' // &
-       'xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 ' // &
-       'yzoom2 ' // &
+       'adip alim alphan_slo amu_slo aplasm b0 b1rat b2rat betan_slo dfreq dkz dthetant0 efold ekappa epszet ' // &
+       'eqdsk_special eslowev flat grad i_write iabsorb ibackground ibessel idens iequat iexact iez inu iprint ' // &
+       'iql iqprof iqx iroot itemp izfunc n_bin nabs ndisti3 ndisti4 ndisti5 ndisti6 nfreqm nkzm nmodeslb ' // &
+       'nnode_local nnode_overlap nstep nwdot psipte psipti1 psipti2 psipti3 psipti4 psipti5 psipti6 q0 rt ' // &
+       'rzoom1 rzoom2 theta_ant wdelt2 wdelta xbnch xdelt2 xdelta xleft xnu1ad xnu2ad xnu3ad xnu4ad xnu5ad ' // &
+       'xnu6ad xnuabs xnudip xnuead xnwall xright xwall ymax yzoom1 yzoom2 z_slo ' // &
        's_ant_model_src s_distribution_fun s_m_impurity s_m_s s_nrho_t s_nspec s_nspec_th s_q_s s_ql_operator ' // &
        's_r0_mach s_r_axis s_r_max s_r_min s_rho_t_grid s_s_name s_t0 s_t1 s_z0_mach s_z_axis s_z_max s_z_min ' // &
        's_zeff '
@@ -320,6 +311,11 @@ contains
     call need(all([ndisti1, ndisti2] == 0 .or. [ndisti1, ndisti2] == 1), 'ndisti1 and ndisti2 have to be 0 or 1')
     call need(enorm_factor >= 0.0, 'enorm_factor is negative')
     call need(isigma == 0 .or. isigma == 1, 'isigma has to be 0 or 1')
+    call need(nzfun == 0 .or. nzfun == 1, 'nzfun has to be 0 or 1')
+    call need(z2_electron == 0 .or. z2_electron == 1, 'z2_electron has to be 0 or 1')
+    call need(any(upshift == [-2, -1, 0, 1]), 'upshift has to be -2 to 1')
+    call need(all([ndisti1, ndisti2] == 0) .or. nkperp > 0 .and. mod(nupar, 2) == 1, &
+         'a distribution of CQL3D needs nkperp > 0 and an odd nupar')
     call need(any(symmetric_op == [0, 1, 2]), 'symmetric_op has to be 0, 1 or 2')
     call need(symmetric_op == 0 .or. isigma == 1, 'symmetric_op > 0 needs isigma = 1')
     call need(symmetric_op == 0 .or. .not. use_new_wdot, 'symmetric_op > 0 needs use_new_wdot = .false.')
@@ -329,8 +325,14 @@ contains
 
     subroutine not_read(group)
       character(*), intent(in) :: group
+      character(200) :: line
+      integer :: k
+      line = ' '
+      backspace(unit, iostat=k)                              ! where reading stopped
+      if (k == 0) read(unit, '(a)', iostat=k) line
       call find_removed(unit, lead)
-      if (errors == 0) call mistake('group '//group//': '//trim(msg), lead)
+      if (errors == 0) call mistake('group '//group//', stopped at the line "'//trim(adjustl(line))// &
+           '" or the one before it ('//trim(msg)//')', lead)
       call stop_if_mistakes(lead)
     end subroutine not_read
 

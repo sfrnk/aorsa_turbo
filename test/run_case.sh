@@ -57,7 +57,7 @@ run=$casedir/${RUNDIR:-run}
 rm -rf "$run" && mkdir "$run" || exit 2
 
 # inputs: the namelist, tables, font file and any eqdsk (gNNNNNN.NNNNN)
-for f in "$casedir"/aorsa2d.in "$casedir"/ZTABLE.TXT "$casedir"/Ztable \
+for f in "$casedir"/aorsa2d.in \
          "$casedir"/grfont.dat "$casedir"/g[0-9]*; do
   [ -e "$f" ] && cp "$f" "$run"/
 done

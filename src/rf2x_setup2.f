@@ -41,8 +41,8 @@
       integer, allocatable :: ipair(:, :)
       real, allocatable :: wpair(:, :)
 
-*     by species: 0 electrons, 1 to 6 ions, 7 slowing-down ions
-      real redotj_sp(nxdim, nydim, 0:7), wdot_sp(nxdim, nydim, 0:6)
+*     by species: 0 electrons, 1 to 6 ions
+      real redotj_sp(nxdim, nydim, 0:6), wdot_sp(nxdim, nydim, 0:6)
       real, dimension(nrhomax, 0:6) :: redotjavg, wdotavg, redotj_int,
      &   wdot_int, redotj_dvol, wdot_dvol
       integer is

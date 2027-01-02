@@ -1,147 +1,5 @@
-c
-c***************************************************************************
-c
-
-       subroutine maxwell_dist(u0, NUPAR, NUPER,
-     &                       UminPara, UmaxPara,
-     &                       UPERP, UPARA, DFDUPER, DFDUPAR, FPERP)
-       implicit none
-
-       integer, intent(in) ::NUPAR,NUPER
-       integer:: n,m
-
-       real :: UminPara,UmaxPara
-       real :: UPERP(NUPER)
-       real :: UPARA(NUPAR)
-       real, intent(inout) :: DFDUPER(NUPER,NUPAR), DFDUPAR(NUPER,NUPAR)
-       real, intent(inout) :: FPERP(NUPER) 
-       real  pi, fnorm, f, u2, u0, u02
-
-       parameter (PI = 3.141592653597932384)
-
-       fnorm = u0**3 / pi**1.5
-       u02 = u0**2
-
-       do n = 1, NUPER
-          do m = 1, NUPAR
-             u2 = UPERP(n)**2 + UPARA(m)**2
-             f = fnorm * exp(-u2 * u02)      
-             fperp(n) = fnorm * exp(-UPERP(n)**2 * u02)
-             DFDUPER(n, m) = f *(-2.0 * UPERP(n) * u02)
-             DFDUPAR(n, m) = f *(-2.0 * UPARA(m) * u02)
-          end do
-       end do
-
-
-       end subroutine maxwell_dist
-
-
-c
-c***************************************************************************
-c
-
-
-      subroutine besjc (z,n,b,ier)
-c
-c subroutine besjc (z,n,b,ier)
-c
-c dimension of           b(n+1)
-c arguments
-c
-c latest revision        october 1978
-c
-c purpose                to calculate j bessel functions for complex
-c                        argument and integer order
-c
-c usage                  call besjc (z,n,b,ier)
-c
-c arguments
-c
-c on input               z
-c                          complex argument for which j bessel functions
-c                          are to be calculated.  abs(aimag(z)) must be
-c                          less than the largest real argument that the
-c                          fortran function exp can handle.
-c
-c                        n
-c                          integer, the highest order to be calculated.
-c                          n must be greater than or equal to zero.
-c
-c on output              b
-c                          complex vector of length n+1 containing the
-c                          bessel function values j-sub-0(z),j-sub-1(z),
-c                          &..,j-sub-n(z) in b(1),b(2),...,b(n+1).
-c                        ier
-c                          an integer error flag.
-c                          =0 if all desired orders have been calculated
-c                             satisfactorily,
-c                          =1 if abs(aimag(z)) is too large,
-c                          =2 if n is less than zero,
-c                          =2+k if only the first k results are correct.
-c                             in the returned values b(m) for m greater
-c                             than k, approximately the last
-c                             alog10(abs(b(m)/b(k))) significant digits
-c                             are in error.
-c
-c entry points           besjc
-c
-c special conditions     none
-c
-c common blocks          none
-c
-c i/o                    none, except for error messages produced by
-c                        calling the error handling routine uliber.
-c
-c precision              single
-c
-c specialist             russ rew, ncar, boulder, colorado
-c
-c accuracy               in tests run on the 7600 with orders from 0
-c                        through 10 using random values of the argument
-c                        with absolute value less than 50 but
-c                        concentrated around the origin, the maximum
-c                        relative error (or absolute error when it was
-c                        larger) observed was about 8.2e-14.
-c
-c timing                 on ncar"s control data 7600, besic takes about
-c                        &32+.008*n milliseconds when z=(1.0,1.0).
-c
-c portability            ansi 1966 standard
-c
-c
-c
-c
-c
-c
-      complex         z          ,b(1)
-      data iorj/0/,xlarge/1000000./
-c
-      nb = n+1
-      call b2slci (real(z),aimag(z),nb,iorj,b,ncalc)
-      ier = 0
-      if (ncalc .eq. nb) go to 103
-      if (ncalc .ge. 0) go to 102
-      if (n .ge. 0) go to 101
-      ier = 2
-      call uliber (ier," in besjc, n out of range",25)
-      go to 103
-  101 ier = 1
-      call uliber (ier," in besjc, x out of range",25)
-      go to 103
-  102 ier = 2+ncalc
-      call uliber (ier," in besjc, accuracy lost for some orders",40)
-  103 return
-      end
-
-
-c
-c********************************************************************
-c
-
-
-
-c***************************************************************************
-c
+* Small routines for the grid: averages over flux surfaces, derivatives,
+* integrals, tridiagonal systems and values on the midplane
 
       subroutine polavg(f, favg, rho, nxdim, nydim, nrhodim,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, r0, vol, fvol)
@@ -223,12 +81,10 @@ c         if(favg(n) .eq. 0.0 .and. n .gt. 1)favg(n) = favg(n-1)
       if (favg(1) .eq. 0.0) favg(1) = favg(2)
       if (favg(nnoderho) .lt. 1.e-03) favg(nnoderho) = favg(nnoderho -1)
 
-
   100 format (1i10, 1p8e12.4)
   102 format (2i10)
       return
       end
-
 
 c
 c***************************************************************************
@@ -262,7 +118,6 @@ c         if(bet .eq. 0) pause 'tridag failed'
             write (6, *) "tridag failed"
             stop 2
          end if
-         
          
          u(j) = (r(j) - a(j) * u(j-1)) / bet
       end do
@@ -322,7 +177,6 @@ c
          d2fdy2 = (f(i, j+2) - 2.0 * f(i,j+1) + f(i, j)) / dy**2
       end if
 
-
       if(j .eq. jmax)then
          dfdy = (f(i, j) - f(i, j-1)) / dy
          d2fdy2 = (f(i, j) - 2.0 * f(i,j-1) + f(i, j-2)) / dy**2
@@ -351,7 +205,6 @@ c
 
       end if
 
-
       return
       end
       
@@ -359,16 +212,14 @@ c
 c***************************************************************************
 c
 
-
       subroutine sgrator1(x, y, f, nx1, nx2, ny1, ny2, ans,
      &   capr, r0, nxmax, nymax, j)
 
       implicit none
 
       integer i, j, nx1, nx2, ny1, ny2, nxmax, nymax
-      real f(nxmax, nymax), x(nxmax), y(nymax), ans, dx, dy
+      real f(nxmax, nymax), x(nxmax), y(nymax), ans, dx
       real capr(nxmax), r0
-
 
       ans = 0.0
 
@@ -382,70 +233,65 @@ c
 !      ans = ans / r0
 
       return
-      end  
-c  zfun and aexpan now live in zfun_mod (src/zfun_mod.f90)
-      
-c
-c*******************************************************************************
-c
-
-      subroutine intplt_z(xgiv, ygiv, fout, nx, ny, f, 
-     &   nxmax, nymax, xa, ya)
-
-      implicit none
-
-      integer nx, ny, nxmax, nymax, n, m
-      real x, y, xgiv, ygiv, dx, dy, zeta, eta
-      complex f(nxmax, nymax), fout, a, b, c, d
-      real xa(nxmax), ya(nymax), xmin, xmax, ymin, ymax, tx, ty
-
-      x = xgiv
-      y = ygiv
-      fout = 0.0
-      
-      xmin = xa(1)
-      xmax = xa(nx)      
-      ymin = ya(1)
-      ymax = ya(ny)                 
-      
-c     The largest and smallest values in the run are on the edges of the
-c     table, so allow for round-off there
-      tx = 1.0e-09 * (xmax - xmin)
-      ty = 1.0e-09 * (ymax - ymin)
-      if(x .le. xmax + tx .and. x .ge. xmin - tx .and. 
-     &   y .le. ymax + ty .and. y .ge. ymin - ty) then
-      
-         dx = (xmax - xmin) / (nx - 1)
-         dy = (ymax - ymin) / (ny - 1)
-
-c        clamp so that n+1 and m+1 stay inside the table when x or y
-c        falls exactly on the upper edge
-         n = max(1, min(int((x - xmin) / dx) + 1, nx - 1))
-         m = max(1, min(int((y - ymin) / dy) + 1, ny - 1))
-               
-         zeta = (x - (xmin + (n - 1) * dx)) / dx
-         eta  = (y - (ymin + (m - 1) * dy)) / dy
-
-         a = f(n, m)
-         b = f(n+1 ,m) - f(n, m)
-         c = f(n, m+1) - f(n, m)
-         d = f(n+1, m+1) + f(n, m) - f(n+1, m) - f(n, m+1)
-
-         fout = a + b * zeta + c * eta + d * zeta * eta
-         
-      end if
-
-      return
-
-  900 format(1p6e12.4)
-  901 format(10i10)      
-  910 format(1p8e12.4)
-  920 format(2i10)
       end
 
 c
 c***************************************************************************
 c
-           
+      subroutine midplane(igiven, jgiven, f, fmid, rho,
+     &   nxdim, nydim, nnodex, nnodey, capr, r0, f0, jmid)
 
+      implicit none
 
+      integer nxdim, nydim, nnodex, nnodey, i, jmid, i0
+      integer igiven, jgiven, istart
+
+      real f(nxdim, nydim), fmid, rho(nxdim, nydim), r0, capr(nxdim)
+      real rhoij, f0
+
+      rhoij = rho(igiven, jgiven)
+
+      fmid =  0.0
+      if (rhoij .gt. 1.0) return
+
+c     DLG: find the first R coord past the axis R=r0
+      do i = 1, nnodex
+         if(capr(i) .ge. r0)then
+            istart = i
+            go to 200
+         end if
+      end do
+
+      stop "ERROR (midplane): no capr(i) >= r0?"
+
+  200 continue
+
+c     DLG: for the z slice on the magnetic axis (jmid)
+      if(rhoij .ge. rho(istart, jmid)) then
+
+         if(rhoij .lt. rho(istart,jmid)) i0 = istart
+         if(rhoij .ge. rho(nnodex,jmid)) then
+            write(*,*) 'WARNING (midplane) : rhoij > rho(nnodex,jmid)'
+            write(*,*) rhoij, rho(nnodex,jmid)
+            i0 = nnodex-1
+         endif
+
+         do i = istart, nnodex - 1
+            if(rhoij .ge. rho(i,   jmid) .and.
+     .         rhoij .lt. rho(i+1, jmid)) i0 = i
+         end do
+         fmid = f(i0, jmid) + (f(i0 + 1, jmid) -   f(i0, jmid))
+     .                    / (rho(i0 + 1, jmid) - rho(i0, jmid))
+     .                    * (rhoij             - rho(i0, jmid))
+      end if
+
+      if(rhoij .lt. rho(istart, jmid)) then
+         fmid = f0
+     .    + (f(istart, jmid) - f0) / (rho(istart, jmid) - 0.0)
+     .             * (rhoij - 0.0)
+      end if
+
+  100 format (1i10, 1p8e12.4)
+  102 format (2i10)
+      return
+      end

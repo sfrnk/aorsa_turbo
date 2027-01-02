@@ -538,12 +538,11 @@ contains
     end do
   end subroutine density_sums
 
-  ! sigma (real, imaginary part) from s0 ... s5, plus sg. Order: xx, xy, xz, yx, yy, yz, zx, zy, zz
-  subroutine full_sigma(n, md, s, has_sg, sg, t)
+  ! sigma (real, imaginary part) from s0 ... s5. Order: xx, xy, xz, yx, yy, yz, zx, zy, zz
+  subroutine full_sigma(n, md, s, t)
     integer, intent(in) :: n
     type(modes_t), intent(in) :: md
-    real(r8), intent(in) :: s(nblock, 0:11), sg(nblock, 18)
-    logical, intent(in) :: has_sg
+    real(r8), intent(in) :: s(nblock, 0:11)
     real(r8), intent(out) :: t(nblock, 18)
     real(r8) :: a, b
     integer :: k, p
@@ -562,23 +561,21 @@ contains
           t(k, 17+p) = s(k, 6+p)
        end do
     end do
-    if (has_sg) t(1:n, :) = t(1:n, :) + sg(1:n, :)
   end subroutine full_sigma
 
   ! Wave equation in Fourier space: d(k, c, x) is the coefficient of E_c (c: alpha, beta, b)
   ! in the equation for direction x (x, y, phi),
   !   d = sum_r K(r, c) u(r, x) + polynomial cc in kx, ky,   K = i sigma/(eps0 omega)
   ! (the unit tensor in the dielectric tensor is part of cc)
-  subroutine dispersion_block(n, md, kx, ky, s, has_sg, sg, omega, u, cc, ld, dr, di)
+  subroutine dispersion_block(n, md, kx, ky, s, omega, u, cc, ld, dr, di)
     integer, intent(in) :: n, ld
     type(modes_t), intent(in) :: md
-    real(r8), intent(in) :: kx(n), ky(n), s(nblock, 0:11), sg(nblock, 18), omega, u(3, 3)
-    logical, intent(in) :: has_sg
+    real(r8), intent(in) :: kx(n), ky(n), s(nblock, 0:11), omega, u(3, 3)
     complex(r8), intent(in) :: cc(6, 3, 3)
     real(r8), intent(inout), dimension(ld, 3, 3) :: dr, di
     real(r8) :: t(nblock, 2, 3, 3), v(3), cr(6), ci(6), k2, l2, kl
     integer :: k, c, x
-    call full_sigma(n, md, s, has_sg, sg, t)                 ! t(:, :, c, r)
+    call full_sigma(n, md, s, t)                             ! t(:, :, c, r)
     do x = 1, 3
        v = u(:, x)/(eps0*omega)
        do c = 1, 3
@@ -597,15 +594,14 @@ contains
 
   ! Add the current of these modes to cur (real and imaginary part of the alpha, beta, b
   ! components). e: field amplitudes times exp(i k.r)
-  subroutine current_block(n, md, s, has_sg, sg, e, cur)
+  subroutine current_block(n, md, s, e, cur)
     integer, intent(in) :: n
     type(modes_t), intent(in) :: md
-    real(r8), intent(in) :: s(nblock, 0:11), sg(nblock, 18), e(nblock, 2, 3)
-    logical, intent(in) :: has_sg
+    real(r8), intent(in) :: s(nblock, 0:11), e(nblock, 2, 3)
     real(r8), intent(inout) :: cur(2, 3)
     real(r8) :: t(nblock, 2, 3, 3), a, b
     integer :: k, c, r
-    call full_sigma(n, md, s, has_sg, sg, t)
+    call full_sigma(n, md, s, t)
     do r = 1, 3
        do c = 1, 3
           a = 0; b = 0

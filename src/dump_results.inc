@@ -89,7 +89,6 @@
          call dump('xn'//sp_name(is)//'a',
      &      xn_sp(1:nnodex, 1:nnodey, is))
       end do
-      call dump('xna_slo', xn_sp(1:nnodex, 1:nnodey, 7))
       call dump('xkti', xkt_sp(1:nnodex, 1:nnodey, 1))
       do is = 2, 6
          call dump('xkt'//trim(ion_name(is)),
@@ -99,12 +98,10 @@
          call dump('omgc'//trim(ion_name(is)),
      &      omgc_sp(1:nnodex, 1:nnodey, is))
       end do
-      call dump('omgci_slo', omgc_sp(1:nnodex, 1:nnodey, 7))
       do is = 0, 6
          call dump('omgp'//sp_name(is)//'2',
      &      omgp2_sp(1:nnodex, 1:nnodey, is))
       end do
-      call dump('omgp2_slo', omgp2_sp(1:nnodex, 1:nnodey, 7))
       call dump('pressi', pressi(1:nnodex, 1:nnodey))
       call dump('rhom1', rhom1(1:nnodex, 1:nnodey))
       call dump('omglh', omglh(1:nnodex, 1:nnodey))
@@ -116,9 +113,6 @@
       call dump('dxuzx', durot(1:nnodex, 1:nnodey,3,1,1))
       call dump('dyuzy', durot(1:nnodex, 1:nnodey,3,2,2))
       call dump('dxyuzz', durot(1:nnodex, 1:nnodey,3,3,5))
-      call dump('xj_slox', xjp_sp(1:nnodex, 1:nnodey, 1, 7))
-      call dump('xj_sloy', xjp_sp(1:nnodex, 1:nnodey, 2, 7))
-      call dump('xj_sloz', xjp_sp(1:nnodex, 1:nnodey, 3, 7))
       call dump('xjpx', xjpx(1:nnodex, 1:nnodey))
       call dump('xjpy', xjpy(1:nnodex, 1:nnodey))
       call dump('xjpz', xjpz(1:nnodex, 1:nnodey))
@@ -126,7 +120,6 @@
       call dump('xjpy_lab', xjpy_lab(1:nnodex, 1:nnodey))
       call dump('xjpz_lab', xjpz_lab(1:nnodex, 1:nnodey))
       call dump('redotj', redotj(1:nnodex, 1:nnodey))
-      call dump('redotjs', redotj_sp(1:nnodex, 1:nnodey, 7))
       call dump('redotjt', redotjt(1:nnodex, 1:nnodey))
       call dump('redotji', redotji(1:nnodex, 1:nnodey))
       call dump('redotj_ehst', redotj_ehst(1:nnodex, 1:nnodey))

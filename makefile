@@ -49,20 +49,11 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/lu_mod.o \
  $(OBJ_DIR)/wave_solver.o \
  $(OBJ_DIR)/electron_ztable.o \
- $(OBJ_DIR)/ql_myra.o \
- $(OBJ_DIR)/mets2aorsa.o \
- $(OBJ_DIR)/cauchy_ppart.o \
- $(OBJ_DIR)/vlog.o \
+ $(OBJ_DIR)/wdot_check.o \
  $(OBJ_DIR)/aorsaSubs.o \
  $(OBJ_DIR)/rotation_mod.o \
  $(OBJ_DIR)/species_io.o \
- $(OBJ_DIR)/sigma.o \
- $(OBJ_DIR)/zfunction.o \
- $(OBJ_DIR)/ztable.o \
- $(OBJ_DIR)/mets2aorsa_myra.o \
- $(OBJ_DIR)/slowDown.o \
  $(OBJ_DIR)/fourier.o \
- $(OBJ_DIR)/bessel.o \
  $(OBJ_DIR)/check.o \
  $(OBJ_DIR)/rf2x_setup2.o \
  $(OBJ_DIR)/profile_setup.o \
@@ -222,14 +213,11 @@ $(OBJ_DIR)/scale.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/size_mod.o
 $(OBJ_DIR)/orbit.o \
 $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
-# conductivity / Z-function routines
-$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/sigma.o $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o \
+# main program and sum over the modes
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o \
                                $(OBJ_DIR)/fieldws.o $(OBJ_DIR)/aorsa2dSum.o
 $(OBJ_DIR)/aorsa2dSum.o:       $(OBJ_DIR)/text_io.o $(OBJ_DIR)/species_io.o
 $(OBJ_DIR)/species_io.o:       $(OBJ_DIR)/text_io.o
-$(OBJ_DIR)/sigma.o:            $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/sigma_kernel.o \
-                               $(OBJ_DIR)/zfun_mod.o
-$(OBJ_DIR)/zfunction.o:        $(OBJ_DIR)/zfun_mod.o
 
 $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
 
@@ -252,7 +240,7 @@ $(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/plot_lib.o $(OBJ_DIR)/text_io.o
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/ono_dispersion.o \
                                $(OBJ_DIR)/prof_mod.o $(OBJ_DIR)/dump_mod.o \
                                $(SRC_DIR)/dump_results.inc $(SRC_DIR)/dump_ql.inc \
-                               $(OBJ_DIR)/ql_myra.o $(OBJ_DIR)/size_mod.o \
+                               $(OBJ_DIR)/wdot_check.o $(OBJ_DIR)/size_mod.o \
                                $(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/electron_ztable.o
 
 # CQL3D setup

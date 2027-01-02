@@ -1,5 +1,5 @@
 ! Output by species that the main program and the sum over toroidal modes have in common.
-! Species: 0 electrons, 1 to 6 ions, 7 slowing-down ions.
+! Species: 0 electrons, 1 to 6 ions.
 module species_io
   use text_io, only : put_reals
   implicit none
@@ -14,8 +14,8 @@ contains
     character(*), intent(in) :: title
     real, intent(in) :: p(0:), percent(0:), total, percent_total
     character(*), parameter :: row = '(3x, a33, " = ", 1e12.5, " Watts ", " = ", f10.4, " %       ")'
-    character(15), parameter :: name(0:7) = [character(15) :: 'electrons', 'majority ions', 'minority ions', &
-         '3rd ion species', '4th ion species', '5th ion species', '6th ion species', 'slowing species']
+    character(15), parameter :: name(0:6) = [character(15) :: 'electrons', 'majority ions', 'minority ions', &
+         '3rd ion species', '4th ion species', '5th ion species', '6th ion species']
     character(33) :: text
     integer :: i, is
 

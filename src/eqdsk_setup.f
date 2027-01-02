@@ -27,7 +27,6 @@ c
 
       common/errcom/eps, s_err(100), y_phi(100), nmax
       
-      
       integer jmid
       integer nmax, mmax, fcount, nxdim, nydim, n_phi, n_phi_max
       integer icell, jcell, icell_prev, jcell_prev, ncell, i_stop
@@ -35,79 +34,49 @@ c
       real, allocatable :: rho_ij(:,:), rho_in(:), profile_in(:),
      &   profile_out(:,:)
      
-      integer i0_eq, j0_eq, ileft, iright, jtop, jbottom
       integer i_box, i_sgn_vprl, i_err, i_sav, j_sav, i0, j0, i_max
       integer imaxis, jmaxis
 
       real s_err, y_phi, sgn_vprl, modb, bratio_phi, modb_init
-      real xphi, yphi, phi, dy_phi(100), psi_tor_max
-      real h0, eps, delta_b, caprx, r_max, drg, dzg, drg32, dzg32
+      real phi, dy_phi(100), psi_tor_max
+      real h0, eps, delta_b, caprx, drg, dzg, drg32, dzg32
       real x_extint, y_extint, xprimex, yprimex,  
      &   xprimex0, yprimex0
       integer norb_dim, nphi_enter, nphi_exit, nphii
       integer islpsw, islpsw1, ierr, nrho
       real sigma, psix, rmaxis, zmaxis, psix_prev
       
-      real betan3, betan_slo, betate, alphati6, betan, betan2, betan5, 
-     &  betan6, betati4, betati, betati2, betan4, alphan3, alphan_slo, 
-     &  alphan4, eta6, xnu6ad, alphan2, alphati3, alphati4, alphti5, 
-     &  alphan5, alphan6, betati5, i_antenna, antlc, 
-     &  nzeta_wdot, n_bin, antlen, xkperp_cutoff, damping, xnu4ad, amu5,
-     &  z4, eta4, xnu5ad, amu6, z5, eta5, xn6lim, xnslo, xn4lim, xn5lim,
-     &  xn6, amu4, xn4, xn5, ndisti3, ndisti4, ndisti1, ndisti2, nkperp,
-     &  upshift, ndisti5, ndisti6, alphati5, betati6, z6, alphati2, 
-     &  theta_ant, ndiste, betati3, taue, psipti5, psipti6, xn3lim, 
-     &  xnslolim, freqcy, xn2lim, ti05, ti06, ti04, ti6lim, psipti4, 
-     &  ti4lim, ti5lim
-     
-      integer i_write, n_prof_flux, nphi1, nphi2, nuper, nupar
+      integer n_prof_flux
       
-      CHARACTER(128) :: netCDF_file
-     
-
       parameter (norb_dim = 6000)
 
       real capr_x(norb_dim), capz_x(norb_dim), phin_x(norb_dim),
      &   modb_x(norb_dim), dlen_x(norb_dim), dl_vprl(norb_dim),
-     &   dl_bratio(norb_dim),
-     &   dl_vprlh, len_x(norb_dim), length, length_prev
+     &   dl_bratio(norb_dim), len_x(norb_dim), length, length_prev
       real capr_x0, capz_x0
       real delta_x, delta_y, delta_z, delta_l, xprime_prev, delta_phi, 
      &   yprime_prev, phi_prev
       real yprime_want, dxdphi, dydphi, dxdphi_prev, dydphi_prev
       real xprime_want
 
-      integer npts, ndim, ndeg, lxdata, iout, lipwr, ndval, lenws
-      integer nr, ntheta, nrmax, nthmax, neqdsk, meqdsk, nk, mk
-      integer ma, mr, mz, ipsi, iflag_gammab, isolve
+      integer ma, mr, mz, ipsi
 
-      integer nnode_local, nnode_overlap, iprofile
-      real eslowev, ftrap, z_slo, yzoom1, psimol, yzoom2,
-     &   amu_slo, eta_slo, fmid
+      integer nxmx, nymx, idiag, jdiag
+      integer nmaxe
 
-      integer nxmx, nymx, idiag, jdiag, ieq
-      integer ndfmax,
-     &    ninteg, nd, izoom1, izoom2, ndf, nmaxe, irnc
-      integer nrow, ncol, norder
-
-      integer mkdim1, mkdim2
-
-      integer nkdim1, nkdim2, nkx1, nkx2, nldim, nldim3,
-     &   nky1, nky2, iant, jant1, jant2
+      integer nkx1, nkx2, nky1, nky2
 
       integer nxeqdmax, nyeqdmax
 
-      real tmin, gflops, gflopsp, ops, teev, dum
-      real sqx, gausspsi, dpsiant
-      real dthetant0, dpsiant0, psiant, psipne, psipte,
-     &   psipti1, psipti2, psipti3, dtheta, rhomin
+      real dum
+      real dthetant0, dpsiant0, psiant, psipne, psipte, psipti1,
+     &   psipti2, psipti3
       real rmin, rmax, zmin, zmax, psio, ro, zo
 
 c      integer nmodesmax, mmodesmax
       integer nrhomax
 
-      integer n_theta_max, n_u_max, n_psi_max, n_theta_check
-
+      integer n_theta_max, n_psi_max, n_theta_check
 
 *-------------------------------------------------------------
 *     450 x 450 modes:
@@ -119,36 +88,16 @@ c      parameter (nmodesmax = 450)
 c      parameter (mmodesmax = 450)
      
       parameter (n_theta_max = 200)
-      parameter (n_u_max = 200)
       parameter (n_psi_max = 200)
-
 
       parameter (nxmx = nmodesmax)
       parameter (nymx = mmodesmax)
       parameter (nrhomax = nmodesmax * 2)
 
-      parameter (nkdim1 = - nmodesmax / 2)
-      parameter (nkdim2 =   nmodesmax / 2)
-
-      parameter (mkdim1 = - mmodesmax / 2)
-      parameter (mkdim2 =   mmodesmax / 2)
-
-      parameter (nldim  = nxmx * nymx)
-      parameter (nldim3 = 3 * nldim)
-      parameter (ndfmax = nldim3)
-
-      parameter (nrmax = 201)
-      parameter (nthmax = 64)
-
       parameter (nxeqdmax = 1025, nyeqdmax = 1025)
 
-      parameter (lxdata = nxeqdmax * nyeqdmax)
-      parameter (lipwr = 10)
-      parameter (ndim = 2)
-      parameter (ndeg = 2)
 c      parameter (lenws = lxdata * (lxdata + 9)
 c     &                  + lipwr * (lxdata + 1) + 2 * ndim)
-
 
 c*** ceez.f arrays:
 
@@ -162,8 +111,7 @@ c*** ceez.f arrays:
       real zpsi(nxmx, nymx, 3)
 
         real temp(2 *(nxmx + nymx) )
-      real surf2, curv2
-
+      real surf2
 
 c***   CQL3D arrays:
 
@@ -192,12 +140,10 @@ c      real tau_bounce(nxmx, nymx, n_theta_max)
       real dtau_tot1(n_theta_max), dtau_first1(n_theta_max)
       real dtau_tot2(n_theta_max), dtau_first2(n_theta_max)
 
-      integer n_theta, n_u, n_psi
-      integer i_theta, i_u, i_psi
-      real sinthi, modbi, argi, vprl, dtau_sum, modbh,
-     &   dtau_tot_sum, dldb_tot_sum, dldb_tot1, dldb_tot2
-
-
+      integer n_theta
+      integer i_psi
+      real argi, vprl, dtau_sum, dtau_tot_sum, dldb_tot_sum, dldb_tot1,
+     &   dldb_tot2
 
 c***  EQDSK arrays:
 
@@ -213,122 +159,55 @@ c***  EQDSK arrays:
       real psirg(nxeqdmax, nyeqdmax), psizg(nxeqdmax, nyeqdmax)
       real psirzg(nxeqdmax, nyeqdmax), psig2(nxeqdmax, nyeqdmax)
 
-      double precision xdata(lxdata, 2), ydata(lxdata)
-      double precision stats(8), cval(lxdata), dval(lipwr)
 c      double precision ws(lenws)
-      integer ipwr(lipwr, 2)
 
-
-      real capr_eqdsk(nrmax, nthmax),
-     &     capz_eqdsk(nrmax, nthmax),
-     &     bmod_eqdsk(nrmax, nthmax)
-
-      real bx_eqdsk(nrmax, nthmax),
-     &     by_eqdsk(nrmax, nthmax),
-     &     bz_eqdsk(nrmax, nthmax),
-     &     drdth_eqdsk(nrmax, nthmax),
-     &     dzdth_eqdsk(nrmax, nthmax)
-
-      real rho_eqdsk(nrmax),
-     &     theta_eqdsk(nthmax)
-
-      real psisep, psimag, router, z0
+      real psisep, psimag, z0
       integer nxeqd, nyeqd
 
-      real dzdrhok, dzdthk, drdrhok, drdthk, xjacob
+      real rhowall !jcw rhowall not used
+      real diff, diffmin
 
-      real dbdrhok, dbdthk,
-     &     dbxdrhok, dbxdthk,
-     &     dbydrhok, dbydthk,
-     &     dbzdrhok, dbzdthk
-
-      real rhok, thetak, theprm, rho1, bmodk, bxk, byk, bzk, psi1
-      real xk(nxmx), yk(nymx)
-      real bmod_eqdskk
-
-      real rho_lim, rhowall !jcw rhowall not used
-      real diffx, diffy, diff, diffmin
-      integer neqdsk_min, meqdsk_min, ik, jk
-
-
-      integer info
       complex zi
 
+      real rhomax, xnuomg
 
-      real xkxsav(nkdim1 : nkdim2), xkysav(mkdim1 : mkdim2),
-     &     xkperp, xketa,
-     &     xkprl, ptot, pcito2, pcrto2, powtot, pscale,
-     &     cosalp, sinalp, t1, gaussian, frho, q07qa, psimax,
-     &     rhomax, xnprl, rhoant, gaussantx, gaussanty,
-     &     dthetant, gaussantth, xnuomg, gaussiant
-
-
-      integer nmodesx, nmodesy, nwdot, lmax, ibessel,
-     &    inu, iprint, iexact,
-     &    iroot, iequat, igeom,
-     &    iqx, iqprof, iez, icurve, izfunc,
-     &    nstep, nabs,
-     &    isigma, itemp,
-     &    nfreqm,  nkzm,
-     &    idens,  ibackground, iabsorb,
-     &    nzfun, nnodex, nnodey, i, j,
-     &    jequat, iflag, liw, lw, nrhs, icenter, nboundary
+      integer nmodesx, nmodesy, nwdot, lmax, ibessel, inu, iprint,
+     &   iexact, iroot, iequat, igeom, iqx, iqprof, iez, icurve, nstep,
+     &   nabs, isigma, itemp, nfreqm, nkzm, idens, ibackground,
+     &   iabsorb, nzfun, nnodex, nnodey, i, j, jequat, nrhs, icenter,
+     &   nboundary
 
       integer nnoderho
 
-      integer n, m, nphi
+      integer n, nphi
 
-      real ti0, xnuead, xnu1ad, xnu2ad, xant, te0,
-     &    delta0, xwall, xnwall, delta,
-     &    epszet, amu1, amu2, z1, z2, eta,
-     &    b0, rt, ytop, ybottom, xnurf, aplasm, xnlim,
-     &    xn0, flat, b1rat, b2rat, curdnx, curdny, curdnz,
-     &    xnuabs, xbnch, xleft, xright,
-     &    telim, tilim, ti2lim, ti3lim, rhoplasm,
-     &    alphan, alphate, alphati,
-     &    dfreq,  dkz, reomg1, reomg2, reomg3,
-     &    r0, xnudip, adip, efold,
-     &    amu3, z3, eta3, xnu3ad,
-     &    xdelta, wdelta, xdelt2, wdelt2, zeffcd,
-     &    rzoom1, rzoom2, q0, prfin,
-     &    alim, grad, qavg0, ymax,
-     &    rhonorm, ekappa, xiota0, rholim, psilim, psilim_, yant,
-     &    rwleft, rwright, xwleft, xwright, psi_lim,
-     &    rwleft_auto, rwright_auto, ytop_auto, ybottom_auto
+      real ti0, xnuead, xnu1ad, xnu2ad, te0, delta0, xwall, epszet,
+     &   amu1, amu2, z1, z2, eta, b0, rt, ytop, ybottom, xnurf, aplasm,
+     &   xnlim, xn0, flat, b1rat, b2rat, curdnx, curdny, curdnz,
+     &   xnuabs, xbnch, xleft, xright, telim, tilim, ti2lim, ti3lim,
+     &   alphan, alphate, alphati, dfreq, dkz, r0, xnudip, adip, efold,
+     &   amu3, z3, eta3, xnu3ad, xdelta, wdelta, xdelt2, wdelt2,
+     &   zeffcd, rzoom1, rzoom2, q0, prfin, alim, grad, qavg0, ymax,
+     &   ekappa, xiota0, rholim, psilim, psilim_, yant, rwleft,
+     &   rwright, xwleft, xwright, rwleft_auto, rwright_auto,
+     &   ytop_auto, ybottom_auto
      
-      real ytop_max, ybottom_max
-
-      real xkphi(nxmx), xktau, xkrho, rant, xkphi0, xnphi
+      real xkphi(nxmx), rant, xkphi0
       real rplasm, rlim
 
-      real xkthrho, wphase, vsound, domgk, xkthdx, omgestar, rhoi10,
-     &   v0i, vthi10, vthe, vthi, vphase, rnz, xn2, eta2,
-     &   xk0, shearedge, eta1, xn1, xmi1, xmh, xme, qi1, xmi2,
-     &   xmi3, t0i, t0i2, t0i3, t0e, q, teedge, clight, xmu0, xlnlam,
-     &   omgci10, omgrf, xmax, qe,i3, qi2, pi, eps0, xn3, qi3,
-     &   costh, sinth, radius, rnx,  rny, rnphi, ti02, ti03, twopi
+      real xkthrho, wphase, vsound, xkthdx, rhoi10, v0i, vthi10, vthe,
+     &   vphase, rnz, xn2, eta2, xk0, eta1, xn1, xmi1, xmh, xme, qi1,
+     &   xmi2, xmi3, t0i, t0i2, t0i3, t0e, q, teedge, clight, xmu0,
+     &   xlnlam, omgci10, omgrf, xmax, qe, qi2, pi, eps0, xn3, qi3,
+     &   ti02, ti03, twopi
 
-      real xjantx, xjanty, xjantz, xjant
-
-
-      real xprimec(nxmx), caprc(nxmx), xcourse(nxmx), capr(nxmx),
-     &   xprime(nxmx), x(nxmx), dx, dxc
+      real capr(nxmx), xprime(nxmx), x(nxmx), dx
      
-      real rhon(nrhomax), wdoti1avg(nrhomax), wdoti2avg(nrhomax),
-     &   wdoteavg(nrhomax), drho, dvol(nrhomax), fvol(nrhomax),
+      real rhon(nrhomax), drho, dvol(nrhomax), fvol(nrhomax),
      &   capr_bpol_mid(nrhomax), bmod_midavg(nrhomax), dldbavg(nrhomax)
-      real dvol_xy(nrhomax), dvol_dl(nrhomax)
-      real xnavg(nrhomax), fyavg(nrhomax), qhat, omgte, omgti,
-     &     vthe0, vthi0, xnuee, xnuii, xnu7omg
-      real redotj1avg(nrhomax), redotj2avg(nrhomax),
-     &     redotjeavg(nrhomax), redotj3avg(nrhomax),
-     &     redotjtavg(nrhomax)
-      real fypavg(nrhomax), fypi1avg(nrhomax), fypi2avg(nrhomax)
-      real vyavg(nrhomax),  vyi1avg(nrhomax),  vyi2avg(nrhomax)
-      real xnupiavg(nrhomax), rhomavg(nrhomax)
-      real dvydrho(nrhomax)
+      real dvol_xy(nrhomax)
+      real qhat
       
-     
       real, dimension(:,:), allocatable :: xjx, xjy, xjz,
      &   capr_bpol, 
      &   work, psi_dim, rho, theta0, bx, by, bz, btau, bzeta,
@@ -350,51 +229,19 @@ c      double precision ws(lenws)
      &   bzn(nxmx, nymx), bmod(nxmx, nymx), 
      &   bratio(nxmx, nymx)
      
-      real rhome, rhomi1, rhomi2, rhomi3, prod      
-
-
-      real pcedotj1, pcedotje, pcedotj2, pcedotjt, pcedotj3
-      real pedotj1, pedotje, pedotj2, pedotjt, pedotj3
-
-      real p, pi1, pi2, pit, pi3, pe
-
-
-      real :: yprime(nymx), y(nymx), dy, dyc
-
+      real :: yprime(nymx), y(nymx), dy
 
       CHARACTER(128) :: eqdsk
-
-     
-
 
 *     ------------------------------
 *     storage for parallel scalapack
 *     ------------------------------
-      INTEGER            DLEN_
-      PARAMETER          ( DLEN_ = 9 )
-      INTEGER            CTXT_, M_, N_, MB_, NB_
-      PARAMETER          ( CTXT_ = 2, M_ = 3, N_ = 4, MB_ = 5, NB_ = 6 )
-      INTEGER            RSRC_, CSRC_, LLD_
-      PARAMETER          ( RSRC_ = 7, CSRC_ = 8, LLD_ = 9 )
-
-
-      integer icnc
-      logical ismine, ismine1, ismine2, ismine3
 
 c      integer numroc
 c      external numroc
-      integer lld,nrow_local,ncol_local
 
-      character(4):: suffix
-
-      integer mb,nb,myid,nproc,wantnproc,myrow,mycol
-      integer nprow,npcol,icontxt, wantnprocs
-      integer lrindx,lcindx,rsrc,csrc,ipos,ii,jj
-      integer desc_amat(dlen_), desc_brhs(dlen_)
-
-      integer rsrc1, csrc1, irnc1, icnc1
-      integer rsrc2, csrc2, irnc2, icnc2
-      integer rsrc3, csrc3, irnc3, icnc3
+      integer myid
+      integer nprow, npcol
 
       nxdim = nxmx
       nydim = nymx
@@ -431,9 +278,7 @@ c      external numroc
      &   dxxmodb(nxmx, nymx), dxymodb(nxmx, nymx), dyymodb(nxmx, nymx),
      &   spx(nxmx, nymx), spy(nxmx, nymx), spz(nxmx, nymx) )
 
-
 c--set default values of input data:
-
 
       nboundary = 1
       nprow = 8
@@ -524,7 +369,6 @@ c--set default values of input data:
       ti2lim = 0.0000E+00
       ti3lim = 0.0000E+00
 
-
       nfreqm = 1
       dfreq = 0.0000E+00
       nkzm = 1
@@ -547,17 +391,11 @@ c--set default values of input data:
       rzoom2 = 0.0
       ibackground = 1
 
-
       alphan = 1.0
       alphate = 1.0
       alphati = 1.0
       idiag = 5
       jdiag = 4
-
-
-
-
-
 
       if (myid .eq. 0) then
         open(unit=138,file='out138',status='unknown',form='formatted')
@@ -566,8 +404,6 @@ c--set default values of input data:
 c        open(unit=115,file='out115',status='unknown',form='formatted')
       end if
       
-
-
       nrhs = 1
       nmaxe=1
 
@@ -593,19 +429,15 @@ c      jequat  = nnodey / 2
       t0i2 = ti02
       t0i3 = ti03
 
-
       teedge = 400.0
 
 c      write (6, 101) nkx1, nkx2
 c      write (6, 101) nky1, nky2
   101 format (10i10)
 
-
-
 c      write(29,1000)nkzm
 
       qhat = qavg0  !jcw default value doesnt seem to be used
-
 
       t0e = t0e   * q
       t0i = t0i   * q
@@ -616,7 +448,6 @@ c      write(29,1000)nkzm
       tilim   = tilim  * q
       ti2lim  = ti2lim * q
       ti3lim  = ti3lim * q
-
 
       teedge = teedge * q
 
@@ -637,11 +468,7 @@ c      write(29,1000)nkzm
       xmu0 = 1.26e-06
       clight = 1.0 / sqrt(eps0 * xmu0)
       
-
-
       xkphi0 = nphi / rt
-
-
 
       omgrf = 2.0 * pi * xnurf
       omgci10 = qi1 * b0 / xmi1
@@ -655,10 +482,8 @@ c      write(29,1000)nkzm
       wphase = 0.0
       if(vthe .ne. 0.0)wphase = vphase / vthe
 
-
       xkthrho = 0.2
       xkthdx = 1.0
-
 
       xk0 = omgrf / clight
       rnz = xkphi0 / xk0
@@ -671,7 +496,6 @@ c      write(29,1000)nkzm
       allocate(rho_ij(nnodex,nnodey))     
 
       i_psi = 5
-
 
 *     ------------------------------
 *     Read in EQDSK information
@@ -686,7 +510,6 @@ c      write(29,1000)nkzm
       psig2 = psig
       if(psig(nxeqd/2, nyeqd/2) .lt. 0.0) psig2 = -psig 
       
-      
       drg = rg(2) - rg(1)
       dzg = zg(2) - zg(1)
       
@@ -696,7 +519,6 @@ c      write(29,1000)nkzm
       imaxis = (rmaxis - rg(1)) / (drg) + 1  
       jmaxis = (zmaxis - zg(1)) / (dzg) + 1
           
-      
 *     ----------------------------------
 *     Find  rwright_auto and rwleft_auto
 *     ----------------------------------     
@@ -711,8 +533,6 @@ c      write(29,1000)nkzm
          if (psig2(i,j) .lt. 0. .and. psig2(i-1,j) .gt. 0.)
      &                                              rwright_auto=rg(i)   
       end do
-      
-             
       
 *     ---------------------
 *     Find ytop and ybottom
@@ -747,12 +567,9 @@ c      write(29,1000)nkzm
       end if
       if(rwright .eq. 0.0) rwright = rwright_auto    
       
-      
       xmax = rwright - rwleft
       ymax = ytop - ybottom           
                 
-
-
       do i = 1, nxeqd
          do j = 1, nyeqd
             call deriv_r(psig, nxeqdmax, nyeqdmax, i, j, nxeqd, nyeqd,
@@ -761,7 +578,6 @@ c      write(29,1000)nkzm
      &          zg, psizg(i,j), dum)
          end do
       end do
-
 
       do i = 1, nxeqd
          call deriv_x_eq(fpsi, agrid, nxeqdmax, i, nxeqd, dfpsida(i))
@@ -793,7 +609,6 @@ c      write(29,1000)nkzm
       r0 = rmaxis
       z0 = zmaxis
       rt = r0
-
 
       xwleft = rwleft - rt
       xwright = rwright - rt
@@ -827,7 +642,6 @@ c--   Note: the code gives slightly smoother results with dx/2.0 added
 
       end do
 
-
       diffmin = 1.0e+05
 
 *-----------------------------------
@@ -836,7 +650,6 @@ c--   Note: the code gives slightly smoother results with dx/2.0 added
 c--   yprime: 0 to ymax
 c--   y(j) : -ymax / 2.0   to   ymax / 2.0
       dy = ymax / nnodey
-
 
       do j = 1, nnodey
          yprime(j) = (j - 1) * dy 
@@ -858,8 +671,6 @@ c         write(6, 1314)j, j0, yprime(j), y(j), diff, z0
       
 c      write(6, *)"jequat = ", jequat
 
-
-
 *-----------------------------
 *     Define rho mesh: rhon(n)
 *------------------------------
@@ -871,14 +682,10 @@ c      rhomax = 1.0
 c         write(6, 1312)n, rhon(n)
       end do
 
-
-
-
       rplasm = rt + aplasm
       rlim   = rt + alim
 
 !JCW rwleft has min of 1e-3
-
 
 *------------------------------
 *    Interpolate to AORSA grid:
@@ -890,7 +697,6 @@ c         write(6, 1312)n, rhon(n)
      &    psis, fs, fs1, nxeqdmax, nyeqdmax, nxeqd, nyeqd, ma, psio,
      &    qs, qs1, qsafety, r0, b0, 
      &    rho_tors, rho_tor2d)
-     
      
       if (myid .eq. 0) then
          write(6, *) 
@@ -922,7 +728,6 @@ c         write(6, 1312)n, rhon(n)
             psi_dim(i,j) = psi(i,j) * psio
          end do
       end do
-
 
 *        --------------------------------------------------------------
 *        Alternate: if n_prof_flux does not equal 0, use toroidal flux
@@ -958,7 +763,6 @@ c         write(6, 1312)n, rhon(n)
          end do         
       end if
       
-      
       rholim = .99
 
 #ifdef DEBUG
@@ -978,7 +782,6 @@ c         write(6, 1312)n, rhon(n)
             bzeta(i,j) = bzn(i,j)
          end do
       end do
-
 
 *     -------------------------------------
 *     Calculate capr * bpol in the midplane
@@ -1037,7 +840,6 @@ c         write(6, 1312)n, rhon(n)
 
       end if
 
-
 *     -----------------------
 *     Calculate bmod_mid(i,j)
 *     -----------------------
@@ -1052,8 +854,6 @@ c         write(6, 1312)n, rhon(n)
      &   nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol, fvol)
      
-     
-
       do i = 1, nnodex
          do j = 1, nnodey
             bratio(i,j) = bmod_mid(i,j) / bmod(i,j)
@@ -1063,14 +863,11 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
          end do
       end do
 
-
       bxn_eq = bxn
       byn_eq = byn
       bzn_eq = bzn
       bmod_eq = bmod
       
-
-
       if(myid .eq. 0) then
 
          write(18, 309) nnodex, nnodey
@@ -1083,7 +880,6 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
       
       end if
 
-
       do i = 1, nnodex
          do j = 1, nnodey
             call deriv_r(bxn, nxmx, nymx, i, j, nnodex, nnodey, capr,
@@ -1093,14 +889,12 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
             call deriv_r(bzn, nxmx, nymx, i, j, nnodex, nnodey, capr,
      &         dbzdx(i,j), dxxbzn(i,j))
 
-
             call deriv_z(bxn, nxmx, nymx, i, j, nnodex, nnodey, y,
      &         dbxdy(i,j), dyybxn(i,j))
             call deriv_z(byn, nxmx, nymx, i, j, nnodex, nnodey, y,
      &         dbydy(i,j), dyybyn(i,j) )
             call deriv_z(bzn, nxmx, nymx, i, j, nnodex, nnodey, y,
      &         dbzdy(i,j), dyybzn(i,j) )
-
 
             call deriv_rz(bxn, nxmx, nymx, i, j, nnodex, nnodey,
      &         capr, y, dxybxn(i,j))
@@ -1116,12 +910,10 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
             call deriv_rz(bmod, nxmx, nymx, i, j, nnodex, nnodey,
      &         capr, y, dxymodb(i,j))
 
-
             gradprlb(i,j) = bxn(i,j) * dbdx(i,j) + byn(i,j) * dbdy(i,j)
 
          end do
       end do
-
 
 *       --------------------------------------------------------
 *     Set spline parameters and calculate spline coefficients:
@@ -1166,8 +958,6 @@ c     &         write(6, *)i, j, bratio(i,j),rho(i,j)
      &            islpsw, zpsi, temp,
      &            sigma, ierr)
      
-
-
       n_theta_check = 75
      
 c     default: if the midplane scan never crosses psilim_ (grid ends
@@ -1201,7 +991,6 @@ c     inside the separatrix), use the last scanned point.
             !inside
             if(psix .le. psilim_)then
             
-
             i_psi = 1
         
             do i_sgn_vprl = 1, 2
@@ -1209,7 +998,6 @@ c     inside the separatrix), use the last scanned point.
             if(i_sgn_vprl .eq. 1) sgn_vprl = -1.0   
             if(i_sgn_vprl .eq. 2) sgn_vprl =  1.0     
 
-            
 *           ---------------------
 *           Set extint parameters
 *           ---------------------
@@ -1223,7 +1011,6 @@ c     inside the separatrix), use the last scanned point.
             do i_err = 1, nmax
                s_err(i_err)=.1
             end do
-
 
 *           -------------------------------------------
 *           Set initial conditions for field line trace
@@ -1251,8 +1038,6 @@ c     inside the separatrix), use the last scanned point.
                sinth2_init(n_theta, i_psi)=sin(theta_(n_theta,i_psi))**2
             end do
             
-
-
 *           -------------------------------------
 *           Do norb_dim phi steps of field line trace
 *           -------------------------------------
@@ -1280,7 +1065,6 @@ c     inside the separatrix), use the last scanned point.
                call extint(nmax, phi, y_phi, f, h0, mmax, error)
                ncell = ncell + 1
 
-
                xprimex = y_phi(1)
                yprimex = y_phi(2)
 
@@ -1295,11 +1079,9 @@ c     inside the separatrix), use the last scanned point.
                delta_l = sqrt(delta_x**2 + delta_y**2 + delta_z**2)
                length = length + delta_l
 
-
                x_extint = xprimex + xwleft
                y_extint = yprimex + ybottom
 
-               
 *              ----------------------------------------------
 *              Save arrays of phi, R, Z, Bmod and l = length
 *              ----------------------------------------------
@@ -1310,7 +1092,6 @@ c     inside the separatrix), use the last scanned point.
                modb_x(n_phi) = modb
                dlen_x(n_phi) = delta_l
                len_x (n_phi) = length
-
 
 *              -----------------------
 *              Numerical dtau integral
@@ -1329,9 +1110,7 @@ c     inside the separatrix), use the last scanned point.
                      dl_vprl(n_phi) = delta_l / vprl
                   end if
 
-
                end if
-
 
 c               h0 = twopi / 720.
                 h0 = twopi / 360.
@@ -1358,9 +1137,7 @@ c               h0 = twopi / 720.
 
                   delta_x = xprime_want - xprime_prev
 
-
                   h0 = abs(2.0 * delta_x / (dxdphi + dxdphi_prev))
-
 
                   call extint(nmax, phi, y_phi, f, h0, mmax, error)
                   
@@ -1369,8 +1146,6 @@ c               h0 = twopi / 720.
 
                   icell = int(xprimex / dx) + 1
                   jcell = int(yprimex / dy) + 1
-
-
 
                   delta_x = xprimex - xprime_prev
                   delta_y = yprimex - yprime_prev
@@ -1410,11 +1185,9 @@ c               h0 = twopi / 720.
 
                  end if
 
-
                   ncell = 0
 
                   nphi_exit = n_phi
-
 
 *                 ------------------------
 *                 Analytic dtau integral:
@@ -1432,8 +1205,6 @@ c               h0 = twopi / 720.
      &                                  =   dtau(n_theta)
                   end do
 
-
-
 *                 -----------------------
 *                 Numerical dtau integral:
 *                 -----------------------
@@ -1445,7 +1216,6 @@ c               h0 = twopi / 720.
                   
                   dtau_sum = dtau_sum + 0.5 * dl_vprl(nphi_enter)
                   dtau_sum = dtau_sum + 0.5 * dl_vprl(nphi_exit)
-                  
                   
                   dtau_tot_sum = dtau_tot_sum + dtau_sum
                   
@@ -1504,7 +1274,6 @@ c               h0 = twopi / 720.
                   dlen_x(n_phi) = delta_l
                   len_x (n_phi) = length
 
-
 *                -----------------------
 *                Numerical dtau integral
 *                -----------------------
@@ -1523,7 +1292,6 @@ c               h0 = twopi / 720.
                     end if
 
                   end if
-
 
                   ncell = 0
 
@@ -1544,7 +1312,6 @@ c               h0 = twopi / 720.
      &                                  =   dtau(n_theta)
                   end do
 
-
 *                 -----------------------
 *                 Numerical dtau integral:
 *                 -----------------------
@@ -1558,10 +1325,8 @@ c               h0 = twopi / 720.
                   dtau_sum = dtau_sum + 0.5 * dl_vprl(nphi_enter)
                   dtau_sum = dtau_sum + 0.5 * dl_vprl(nphi_exit)
                   
-
                   dtau_tot_sum = dtau_tot_sum + dtau_sum
                   
-
                   i_box = i_box + 1
 
                   go to 200
@@ -1590,7 +1355,6 @@ c             past it the splines extrapolate.
 *          -----------------------
 *          End of field line trace
 *          -----------------------
-
 
   201      continue
            nphi_exit = n_phi
@@ -1643,7 +1407,6 @@ c             past it the splines extrapolate.
            
            end do       ! end of i_sgn_vprl loop !
            
-
            do n_theta = 1, n_theta_(i_psi)
               dtau_first_12 = dtau_first1(n_theta)+dtau_first2(n_theta)
               dtau_tot12 = dtau_tot1(n_theta)+dtau_tot2(n_theta)
@@ -1652,7 +1415,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
            end do
            
            dldb_tot12(i,j) = dldb_tot1 + dldb_tot2
-           
            
            i_sav = i
            j_sav = j
@@ -1690,13 +1452,10 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call volume_xy(rho, nxmx, nymx, nrhomax,
      &   nnodex, nnodey, nnoderho, drho, dx, dy, capr, rt, dvol_xy)
      
-
-     
 9318  format(a128)
 
  1213 format(2i10, 1p,5e12.4, 3i5)
  1214 format(1p,4e12.4, 3i5)
- 
  
       if(myid .eq. 0)then
 
@@ -1764,7 +1523,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       call put_reals(138, dldb_tot12(1:nnodex, 1:nnodey))
       call put_reals(138, dldbavg(1:nnoderho))
       
-
       call put_reals(138, bx(1:nnodex, 1:nnodey))
       call put_reals(138, by(1:nnodex, 1:nnodey))
       call put_reals(138, bz(1:nnodex, 1:nnodey))
@@ -1785,8 +1543,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
  
       if(myid .eq. 0) close (115)
     
-
-
   310 format(1p,6e12.4)
   309 format(10i10)
  9310 format(1p,7e12.4)
@@ -1858,7 +1614,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
  3018 format(3x,"          eps**1.5 = ",1p,e12.4,"       ")
 71160 format(3x,"         xnu / omg = ",1p,e12.4,"       ")
 
-
   162 format("1")
   169 format(" ")
   163 format("0")
@@ -1886,8 +1641,6 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
       deallocate (rho_ij)
       deallocate (rho_in, profile_in, profile_out)
        
-
-
       return
 
       end
@@ -1906,9 +1659,8 @@ c
       use aorsa2din_mod, only:eqtype
       implicit none
 
-
-      integer i, j, nnodex, nnodey, mode, nxmx, nymx, mr, mz, ma
-      integer ihalf, jequat, ir, iz, ipsi, nxeqdmax, nyeqdmax
+      integer i, j, nnodex, nnodey, nxmx, nymx, mr, mz, ma
+      integer ihalf, jequat, nxeqdmax, nyeqdmax
 
       integer islpsw, islpsw1, ierr
       real sigma, slp1, slpn
@@ -1927,15 +1679,11 @@ c
       real psi(nxmx, nymx), rho(nxmx, nymx)
       real qsafety(nxmx, nymx)
       real rho_tor2d(nxmx, nymx)
-      real psihigh, psilow
       real bmod(nxmx, nymx)
-      real ps, psr, psz, psrr, psrz, pszz, psz2, psr2
-      real f_psi, f_psi_psi, f_3psi
-      real f, f_a, f_a_a, f_3a, a
-      real q, q_a, q_a_a, q_3a
+      real ps, psr, psz, psz2, psr2
+      real f, a
+      real q
       real bphi, bpsi0, br, bz, psisep, psimag
-      real dbrdr, dbrdz, dbzdr, dbzdz, dbphidr, dbphidz
-      real dbmoddr, dbmoddz
 
       real psis(nxeqdmax), fs(nxeqdmax), fs1(nxeqdmax)
       real qs(nxeqdmax), qs1(nxeqdmax)
@@ -1947,10 +1695,8 @@ c
       real ypf(nxeqdmax), ypq(nxeqdmax), temp1(nxeqdmax)
       real yprho(nxeqdmax), rhot
 
-
       jequat = nnodey / 2
       ihalf = nnodex / 2
-
 
 c       ----------------------------------
 c       sigma = 0.0 for tensor product cubic splines
@@ -1993,9 +1739,7 @@ c       ----------------------------------
             r = capr(i)
             z = capz(j)
 
-
 c           calculate fields:
-
 
             ps = surf2 (r, z, mr, mz, rg, zg, psig, nxeqdmax,
      &           zp, sigma)
@@ -2006,11 +1750,9 @@ c           calculate fields:
             psz = surf2 (r, z, mr, mz, rg, zg, psizg, nxeqdmax,
      &           zpz, sigma)
 
-
             a = (ps - psio) / (0.0 - psio)
             psi(i, j) = a
             if(a .gt. .999) a = .999
-
 
             f = curv2(a, ma, psis, fs, ypf, sigma)
             q = curv2(a, ma, psis, qs, ypq, sigma)
@@ -2022,8 +1764,6 @@ c           calculate fields:
                bphi = f / r     !jcw div r
             end if
             bpsi0 = 0.0
-
-
 
 *           -------------------------------------------------
 *           Minus sign because psig(i,j) = psilim - psig(i,j)
@@ -2058,7 +1798,6 @@ c           calculate fields:
 *           -----------------------------
 c            br = 1.0e-07
 c            bz = 1.0e-07
-
 
             qsafety(i, j) = q
             rho_tor2d(i,j) = rhot
@@ -2096,8 +1835,6 @@ c            bz = 1.0e-07
 #endif         
       end if
 
-         
-
  1312 format(i10, 1p,8e12.4)
   310 format(1p,6e12.4)
 
@@ -2115,22 +1852,19 @@ c
 
       implicit none
 
-      integer nw, nh, ncontrmx, maxlimpt, myid
-
-      parameter (ncontrmx = 2000, maxlimpt = 200)
+      integer nw, nh, myid
 
       character(80):: ntitle(5)*8
-      character(8):: dati, eqdsrce*40
+      character(8) :: eqdsrce*40
       
       CHARACTER(128) :: eqdsk
 
-      integer i,j,l,k, nlimtr, ncontr
-      integer nxeqd, nyeqd, ipestg, nameqdsk, ieqdsk
+      integer i, j
+      integer nxeqd, nyeqd
 
-      real zcontr(ncontrmx), rcontr(ncontrmx), psio, ro, zo, test
+      real psio, ro, zo, test
       real  zsep, rsep, sum, dpsii, qval, rhomax
-      real ylimiter(maxlimpt), xlimiter(maxlimpt)
-      real dpsi, psisep, sdimeqd, redeqd, reqd, ydimeqd
+      real dpsi, psisep, redeqd, reqd, ydimeqd
 !reqd=rcentr
       real zax1, zax2, xax1, xax2, ymideqd, xdimeqd,
      &    toteqd, beqd, psimx2, psimx1, zma, rma, psi_tor_max
@@ -2156,7 +1890,6 @@ c      write(6, *) "fpsi(j) = "
 c      write(6,8200) (fpsi(j), j=nxeqd, 1, -1)
 c 8200 format(5e16.9)
 
-
 c
 c --- done reading eqdsk file
 c --- set up the mhdgrid(s)
@@ -2169,7 +1902,6 @@ c
          rmhdgrid(i) = rmin + (i - 1) * dxneqd
       end do
 
-
       zmin = - ydimeqd / 2.0
       zmax =   ydimeqd / 2.0
 
@@ -2178,10 +1910,8 @@ c
          zmhdgrid(j) = zmin + (j - 1) * dyneqd
       end do
 
-
  1312 format(i10, 1p,8e12.4)
   310 format(1p,6e12.4)
-
 
       do i = 1, nxeqd
          do j = 1, nyeqd
@@ -2192,7 +1922,6 @@ c
       psio = psilim - psimag
       ro = rma
       zo = zma
-
 
 c
 c --- set up the psi grid. note that edge is psigrid(1,ieqdsk)
@@ -2233,7 +1962,6 @@ c
       write(*,*) 'rhomax = ',rhomax
       psi_tor_max = rhomax**2 * beqd / 2.
       
-
       do j = 1, nxeqd
           rhoeqdsk(j) = rhoeqdsk(j) / rhomax
       end do
@@ -2251,7 +1979,6 @@ c         write(6,692) rhoeqdskw(j), psigridw(j), agrid(j), test
 
   692 format(4(2x,1p,e12.4))
   700 format(2i10)
-
 
       return
       end
@@ -2338,7 +2065,6 @@ c
 
       end if
 
-
       return
       end
 
@@ -2423,7 +2149,6 @@ c
          end do
       end do
 
-
   100 format (1i10, 1p,8e12.4)
   102 format (2i10)
       return
@@ -2441,22 +2166,21 @@ c
 
       implicit none
 
-      integer nw, nh, ncontrmx, maxlimpt, myid
-      integer i, j, l, k, nlimtr, ncontr
-      integer nxeqd, nyeqd, ipestg, nameqdsk, ieqdsk
+      integer nw, nh, myid
+      integer j, l
+      integer nxeqd, nyeqd, ipestg
 
       character(80):: ntitle(5)*8
       character(8):: dati, eqdsrce*40
       CHARACTER(128) :: eqdsk
 
       real fpsi(nw), presspsi(nw), ffppsi(nw), pppsi(nw)
-      real psigrid(nw), rhoeqdsk(nw), psi(nw, nh), qpsi(nw), qpsiw(nw)
+      real psi(nw, nh), qpsi(nw)
       real zax1, zax2, xax1, xax2, ymideqd, xdimeqd,
      &     toteqd, beqd, psimx2, psimx1, zma, rma
-      real zsep, rsep, sum, dpsii, qval, rhomax
+      real zsep, rsep
       real psilim, psimag, current
-      real dpsi, psisep, sdimeqd, redeqd, reqd, ydimeqd
-
+      real psisep, redeqd, reqd, ydimeqd
 
 *     -------------------
 *     read the eqdsk file
@@ -2507,8 +2231,6 @@ c         if (current .gt. 0.0) psi = -psi
       if(myid .eq. 0) write(15, *)                    
       if(myid .eq. 0) write(6, *)   
       
-
-
    10 format (5i10)
  8190 format(6a8,3i4,t73,a)
  8200 format(5e16.9)
