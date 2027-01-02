@@ -1,30 +1,36 @@
-# Speedup, December 2026
+# Speed
 
-Wall time of whole runs, in seconds:
+Wall time of whole runs in seconds, medians of January 2, 2027:
 
 | Case | Before, 4 ranks | Now, 4 ranks | Now, 1 rank with 10 threads | Speedup |
 | --- | --- | --- | --- | --- |
-| `529-JET-ql` (32x32) | 97.6 | 0.65 | 0.44 | **220** |
-| `529-JET` (64x64) | 94.8 | 8.1 | 3.8 | **25** |
-| Large JET with quasilinear (128x128) | 10.8 hours (extrapolated) | - | 190 | **200** |
-| `529-JET-cql3d` (32x32) | 58.0 | 0.96 | 0.62 | 94 |
-| `WHAM-mirror` (16x32) | 14.4 | 0.32 | 0.28 | 52 |
-| `DIIID-helicon` (16x16, before on 1 rank) | 6.5 | 0.35 (1 rank) | 0.27 | 24 |
-| `DIIID-whistler` (16x16, before on 1 rank) | 1.6 | 0.20 (1 rank) | 0.22 | 8 |
+| `529-JET-ql` (32x32) | 97.6 | 0.60 | 0.40 | **240** |
+| `529-JET` (64x64) | 94.8 | 7.5 | 3.2 | **30** |
+| Large JET with quasilinear (128x128) | 10.8 hours (extrapolated) | - | 190 (December) | **200** |
+| `529-JET-cql3d` (32x32) | 58.0 | 0.91 | 0.60 | 97 |
+| `WHAM-mirror` (16x32), with 1 ion species | 14.4 | 0.32 (December) | 0.28 (December) | 52 |
+| `WHAM-mirror`, with 6 ion species as it is now | - | 0.55 | 0.38 | |
+| `DIIID-helicon` (16x16, before on 1 rank) | 6.5 | 0.49 (1 rank) | 0.28 | 23 |
+| `DIIID-whistler` (16x16, before on 1 rank), with 1 toroidal mode | 1.6 | 0.20 (1 rank, December) | 0.22 (December) | 8 |
+| `DIIID-whistler`, with 2 toroidal modes as it is now | - | 0.31 (1 rank) | 0.27 | |
 
-- **`529-JET` cannot reach 100 in double precision.** Its LU factorization needs 1.0 TFlop, at least 2.2 s here. See
-  "Next steps".
+- **Times of different days are not comparable to better than 20 %.** On January 2 the LU of `529-JET` took 2.1 s, in
+  December 2.5 s with the same code. So part of the step from 3.8 s (December) to 3.2 s is the laptop.
+- **`529-JET` cannot reach 100 in double precision.** Its LU factorization needs 1.0 TFlop, which took at least 2.2 s in
+  December. See "Next steps".
 - **0.2 s of each run is a launcher setting, not faster code.** With `OMPI_MCA_pml=ob1`, Open MPI does not look for a
   network. Without it, `529-JET-ql` takes 0.64 s (a speedup of 150) and `529-JET` 4.0 s.
 - **Compiler flags and cores alone give little.** The old code with `-O3` takes 84 and 70 s on 4 ranks, and 57 and 48 s
   on 10 ranks (`529-JET-ql` and `529-JET`).
+- The netCDF output and the Python plots (January 2027) did not make runs slower: 0.38 instead of 0.42 s in
+  `WHAM-mirror`, with the same input. The symmetric operator (`symmetric_op`) is not used in these cases. It takes longer.
 - "Before" is commit ebfa9c9, compiled without optimization as it was, with one run at a time.
 - For the large case (velocity grid 65x129), the old quasilinear time was measured for 16, 24 and 32 modes per
   direction. a N^2 + b N^4 through the first and the last is 7 % off at 24, and gives 10.1 hours at 128. The other 0.7
   hours are the times of `529-JET`, scaled with the number of operations.
 
 Machine: laptop with an i9-13900H (10 cores used, 5.0 to 5.5 GHz), WSL2, gfortran 11.4, OpenBLAS 0.3.20, Open MPI 4.1.2.
-Times are medians of 7 runs (4 ranks: 3 runs; large case: 1 run). To repeat them:
+Times are medians of 2 or 3 runs (December: 7 runs, large case: 1 run). To repeat them:
 
 ```
 test/bench.py 529-JET-ql 529-JET --grid 1x1 --threads 10 --repeat 7 --label new
@@ -33,7 +39,7 @@ test/bench.py --show new --top 20
 
 ## What made it faster
 
-Seconds before (4 ranks) and now (1 rank, 10 threads):
+Seconds before (4 ranks) and in December 2026 (1 rank, 10 threads):
 
 | Part | Case | Before | Now | How |
 | --- | --- | --- | --- | --- |
@@ -45,7 +51,7 @@ Seconds before (4 ranks) and now (1 rank, 10 threads):
 | Fields in real space | `529-JET` | 3.3 | 0.004 | Two matrix products |
 | Row scaling, scans of k | `529-JET` | 2.5 | 0.017 | Local sums, vectorized |
 | Conductivity with CQL3D distributions | `529-JET-cql3d` | 11 | 0.2 | Integrals over u_perp as matrix products (with the other species) |
-| Text files, equilibrium, flux averages | `529-JET` | 0.5 | 0.07 | Own conversion between numbers and text; no repeated work |
+| Equilibrium, flux averages | `529-JET-ql` | 0.058 (already with `-O3`) | 0.014 | No repeated work |
 
 All formulas are the old ones, and so are their discretizations.
 
@@ -106,7 +112,7 @@ The last four are times per mode on one core: per resonance, per harmonic, and t
 
 **Outside of this code**
 
-- **Plots:** 0.08 s in `529-JET-ql` and 0.19 s in `529-JET`, nearly all of it inside the PGPLOT library.
+- **Writing `aorsa2d.nc`:** 0.05 s in `529-JET-ql` and 0.12 s in `529-JET`.
 - **Starting MPI:** `mpirun` with an empty program takes 0.08 s.
 - **New memory:** the kernel needs 28 ms to clear the 832 MB of the matrix in `529-JET` (10 threads), which is a tenth
   of the matrix fill.
@@ -148,14 +154,11 @@ These commits changed results on purpose or fixed errors found on the way:
 | 65be5c9 | `z2_electron = 0` chose the wrong Z function because of the order of `.and.` and `.or.`. **Changed the gold file of `WHAM-mirror`**, the only gold file that changed |
 | 12aec8f | `use_new_wdot = .true.` replaced the correct `wdot` of CQL3D species |
 | 8e717dd | Electron Z table: round-off decided if modes on its edge were interpolated |
-| 45eeeb4 | Two values were not set for `odd_order = 1` and `upshift = -2` |
+| 45eeeb4 | A value was not set for `upshift = -2` |
 | 8c9ddd3 | Crash with more than one toroidal mode |
 | ca9177d | gfortran 11 with optimization leaves out values in some `write` statements |
 
-## What still runs the old code
-
-`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, slowing-down ions, and CQL3D distributions with `nkperp = 0` or an even
-`nupar` still use the old conductivity routines, which take 6 to 20 times as long. No test covers them.
+## Not done
 
 On several ranks the solve is ScaLAPACK, which is slower than the solver for one rank. Nothing was tested on Perlmutter
 or with the Intel and AMD compilers.

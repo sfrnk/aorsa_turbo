@@ -163,7 +163,7 @@ module aorsa2din_mod
                                       ! 2: as 1, with the Bessel functions of both modes for Maxwellian ions, so that
                                       !    E*.J and wdot agree for each ion. By iteration, 3 to 10 times as long.
                                       !    Use it where ions absorb at the second or a higher harmonic.
-                                      ! See doc/symmetric_operator.md
+                                      ! See doc/symmetric_operator
   integer :: upshift = 1              ! 1: k_par of each mode. 0: n/R. -1: n/R for k_perp > xkperp_cutoff.
                                       ! -2: k_par not too close to 0
   integer :: nkperp = 201             ! points in k_perp of the tables for distributions of CQL3D

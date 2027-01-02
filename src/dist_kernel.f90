@@ -1,8 +1,8 @@
 ! Conductivity of one species with a distribution from CQL3D at one grid point, for many
 ! Fourier modes.
 !
-! The same formulas as sigmad_cql3d in sigma.f with nkperp > 0 and getnonmaxsigma_aorsa_newi in
-! mets2aorsa.f90. For harmonic l and k = |k_perp|, integrals over u_perp
+! The same formulas as sigmad_cql3d and getnonmaxsigma_aorsa_newi, which it replaced (see the code
+! before 24fd1f6). For harmonic l and k = |k_perp|, integrals over u_perp
 !
 !   P11_l = 1/2 sum g u_perp**2 J_l**2,  P33_l = sum g J_l**2,  P31 = sqrt(1/2) sum g u_perp u_par J_0 J_1
 !

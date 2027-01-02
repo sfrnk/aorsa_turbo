@@ -1,6 +1,6 @@
 ! Conductivity of one Maxwellian species at one grid point, for many Fourier modes.
 !
-! The same formulas as sigmad_cql3d and delta_ in sigma.f, for nzfun = 0 and 1.
+! The same formulas as sigmad_cql3d and delta_, which it replaced (see the code before 24fd1f6).
 ! In the frame (alpha, beta, b) of the magnetic field
 !
 !   sigma = |  s1 + s0 kb**2     s2 - s0 ka kb    s4 ka + s5 kb |

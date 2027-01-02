@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Numerical checks of the equations in doc/symmetric_operator_derivation.tex. Needs numpy and scipy, takes some seconds.
+"""Numerical checks of the equations in doc/symmetric_operator/symmetric_operator_derivation.tex. Needs numpy and scipy, takes some seconds.
 
 usage: derivation_check.py [--figures]      --figures prints the data of the figures (pgfplots coordinates) instead
 

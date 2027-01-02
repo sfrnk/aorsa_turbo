@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""An independent solver for the symmetric operator, to compare with a run of AORSA (doc/symmetric_operator.md).
+"""An independent solver for the symmetric operator, to compare with a run of AORSA (doc/symmetric_operator).
 Needs numpy and scipy, about 2 GB of memory and half a minute for 24x24 modes.
 
 usage: AORSA_DUMP=dump mpirun -n 1 xaorsa2d

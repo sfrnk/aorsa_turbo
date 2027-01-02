@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check of the resonance along the orbit that wdot and the quasilinear coefficients use where B changes along the
-field line (src/ql_gradient.f90, doc/symmetric_operator.md). Needs numpy. Takes a few seconds.
+field line (src/ql_gradient.f90, doc/symmetric_operator). Needs numpy. Takes a few seconds.
 
 usage: ql_gradient.py [c]        c = W/(4 kap), strength of the mirror force, 0.04 by default
 

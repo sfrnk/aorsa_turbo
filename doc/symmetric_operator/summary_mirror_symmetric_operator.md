@@ -2,7 +2,9 @@
 
 Status of 2027-01-01: branch `symmetric-operator`, commit c3793f3. This note is for a reader who has not looked at the code for a while. Section 2 is a refresher with all symbols, sections 3 to 7 describe the changes, section 8 says what was checked again for this note, and section 10 lists what is left to do.
 
-The full derivations and all measurements are in `symmetric_operator.md` and `audit.md`. This note explains them, and adds two defects that were found while checking (section 8.3).
+**Since then** the inputs, outputs and plots have changed: text files such as `out15` and `out38` are gone, and so are the old conductivity routines. The results are in `aorsa2d.nc`, and the block "Power balance" is in the standard output and in `python3 python/aorsa_post.py summary`. The list of all changes, with the errors of the audit by number, is [`../changes.md`](../changes.md).
+
+The full derivations and all measurements are in `symmetric_operator.md`. This note explains them, and adds two defects that were found while checking (section 8.3).
 
 Papers are cited by first author and year. The files are in `doc/papers`, and section 11 lists what is used from each. Where a number was reproduced for this note it says "checked"; all other numbers are from the notes and commit messages of the sessions that did the work.
 
@@ -20,7 +22,7 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 
 ### 1.2 Six things to know before using it
 
-1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`. Fastest on one machine: `nprow = npcol = 1` with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
+1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`. Fastest on one machine: `nprow = npcol = 1` with threads. Take the power of each species from the block "Power balance" in the standard output (E\*·J), not from `wdot`. Section 9.
 2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they do so only with `symmetric_op = 2`** (90 and 89 % of the emitted power for D). With 1 it is 88 against 867 %, because of the fourth harmonic and not because of the gradients. The second harmonic of D in the new example `examples/JET-minority` is the same: 8.5 and 8.5 % with 2, 5.4 and 11.2 % with 1. Before using B, C, E, F, compare the two columns of the block "Power balance".
 3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 64x64 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option works on several processes since January 2027** (section 10, item 6). It has run on one machine only, with up to 6 processes.
@@ -41,7 +43,7 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 | 8df5880 | Dec 30 | B_R goes to zero linearly at the axis of a mirror | WHAM-mirror |
 | 65be5c9 | Dec 31 | Choice of the electron Z function with `z2_electron = 0` | WHAM-mirror |
 | 50ffa8d | Dec 31 | Option `symmetric_op` | none (default 0) |
-| 5cef353 | Dec 31 | `symmetric_operator.md`, `audit.md` | |
+| 5cef353 | Dec 31 | `symmetric_operator.md`, and the audit of the code against the papers | |
 | d944210 | Jan 1 | Antenna term with the real frequency | DIIID-helicon |
 | 1aee202 | Jan 1 | Antenna current averaged over the grid cells | all |
 | b846480 | Jan 1 | Gradient terms with their signs, mirror force; case WHAM-mirror-sym | new case |
@@ -408,7 +410,7 @@ Better forms exist:
 
 ### 4.3 The curl-curl term
 
-The coefficients of the old curl term are right (`audit.md`), but it is applied with smoothed derivatives of the rotation matrix, for which the product rule does not hold exactly on the grid. So the discrete term absorbs or generates power: 2 % of the emitted power in 529-JET-ql, 67 % in WHAM-mirror (notes).
+The coefficients of the old curl term are right (checked in the audit), but it is applied with smoothed derivatives of the rotation matrix, for which the product rule does not hold exactly on the grid. So the discrete term absorbs or generates power: 2 % of the emitted power in 529-JET-ql, 67 % in WHAM-mirror (notes).
 
 The symmetric operator replaces it by the form
 
@@ -459,7 +461,7 @@ E*.J + artificial  99.999999
 
 With 1 and 2: `nzfun = 1` (the default) adds the gradient terms of section 3.4, `nzfun = 0` leaves them out. Brambilla's broadening is off in both cases.
 
-The run stops if `symmetric_op` is combined with: `use_new_wdot = .true.`, `nzfun` 2 or 3, `odd_order`, `isigma = 0`, `z2_electron = 2`, or slowing-down ions. It also stops for a CQL3D species that needs the old routines (section 8.3).
+The run stops if `symmetric_op` is combined with: `use_new_wdot = .true.` or `isigma = 0`. Other options that it did not have (`nzfun` 2 and 3, `odd_order`, `z2_electron = 2`, slowing-down ions) are no longer in the code.
 
 Cost (notes): the matrix fill takes about twice as long, and 3 to 4 times as long again with the gradient terms, which also slow the currents. The solution does not change. 529-JET-ql with 96x96 modes on 12 threads: fill 1.7 s (`symmetric_op = 0`), 3.6 s (1), solution 27 s. WHAM-mirror with 32x64 modes on one thread and gradient terms: 45 s for the fill, 45 s for the currents, 8 s for the solution. With level B, JET-minority with 64x64 modes on 16 cores takes 26 s instead of 8 s, with 96x96 about 4 minutes instead of 1.
 
@@ -637,9 +639,9 @@ This is a selection. `git log master..turbo` has all of them.
 
 ### 7.3 Errors of the audit and known bugs: state
 
-Errors 2 to 8 of the audit and all smaller errors were corrected in January 2027, each in its own commit with the gold files that it changes (commits 06153d5 to 7cb4e3d). The details and the measured effects are in `audit.md`.
+Errors 2 to 8 of the audit and all smaller errors were corrected in January 2027, each in its own commit with the gold files that it changes (commits 06153d5 to 7cb4e3d). The commits are in `../changes.md`, section 6.
 
-**Errors of the audit** (`audit.md`; numbers as there):
+**Errors of the audit:**
 
 | | Error | Effect | State |
 |---|---|---|---|
@@ -652,7 +654,7 @@ Errors 2 to 8 of the audit and all smaller errors were corrected in January 2027
 | 7 | Radial integral loses half of the first and last bin | Integrated quasilinear power 2 to 10 % too small | corrected |
 | 8 | Weights of the flux surface averages shifted by half a cell | Integrated profiles 1 to 2 % too small in JET, 11 to 24 % in WHAM | corrected |
 
-Plus the smaller errors in `audit.md`, which are all corrected as well. One matters for mirrors: `total` counted the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbed 106 kW for `prfin` = 100 kW). Corrected.
+Plus about fifteen smaller errors, which are all corrected as well. One matters for mirrors: `total` counted the first radial column by half, and in a mirror this column is inside the plasma (WHAM-mirror absorbed 106 kW for `prfin` = 100 kW). Corrected.
 
 **All corrections together**, with `symmetric_op = 0`, before (ad8b1a6) and after (7cb4e3d). E\*·J and `wdot` in % of the sum of E\*·J, quasilinear power over `wdot` for ρ < 1:
 
@@ -667,13 +669,12 @@ Plus the smaller errors in `audit.md`, which are all corrected as well. One matt
 | | after | 10.7, 89.3 (100 kW) | 153.7, 114.6 | 1.07, 1.09 |
 | | after, with negative B and F | | | 0.83, 0.93 |
 
-The power split changes little, because the corrections of errors 4 and 5 act against each other in these cases. What changes most are the quasilinear coefficients, the integrated profiles and the flows. The rows "with negative B and F" are the code as it is now: it no longer sets them to zero, because CQL3D accepts negative values (end of the smaller errors in `audit.md`). In WHAM-mirror `wdot` still does not fit to E\*·J. That is error 1, and only the symmetric operator corrects it.
+The power split changes little, because the corrections of errors 4 and 5 act against each other in these cases. What changes most are the quasilinear coefficients, the integrated profiles and the flows. The rows "with negative B and F" are the code as it is now: it no longer sets them to zero, because CQL3D accepts negative values (8e1590f). In WHAM-mirror `wdot` still does not fit to E\*·J. That is error 1, and only the symmetric operator corrects it.
 
 **Known bugs in `CLAUDE.md`** that matter for mirrors and for this work:
 
-- The sum over toroidal modes stops if `nphi_array` contains 0 but not as its first mode (`1, 0` fails, `0, 1` works).
 - `ql_operator.f90` sets the ratio of midplane B to local B to 1 where B is below its midplane value. In a mirror with ripples this can be half of the volume, and B, C, E, F are wrong there.
-- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at`). With the symmetric operator there is no broadening, so this has no effect there since 21d5c5f (section 8.3).
+- After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at` in `wave_solver.f90`). With the symmetric operator there is no broadening, so this has no effect there since 21d5c5f (section 8.3).
 - The position of the antenna (section 6.3).
 - `delta0` acts once per species. Irrelevant with the symmetric operator, where it should be 0 (section 10, item 8).
 
@@ -714,7 +715,7 @@ Case 529-JET-cql3d (deuterium from a CQL3D file) on one process, with the symmet
 | Scratch copy with the correction below | Defaults | 28.2 | 97.8 | 2.2 | 100.000000 |
 | Scratch copy with the correction below | `nzfun = 1` | 25.9 | 97.6 | 2.4 | 100.000000 |
 
-**Defect 1: a species on the old routines is left out of the matrix.** A CQL3D species with `nkperp = 0`, an even `nupar` or an uneven u_par mesh uses the old conductivity routines (`old_sigma`). The main program calculates its conductivity and passes it to `wave_fill`, but `symmetric_fill` does not use it. The species is missing in the matrix and present in the currents. There was no message. **Since January 2027 the run stops** (`setup_waves` in `src/aorsa2dMain.F`). With `symmetric_op = 0` the same input gives the same result as the fast routines. So with `symmetric_op`, keep `nkperp` > 0 and `nupar` odd.
+**Defect 1: a species on the old routines is left out of the matrix.** A CQL3D species with `nkperp = 0`, an even `nupar` or an uneven u_par mesh uses the old conductivity routines (`old_sigma`). The main program calculates its conductivity and passes it to `wave_fill`, but `symmetric_fill` does not use it. The species is missing in the matrix and present in the currents. There was no message. **Since January 2027 the run stops**, and the old routines are gone: every run needs `nkperp` > 0 and an odd `nupar` for such a species.
 
 **Defect 2 is gone for the symmetric operator.** Since 21d5c5f (error 4 of the audit) the broadening has no lower limit any more, so without broadening k_par is not changed. The balance of 529-JET-cql3d is 100.000000 with `nzfun` 0 and 1 (checked in January 2027, one process). What follows is the state before.
 
@@ -740,7 +741,7 @@ The 1D tests against exact orbits, the comparison with the separate Python progr
 
 with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n 1`.
 
-- Take the power of the species from the block "Power balance" in `out15` or the standard output. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power have the gradient terms too, but in a mirror with high harmonics they differ from E\*·J (section 3.8).
+- Take the power of the species from the block "Power balance" in the standard output, or from `python3 python/aorsa_post.py summary`. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power have the gradient terms too, but in a mirror with high harmonics they differ from E\*·J (section 3.8).
 - `delta0` and `damping` have another meaning with the symmetric operator (section 4.4). Leave `delta0` at 0 (section 10, item 8). If it is not, the line "artificial" is the power that it absorbs.
 - When you change the grid, keep the cutoff at the same k_perp: `xkperp_cutoff` is relative to the largest k_perp of the grid, so it has to go down as the grid gets finer.
 
@@ -835,7 +836,7 @@ In this order. Each item says why, where, and how to know that it is done.
 
 ### Fifth: the list of the audit
 
-Errors 2 to 8 and the smaller errors are corrected (section 7.3). Error 1 is corrected with `symmetric_op` 1 or 2 only. Left: the sum over toroidal modes with `nphi_array = 1, 0` (`nt .eq. 1` alone in the condition for the head of `fpm`).
+Errors 2 to 8 and the smaller errors are corrected (section 7.3). Error 1 is corrected with `symmetric_op` 1 or 2 only.
 
 ### Decisions that are yours
 
@@ -859,7 +860,7 @@ In `doc/papers`:
 
 Cited by these papers, not in the folder: D. Smithe et al., Phys. Rev. Lett. 60, 801 (1988), the origin of the broadening; D. N. Smithe, Plasma Phys. Control. Fusion 31, 1105 (1989) and R. J. Dumont et al., Phys. Plasmas 12, 042508 (2005), the power from the particle view; P. U. Lamalle, Phys. Lett. A 175, 45 (1993) and J. Lee et al., Plasma Phys. Control. Fusion 60, 025007 (2017), positive forms.
 
-Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open points), `doc/audit.md` (code against papers), `CLAUDE.md` (known bugs, open questions), and `doc/Frank_2022_corrections.md` in the TORIC repository.
+Other notes: `doc/symmetric_operator/symmetric_operator.md` (derivations, all measurements, open points), `doc/changes.md` (all changes), `doc/papers/README.md` (code against papers), `CLAUDE.md` (known bugs, open questions), and `doc/Frank_2022_corrections.md` in the TORIC repository.
 
 ## Appendix A: files
 
@@ -876,7 +877,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 | `test/gradient_z_check.f90` | New check of the tables (not part of `ctest`) |
 | `test/physics/ql_gradient.py` | New check of the resonance along the orbit (not part of `ctest`) |
 | `test/physics/orbit1d.py`, `test/physics/solver.py` | New: full orbits in one dimension, independent solver (not part of `ctest`) |
-| `doc/symmetric_operator.md`, `doc/audit.md` | New |
+| `doc/symmetric_operator/symmetric_operator.md` | New |
 
 ## Appendix B: inputs that matter here
 

@@ -1,5 +1,5 @@
 ! Resonance integrals of a Maxwellian where B changes along the field line, for the symmetric
-! operator (doc/symmetric_operator.md, "Gradient terms along B").
+! operator (doc/symmetric_operator, "Gradient terms along B").
 !
 ! For harmonic l, with x = v_par/alpha, L = l omgc, L' = b.grad(L) and W = b.grad(B)/B,
 !

@@ -449,7 +449,7 @@ c     only set at interior points with rho below rhomax
       call read_inputs(63, nproc, myid .eq. 0)
       close(63)
 
-*     symmetric operator (doc/symmetric_operator.md): nzfun = 1 selects
+*     symmetric operator (doc/symmetric_operator): nzfun = 1 selects
 *     the gradients of B along the field lines, with opposite signs in
 *     the two halves of the average. No broadening in either case
       sym_op = symmetric_op

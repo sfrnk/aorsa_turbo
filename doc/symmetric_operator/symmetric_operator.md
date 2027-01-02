@@ -160,7 +160,7 @@ The second derivative of B did not help. Level C with σ at the midpoint of both
 
 **Implementation.** `gradient_z.f90` tabulates the integral over t for each point, species and harmonic as a function of k_par, including the collisions. The error is about 3e-4 (`test/gradient_z_check.f90`). One table serves both halves, because the source point has the values at -k_par (with the opposite sign for odd powers of v_par). Electrons: with `z2_electron = 1` the table with dk_par/dl, which also changes sign. The same term of the ions is not included, and species with a CQL3D distribution have no gradient terms.
 
-For the tables above, the broadening in the code used |Ω′| and |l|, so its direction was right in only half of the plane. This is corrected since January 2027 (`audit.md`, error 4).
+For the tables above, the broadening in the code used |Ω′| and |l|, so its direction was right in only half of the plane. This is corrected since January 2027 (21d5c5f, error 4 in [`../changes.md`](../changes.md)).
 
 ## Curl term
 
@@ -464,8 +464,8 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 | Level B in the code: emitted = absorbed power | 100.00000 % in all runs of [this table](#level-b-against-level-a) |
 | Number of threads, 1 or 3 | Identical fields |
 | `symmetric_op` 1 and 2 on 2x2, 1x4 and 4x1 processes against one (JET-minority 32x32, WHAM-mirror 16x32 on 2x2 only), in full precision | Fields and powers 1e-8 or better, B and F 3e-8 (single precision in `ql_gradient.f90`) |
-| The same with two toroidal modes, `nphi` = 0 and 1 (WHAM-mirror-sym on 2x2, 1x3, 3x1, 2x3, and 2x1 with 3 threads) | Same digits in `out38`, except one value of `spx` (5e-9) |
-| `symmetric_op = 0` against the code before | All output files identical, except for the new input in `namelist_input`; all test cases pass on 1 and 4 processes |
+| The same with two toroidal modes, `nphi` = 0 and 1 (WHAM-mirror-sym on 2x2, 1x3, 3x1, 2x3, and 2x1 with 3 threads) | Same values to 5 digits |
+| `symmetric_op = 0` against the code before | All output files identical; all test cases pass on 1 and 4 processes |
 
 The regression case `WHAM-mirror-sym` covers `symmetric_op = 1` with `nzfun = 1`, for `nphi` = 0 (condition on the axis) and 1. The other two are in point 9 below.
 

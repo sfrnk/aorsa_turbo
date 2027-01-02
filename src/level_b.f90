@@ -1,5 +1,5 @@
 ! Plasma current with the product of Bessel functions of both modes, "level B" of the symmetric
-! operator (symmetric_op = 2, doc/symmetric_operator.md), for one Maxwellian ion species at one
+! operator (symmetric_op = 2, doc/symmetric_operator), for one Maxwellian ion species at one
 ! guiding centre r.
 !
 ! A particle takes energy from mode k2 in proportion to J_l(k2_perp rho) and gives it to mode k1

@@ -662,7 +662,7 @@ contains
   contains
 
     ! (z_J - conjg(z_E))/2 with z of the point of the current and of the field: what is left of the
-    ! symmetric operator in the power, as a function of one mode (doc/symmetric_operator.md)
+    ! symmetric operator in the power, as a function of one mode (doc/symmetric_operator)
     subroutine both_halves
       real(r8) :: ze(nb, 6)
       integer :: i

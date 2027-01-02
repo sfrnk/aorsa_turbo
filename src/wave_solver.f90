@@ -20,7 +20,7 @@
 !
 ! With several process rows the matrix is filled in batches, to have smaller send buffers.
 !
-! Symmetric operator (sym_op = 1 or 2), see doc/symmetric_operator.md: sigma is the average of
+! Symmetric operator (sym_op = 1 or 2), see doc/symmetric_operator: sigma is the average of
 ! its values at r_p and at r_q, so that its reactive part neither absorbs nor generates power.
 ! The curl and the artificial terms conserve power as well. With sym_grad, the gradients along B
 ! are added with their sign, which is opposite in the two halves (gradient_z.f90). On the axis of

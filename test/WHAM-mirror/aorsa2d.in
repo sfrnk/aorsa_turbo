@@ -19,8 +19,7 @@
  rwleft = 0.0,
  rwright = 0.16,
  ! Slightly off center on purpose: with +-0.85 two rows are equally close to
- ! Z = 0 and rounding decides which one is the midplane (jmid). These values also
- ! keep grid points from falling halfway between two printed digits in out138.
+ ! Z = 0 and rounding decides which one is the midplane (jmid).
  ybottom = -0.84,
  ytop = 0.856,
 

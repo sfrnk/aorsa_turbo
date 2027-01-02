@@ -4,7 +4,7 @@
  ! The input of WHAM-mirror, but with the symmetric operator (symmetric_op = 1)
  ! and the gradients of B along the field lines (nzfun = 1), and only two ion
  ! species, lmax = 3 and a smaller velocity mesh, to save time.
- ! It needs one process and use_new_wdot = .false. The first toroidal mode,
+ ! It needs use_new_wdot = .false. The first toroidal mode,
  ! nphi = 0, has the condition on the axis (E_perp = 0 at the first point).
  !
  ! B on axis is 0.85 T at Z = 0 and 17 T in the throats (Z = +-0.98 m). The
@@ -25,8 +25,7 @@
  rwleft = 0.0,
  rwright = 0.16,
  ! Slightly off center on purpose: with +-0.85 two rows are equally close to
- ! Z = 0 and rounding decides which one is the midplane (jmid). These values also
- ! keep grid points from falling halfway between two printed digits in out138.
+ ! Z = 0 and rounding decides which one is the midplane (jmid).
  ybottom = -0.84,
  ytop = 0.856,
 

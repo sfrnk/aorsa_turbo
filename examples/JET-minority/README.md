@@ -65,7 +65,7 @@ E\*·J in % of the emitted power on different grids:
 - **From 64x64 on** each species changes by less than 1 point, and both ways to calculate the power agree.
 - **The operator matters for deuterium,** which absorbs at its second harmonic. With `symmetric_op = 1` (the Bessel
   functions of one mode) its E\*·J is 5 to 6 % and its `wdot` 12 to 15 %, on all grids. The old operator has the same
-  problem. With `symmetric_op = 2` both are 8 to 9 % from 64x64 on (`doc/symmetric_operator.md`, "Level B against level A").
+  problem. With `symmetric_op = 2` both are 8 to 9 % from 64x64 on (`doc/symmetric_operator/symmetric_operator.md`, "Level B against level A").
 - **At low `nphi`** the hydrogen resonance is narrow, and short waves appear at the high-field side of it. At
   `nphi = -14` D has 17, 21 and 15 % at 48x48, 64x64 and 80x80 modes. So this is not converged.
 - The antenna is a given current just inside the plasma edge (`psiant`), and the wall is at the plasma edge. So nothing

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cyclotron damping along the axis of a mirror: the local operators of AORSA against full orbits with the mirror force
-(doc/symmetric_operator.md, "Gradient terms along B"). Needs numpy and scipy. Takes about 15 seconds on 4 cores.
+(doc/symmetric_operator, "Gradient terms along B"). Needs numpy and scipy. Takes about 15 seconds on 4 cores.
 
 usage: orbit1d.py [--w W] [--theta DEG] [--time T] [--packets N] [--check]
   --w       b.grad(B)/B at the resonance in units of kap, 0.16 by default

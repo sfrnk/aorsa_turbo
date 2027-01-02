@@ -1,5 +1,5 @@
 ! Quasilinear coefficients and absorbed power at one grid point where B changes along the field
-! line, for the symmetric operator with nzfun = 1 (doc/symmetric_operator.md, "wdot and the
+! line, for the symmetric operator with nzfun = 1 (doc/symmetric_operator, "wdot and the
 ! quasilinear coefficients with gradients").
 !
 ! Without gradients a mode k is resonant at one v_par, pi delta(omega - l Omega - k v_par). Here
