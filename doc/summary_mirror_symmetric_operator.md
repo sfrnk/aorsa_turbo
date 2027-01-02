@@ -268,7 +268,19 @@ The electrons keep their table with dk_par/dl (Berry 2016, Eq. A6 to A9), if `z2
 | The same test, k_par < 1.3 κ | 26 %, 11 %, 2.2 %, 1.7 % | notes |
 | WHAM-mirror, 16x32 and 32x64 modes | E\*·J of all species is positive on both grids only with `symmetric_op = 1` and `nzfun = 1` | notes |
 
-The programs of the 1D tests are not in the repository (section 10, item 10).
+The rows marked "notes" are from programs that were never in git. `test/physics/orbit1d.py` repeats the 1D test (January 2027, a mirror cell with W = 0.16 κ at the resonance; finer steps of the orbits change the powers by 0.1 to 0.2 %). Error of the absorbed power in %, and smallest over largest eigenvalue of the damping:
+
+| Operator | k_par < 1.3 κ | k_par < 3.2 κ | Eigenvalue |
+|---|---:|---:|---:|
+| One point, no gradients (`symmetric_op = 0`, `nzfun = 0`) | 30.6 | 37.5 | -0.264 |
+| Average, no gradients (`symmetric_op = 1`, `nzfun = 0`) | 29.0 | 32.9 | -0.069 |
+| Average, always broader, in both halves | 19.6 | 35.7 | -0.008 |
+| Average, gradient with the same signs in both halves | 11.2 | 22.6 | -0.117 |
+| Average, opposite signs | 2.6 | 18.2 | -0.060 |
+| The same with the mirror force (`symmetric_op = 1`, `nzfun = 1`) | 1.5 | 8.9 | -0.014 |
+| Full orbits | | | -0.016 |
+
+The order is the same as in the notes. The numbers differ, because the profile of B and the wave packets of the old program are not known. The test has l = 1 and small gyroradii, so it says nothing about level B.
 
 ### 3.7 What this does not cover
 
@@ -497,6 +509,19 @@ What these tables show:
 | 529-JET-ql, 32x32 modes | 25.7 / 25.6 | 25.7 / 25.6 |
 
 So level B closes the gap. In JET-minority the power of D is 8.5, 8.3 and 8.9 % at 64, 80 and 96 modes, between the two values of level A. The fields of A and B differ by 7 to 12 %. All numbers: `symmetric_operator.md`, "Level B against level A".
+
+**Independent solver** (`test/physics/solver.py`, January 2027). It takes the equilibrium and the antenna current of a run and solves the same problem without using any formula of the code: the hot tensor of Stix for level A, level B as a full matrix instead of the iteration, the curl as a product of matrices. Without gradient terms (`nzfun = 0`, `z2_electron = 0`), E\*·J in % of the emitted power:
+
+| Case | | e | Ion 1 | Ion 2 | Artificial | Difference of the field |
+|---|---|---:|---:|---:|---:|---:|
+| JET-minority, 24x24 modes, level A | AORSA | 8.5980 | 4.4279 | 84.4789 | 2.4953 | |
+| | Solver | 8.5980 | 4.4279 | 84.4788 | 2.4953 | 3.9e-5 |
+| The same, level B | AORSA | 8.0894 | 8.8404 | 80.7467 | 2.3236 | |
+| | Solver | 8.0894 | 8.8404 | 80.7467 | 2.3236 | 3.1e-5 |
+| WHAM-mirror-sym, `nphi = 1`, level B | AORSA | 36.2876 | 24.5432 | 16.3622 | 22.8069 | |
+| | Solver | 36.2867 | 24.5438 | 16.3626 | 22.8069 | 4.5e-5 |
+
+This checks levels A and B, the conservative curl, the artificial terms, the scaling and the iteration. It does not check the gradient terms (`test/gradient_z_check.f90` and `orbit1d.py` do), the equilibrium, or the electron table.
 
 From the notes, not run again:
 
@@ -773,7 +798,7 @@ In this order. Each item says why, where, and how to know that it is done.
 
 **9. Speed of the gradient terms. Done.** Species with the same cyclotron frequency, thermal velocity and collisions share a table: `gradient_tables` in `src/wave_solver.f90`, with the index `as` of `gradz_t` in `src/gradient_z.f90`. In WHAM-mirror-sym the fill and the currents are 5 times faster, with identical results. Keeping the tables for the currents was estimated and is not worth it: 3 to 6 GB for 12000 points and two distinct species.
 
-**10. Bring the evidence into the repository.** The 1D program with exact orbits and the mirror force, and the independent Python solver, exist only as scripts outside of git. The tables of sections 3.6 and 4.7 rest on them.
+**10. Evidence in the repository: done** in January 2027. `test/physics/orbit1d.py` (full orbits with the mirror force, section 3.6) and `test/physics/solver.py` (independent solver, section 4.7). Both were written again, because the old scripts could not be found. They need numpy and scipy, take 20 to 60 seconds, and are not part of `ctest`.
 
 ### Fourth: physics that is missing for mirrors
 
@@ -840,6 +865,7 @@ Other notes: `doc/symmetric_operator.md` (derivations, all measurements, open po
 | `test/WHAM-mirror-sym/` | New regression case |
 | `test/gradient_z_check.f90` | New check of the tables (not part of `ctest`) |
 | `test/physics/ql_gradient.py` | New check of the resonance along the orbit (not part of `ctest`) |
+| `test/physics/orbit1d.py`, `test/physics/solver.py` | New: full orbits in one dimension, independent solver (not part of `ctest`) |
 | `doc/symmetric_operator.md`, `doc/audit.md` | New |
 
 ## Appendix B: inputs that matter here

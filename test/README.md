@@ -105,7 +105,9 @@ test/compare_dump.py new/dump old/dump
 The fast text files and the electron Z table are checked against the plain versions by `text_io_check.f90` and
 `ztable_check.f90`, the gradient terms of the symmetric operator against direct integration by `gradient_z_check.f90`
 (commands at the top of each file). `physics/ql_gradient.py` checks the resonance along the orbit that `wdot` and the
-quasilinear coefficients use with these gradient terms. It needs numpy and is not part of `ctest`.
+quasilinear coefficients use with these gradient terms. `physics/orbit1d.py` compares the local operators with full orbits
+along the axis of a mirror, and `physics/solver.py` solves the wave equation of a run again with separate formulas
+(JET-minority at 24x24: same powers to 1e-4 %, same field to 4e-5). They need numpy and scipy and are not part of `ctest`.
 
 `compare_dump.py` prints the largest difference of each array relative to its maximum. Compiler flags alone give up to
 7e-9 (parallel electric field in the JET cases), so the default limit is 1e-8. Builds from before the new solver

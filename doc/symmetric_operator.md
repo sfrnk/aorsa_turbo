@@ -154,6 +154,8 @@ Test in 1D along the axis of a mirror, against full orbits with the mirror force
 | Average, opposite signs | 2.2 | 10.9 | 17.3 | -0.014 |
 | The same with the mirror force (`nzfun = 1`) | 1.7 | 6.6 | 10.2 | -0.004 |
 
+`test/physics/orbit1d.py` repeats this test with another profile of B and finds the same order: 32.9, 35.7, 18.2 and 8.9 % for < 3.2 κ (`summary_mirror_symmetric_operator.md`, section 3.6). The program of the table above was never in git.
+
 The second derivative of B did not help. Level C with σ at the midpoint of both points is about as good as opposite signs without the mirror force, but needs σ at four times as many points.
 
 **Implementation.** `gradient_z.f90` tabulates the integral over t for each point, species and harmonic as a function of k_par, including the collisions. The error is about 3e-4 (`test/gradient_z_check.f90`). One table serves both halves, because the source point has the values at -k_par (with the opposite sign for odd powers of v_par). Electrons: with `z2_electron = 1` the table with dk_par/dl, which also changes sign. The same term of the ions is not included, and species with a CQL3D distribution have no gradient terms.
@@ -453,6 +455,7 @@ The solver is the same: with damping the matrix is not Hermitian. `checkx`, `che
 |---|---|
 | Fortran: emitted = absorbed power, `symmetric_op = 1` | 100.00000 % in 529-JET-ql (32 to 96 modes) and WHAM-mirror (16x32 and 32x64) |
 | Fortran against an independent Python program, E_α and E_β | 0.06 % (old operator), 0.8 % (symmetric operator, `nzfun = 0`). The latter is due to the 5 digits of B that Python reads |
+| The same with `test/physics/solver.py`, which reads the full-precision dump: levels A and B, JET-minority and WHAM-mirror-sym | 3e-5 to 5e-5 (`nzfun = 0`) |
 | Level B: C program against the full matrix | 8e-7 or better |
 | Level B in the test program, for **k**₁ = **k**₂ against σ | 7 digits |
 | Level B in the code, for **k**₁ = **k**₂ against σ, with and without gradient terms, `lmax` 1 and 3 | 1e-14 |

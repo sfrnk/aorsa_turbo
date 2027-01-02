@@ -1,4 +1,10 @@
 ! Results written to the file named by AORSA_DUMP, see dump_mod.f90.
+      call dump('capr', capr(1:nnodex))
+      call dump('yprime', yprime(1:nnodey))
+      call dump('psi', psi(1:nnodex, 1:nnodey))
+      call dump('xjx', xjx(1:nnodex, 1:nnodey))
+      call dump('xjy', xjy(1:nnodex, 1:nnodey))
+      call dump('xjz', xjz(1:nnodex, 1:nnodey))
       call dump('rho', rho(1:nnodex, 1:nnodey))
       call dump('bmod', bmod(1:nnodex, 1:nnodey))
       call dump('dldb_tot12', dldb_tot12(1:nnodex, 1:nnodey))
