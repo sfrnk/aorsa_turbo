@@ -13,14 +13,14 @@ Build first (`make` in the top directory). Then, in this directory:
 
 ```
 ./run.py                                 # as in aorsa2d.in: half a minute on 16 cores
-./plot.py                                # run_base/summary.png, needs numpy and matplotlib
+../../python/plot_aorsa.py run_base --summary   # run_base/summary.png, without --summary all pages
 ./run.py H10 xn2=4e18 xn2lim=0.8e18      # any input of aorsa2d.in can be changed, this is 10 % hydrogen
-./plot.py H10
+../../python/plot_aorsa.py run_H10 --summary
+../../python/aorsa_post.py compare run_base run_H10      # in the terminal
 ./run.py --list                          # all runs in one table
 ```
 
-Each run has its own directory `run_<name>`, with all output files and the input that was used. The plots of the code
-itself are in `aorsa2d.ps` there.
+Each run has its own directory `run_<name>`, with the results (`aorsa2d.nc`) and the input that was used.
 
 The table has the absorbed power in % of the emitted power, for each species from E\*·J and from `wdot`. `balance` is
 E\*·J plus the artificial absorption (`delta0`, zero here). It has to be 100.000 with the symmetric operator.

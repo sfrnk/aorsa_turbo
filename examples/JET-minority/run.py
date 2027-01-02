@@ -6,13 +6,15 @@
   ./run.py fine nmodesx=96 nmodesy=96 -t 8      with 8 threads (default: the number of cores)
   ./run.py --list                               all runs so far
 
-XAORSA=/path/to/xaorsa2d runs another executable. Needs only the Python standard library.
+XAORSA=/path/to/xaorsa2d runs another executable. Plots: ../../python/plot_aorsa.py run_base --summary, or without
+--summary for all pages. Needs numpy and scipy.
 """
 import os, re, shutil, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
-sys.path.insert(0, os.path.join(ROOT, 'test'))
+sys.path[:0] = [os.path.join(ROOT, 'test'), os.path.join(ROOT, 'python')]
+from aorsa_io import Run
 from bench import set_input
 
 HEAD = '%-12s %15s %15s %15s %8s %9s   %s' % ('E*.J / wdot, %', 'e', 'D', 'H', 'artif.', 'balance', 'changed')
@@ -26,25 +28,20 @@ def cores():
         return os.cpu_count() or 1
 
 
-def powers(text):
+def powers(d):
     """E*.J and wdot of e, D and H in % of the emitted power, artificial absorption, sum"""
-    if 'Power balance' in text:                              # symmetric_op > 0
-        t = text[text.index('Power balance'):][:1000]
-        p = [(float(a), float(b)) for a, b in re.findall(r'(?:electrons|ion) +(\S+) +(\S+)', t)[:3]]
-        return p, float(re.search(r'artificial +(\S+)', t)[1]), float(re.search(r'artificial +(\S+)\n* *\n', t[t.index('E*.J +'):])[1])
-    absorbed, emitted = (float(re.search(n + r' += +(\S+) W/rad', text)[1]) for n in ('total power absorbed', 'real power emitted'))
-    watts = [float(w) for w in re.findall(r'power absorbed by (?:electrons|majority ions|minority ions) += +(\S+) Watts', text)]
-    total = float(re.search(r'total power absorbed += +(\S+) Watts', text)[1])*emitted/absorbed
-    return [(100*a/total, 100*b/total) for a, b in zip(watts[:3], watts[3:6])], None, 100*absorbed/emitted
+    m = Run(d).mode(0)
+    f = 100/m['p_antenna'].real
+    return [(f*a, f*b) for a, b in zip(m['p_redotj'], m['p_wdot'])][:3], f*m['p_artificial'], f*(m['p_redotj'].sum() + m['p_artificial'])
 
 
 def row(label):
     """One line of the table"""
     d = os.path.join(HERE, 'run_' + label)
-    with open(d + '/out15') as f: p, artificial, balance = powers(f.read())
+    p, artificial, balance = powers(d)
     with open(d + '/changed') as f: changed = f.read()
     return '%-14s %15s %15s %15s %8s %9.3f   %s' % (label, *('%.1f / %.1f' % q for q in p),
-        '' if artificial is None else '%.1f' % artificial, balance, changed)
+        '%.1f' % artificial, balance, changed)
 
 
 def main():
@@ -53,7 +50,8 @@ def main():
     if '--list' in args:
         print(HEAD)
         for d in sorted(os.listdir(HERE)):
-            if d.startswith('run_') and os.path.exists(os.path.join(HERE, d, 'changed')): print(row(d[4:]))
+            if not d.startswith('run_') or not os.path.exists(os.path.join(HERE, d, 'changed')): continue
+            print(row(d[4:]) if os.path.exists(os.path.join(HERE, d, 'aorsa2d.nc')) else d[4:] + ': no aorsa2d.nc, run it again')
         return
     threads = str(cores())
     if '-t' in args: i = args.index('-t'); threads = args[i+1]; del args[i:i+2]

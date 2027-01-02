@@ -293,6 +293,7 @@ DERIVED = {
     'edotj': lambda m: .5*(np.conj(m['ealpha'])*m['xjpx'] + np.conj(m['ebeta'])*m['xjpy']
                            + np.conj(m['eb'])*m['xjpz']).real,            # at one toroidal angle
     'poynting': poynting,
+    'xkperp_cold': lambda m: np.sqrt(m['xkperp_cold2']),
     'ipsi': lambda m: m['bpol_R'] if m.run.mirror else m.run.R[:, None]*m['bz'],
     'bpol_R': lambda m: m.run.R[:, None]*m['btau']*m['bmod'],
 }

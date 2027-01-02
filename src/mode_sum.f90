@@ -17,7 +17,7 @@ module mode_sum
   use, intrinsic :: iso_fortran_env, only: int32, real64
   use nc_out, only: put
   use species_io, only: power_table
-  use aorsa2din_mod, only: nphi_number, phase_array, nstrap, xlt, wd, rant, prfin
+  use aorsa2din_mod, only: nphi_number, nphi_array, phase_array, nstrap, xlt, wd, rant, prfin
   implicit none
   private
   public :: sum_mode, sum_ql, sum_finish, write_ql
@@ -58,7 +58,12 @@ contains
 
   subroutine sum_finish
     real :: scale, total
-    integer :: i, is
+    integer :: i, is, first, last
+    first = min(-50, minval(nphi_array(1:nphi_number)))
+    last = max(50, maxval(nphi_array(1:nphi_number)))
+    call put('antenna_n', [(i, i = first, last)], 'antenna_n', 'toroidal mode numbers of antenna_weight', ' ')
+    call put('antenna_weight', [(antenna_weight(i), i = first, last)], 'antenna_n', &
+         'antenna spectrum: mode_weight for all mode numbers', ' ')
     scale = 1.0
     if (pabs /= 0.0 .and. prfin /= 0.0) scale = prfin/pabs
     call put('sum_scale', scale, ' ', 'factor of the powers of the sum over the modes, from prfin', ' ')
