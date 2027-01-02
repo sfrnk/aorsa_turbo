@@ -157,6 +157,8 @@ Take from src/aorsa2din_mod.f90
 
       real :: delta0 = 0.0000E+00      !-----delta0=numerical damping for Bernstein wave:  about 1.e-04 (dimensionless)
 
+                                       !            with symmetric_op = 0. Not needed with symmetric_op > 0: leave it at 0
+
       real :: xwall = 0.0000E+00       !-----xwall = not used
 
       real :: xnwall = 0.0000E+00      !-----xnwall = density of metal put on last mesh point

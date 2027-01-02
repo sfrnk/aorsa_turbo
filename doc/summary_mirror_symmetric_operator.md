@@ -22,14 +22,14 @@ Papers are cited by first author and year. The files are in `doc/papers`, and se
 
 1. **Recommended setting for a wave run in a mirror, or where ions absorb at a harmonic above the first:** `symmetric_op = 2` (or 1, which is 3 to 10 times faster, for the wave field alone at the first harmonic), `nzfun = 1`, `use_new_wdot = .false.`. Fastest on one machine: `nprow = npcol = 1` with threads. Take the power of each species from the block "Power balance" in `out15` (E\*·J), not from `wdot`. Section 9.
 2. **`wdot` and the quasilinear coefficients B, C, E, F contain the gradient terms since January 2027** (section 3.8), for Maxwellian ions. In the tokamak case 529-JET-ql `wdot` and E\*·J now agree within 1 point for each ion species (2 at 48x48 modes). **In WHAM-mirror they do so only with `symmetric_op = 2`** (90 and 89 % of the emitted power for D). With 1 it is 88 against 867 %, because of the fourth harmonic and not because of the gradients. The second harmonic of D in the new example `examples/JET-minority` is the same: 8.5 and 8.5 % with 2, 5.4 and 11.2 % with 1. Before using B, C, E, F, compare the two columns of the block "Power balance".
-3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 48x48 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
+3. **Exact power balance does not mean that a result is right.** Only `examples/JET-minority` is converged (since January 2027, each species within 1 point from 64x64 to 96x96 modes). In 529-JET-ql the power of D changes by a factor of 2 from grid to grid with every operator. WHAM-mirror is a cavity next to a sharp resonance and cannot show convergence at all.
 4. **The option works on several processes since January 2027** (section 10, item 6). It has run on one machine only, with up to 6 processes.
 5. **Both defects with CQL3D species are gone** (section 8.3). With `nkperp = 0` or an even `nupar` the symmetric operator left the species out of the matrix without a message; now the run stops. The power balance, which was off by 0.7 to 1.3 %, is 100.000000 with `nzfun` 0 and 1 since 21d5c5f. A species with a CQL3D distribution has no gradient terms, neither in the matrix nor in `wdot` and B, C, E, F.
-6. **The work is not merged into `turbo` yet.** See 1.3.
+6. **The work is merged into `turbo`** (January 2027), not into `master`. See 1.3.
 
 ### 1.3 State of the repository
 
-- Branch `symmetric-operator`, based on `turbo` (484d4fc). Not merged into `turbo` or `master`; the merge would be a fast-forward.
+- Branch `symmetric-operator`, based on `turbo` at 484d4fc, merged into `turbo` in January 2027 as a fast-forward. Not merged into `master`.
 - All ten regression cases pass on their own process grids and on one process with threads (January 2027).
 - The table below is the work before this clean up. What came after it is listed in `git log c3793f3..symmetric-operator`, one commit per correction: the errors of the audit (7.3), the gradient terms in `wdot` and B, C, E, F (3.8), level B (4.2, 4.7), several processes, the new regression cases and the evidence (section 10).
 
@@ -675,7 +675,7 @@ The power split changes little, because the corrections of errors 4 and 5 act ag
 - `ql_operator.f90` sets the ratio of midplane B to local B to 1 where B is below its midplane value. In a mirror with ripples this can be half of the volume, and B, C, E, F are wrong there.
 - After an ion species with a CQL3D distribution the matrix, but not the currents, uses its broadened k_par for the next ion species (`operator_at`). With the symmetric operator there is no broadening, so this has no effect there since 21d5c5f (section 8.3).
 - The position of the antenna (section 6.3).
-- `delta0` acts once per species (open question).
+- `delta0` acts once per species. Irrelevant with the symmetric operator, where it should be 0 (section 10, item 8).
 
 ## 8. What was checked for this note
 
@@ -741,7 +741,7 @@ The 1D tests against exact orbits, the comparison with the separate Python progr
 with `OMP_NUM_THREADS` set to the number of cores, and `mpirun --bind-to none -n 1`.
 
 - Take the power of the species from the block "Power balance" in `out15` or the standard output. The line "E\*.J + artificial" has to be 100.0000. `wdot` and the quasilinear power have the gradient terms too, but in a mirror with high harmonics they differ from E\*·J (section 3.8).
-- `delta0` and `damping` have another meaning with the symmetric operator (section 4.4). Look at the line "artificial": it is the power that `delta0` absorbs.
+- `delta0` and `damping` have another meaning with the symmetric operator (section 4.4). Leave `delta0` at 0 (section 10, item 8). If it is not, the line "artificial" is the power that it absorbs.
 - When you change the grid, keep the cutoff at the same k_perp: `xkperp_cutoff` is relative to the largest k_perp of the grid, so it has to go down as the grid gets finer.
 
 **For the coupling to CQL3D:** `nzfun = 1` can be used for Maxwellian ions since January 2027. First check in the block "Power balance" that `wdot` is close to E\*·J for each ion species. If it is not, the coefficients deposit another power than the wave loses. Species that read a CQL3D distribution have no gradient terms; `nzfun = 0` treats all species alike. Keep `nkperp` > 0 and `nupar` odd (section 8.3).
@@ -771,7 +771,7 @@ In this order. Each item says why, where, and how to know that it is done.
 **3. Gradient terms in `wdot` and in the quasilinear coefficients: done** in January 2027, see section 3.8. In 529-JET-ql at 32x32 E\*·J and `wdot` agree within 1 point for each species, and the quasilinear power over `wdot` is 0.97 and 0.96 for the ions. What came out of it: in WHAM-mirror E\*·J and `wdot` differ by a factor of 10 as soon as the fourth harmonic is included, with and without gradient terms. **Level B** (item 15) removes this difference.
 
 **4. A mirror case and a tokamak case that can show convergence.**
-- The tokamak case exists since January 2027: `examples/JET-minority`, hydrogen minority heating. From 48x48 to 96x96 modes each species changes by less than 1 point. The mirror case is still missing.
+- The tokamak case exists since January 2027: `examples/JET-minority`, hydrogen minority heating. From 64x64 to 96x96 modes each species changes by less than 1 point. The mirror case is still missing.
 - Why: without them nothing can be said about accuracy, and the option cannot become the default. 529-JET-ql is not converged at 96x96. WHAM-mirror is a cavity.
 - What: cases with strong damping in one pass, so that no standing wave forms. For the mirror, a case where most of the power is absorbed before the wave returns from the resonance; or the average over several frequencies.
 - Done when the power of each species changes by less than about 2 points between two grids that differ by a factor of 1.5.
@@ -794,9 +794,9 @@ In this order. Each item says why, where, and how to know that it is done.
 - Found on the way: `wdot` and the quasilinear coefficients ignored `upshift` with the gradient terms (and with `use_new_wdot = .true.`). Corrected. At 24x24 modes with `upshift = 0`, D had 9.1 % in E\*·J and 6.3 % in `wdot`, now 9.1 and 9.0 %.
 - With collisions E\*·J is larger than `wdot`, because `wdot` has the resonant particles only. With `xnuomi` = 1e-3, ion 3 of 529-JET has 5 % in E\*·J (also with the old operator) and nothing in `wdot`.
 
-**8. Artificial terms: measured in January 2027, decision open.** Three choices of `delta0` with the symmetric operator, gradient terms and the same `damping`: as now (constant, so it absorbs as k²), scaled with (64/N)² so that the absorption at the largest k stays the same, and zero. Power of `delta0` and E\*·J of D in % of the emitted power:
+**8. Artificial terms: done** in January 2027. **Use `delta0 = 0` with `symmetric_op` 1 or 2.** This is the default of the input. A value in `aorsa2d.in` is still used, also one that was meant for the old operator, so remove it there. Measured were three choices of `delta0` with the symmetric operator, gradient terms and the same `damping`: constant (4e-5 in the JET cases, 1.14e-5 in WHAM-mirror; absorbs as k²), scaled with (64/N)² so that the absorption at the largest k stays the same, and zero. Power of `delta0` and E\*·J of D in % of the emitted power:
 
-| Case | Modes | Absorbed by `delta0`: as now | scaled | D: as now | scaled | zero |
+| Case | Modes | Absorbed by `delta0`: constant | scaled | D: constant | scaled | zero |
 |---|---|---:|---:|---:|---:|---:|
 | 529-JET-ql, level A | 32x32 | 2.3 | 8.3 | 25.7 | 23.5 | 26.5 |
 | | 64x64 | 5.2 | the same | 15.6 | the same | 17.9 |
@@ -811,7 +811,9 @@ In this order. Each item says why, where, and how to know that it is done.
 - **`delta0` does not reduce noise in any of these cases.** The share of the field energy at more than half of the largest k is the same with and without it (for example E_α in 529-JET-ql at 96x96: 12 and 16 %, E_b in WHAM-mirror at 24x48: 82 and 82 %).
 - **Without it the emitted power changes by less than 2 %** in the cases of the table, also in a scan of WHAM-mirror with level B from 25 to 27 MHz (16x32 modes), and the powers still balance to 100.00000 %. At 26 and 27 MHz it is up to 3 % with level A, and up to 7 % without gradient terms (`nzfun = 0`). In this scan the ions damp the cavity. The estimate above that half of the power at the peak goes to the artificial terms was for level A at 32x64 modes.
 - It only takes power from the species, in proportion to its value, and more on finer grids.
-- **Proposal:** `delta0 = 0` with `symmetric_op` 1 or 2. Then the questions of its scaling with the grid and with the number of species do not matter. Without `damping` nothing was tested here.
+- So the questions of its scaling with the grid and with the number of species do not matter for this operator.
+- `damping` stays. Nothing was tested without it.
+- `examples/JET-minority` has `delta0 = 0`. The three regression cases with the symmetric operator keep their value, so that this term stays tested. Tables in sections 3 to 7 are from runs with the values above; for JET-minority `delta0 = 0` gives each species about 2 % more of its own power.
 
 **9. Speed of the gradient terms. Done.** Species with the same cyclotron frequency, thermal velocity and collisions share a table: `gradient_tables` in `src/wave_solver.f90`, with the index `as` of `gradz_t` in `src/gradient_z.f90`. In WHAM-mirror-sym the fill and the currents are 5 times faster, with identical results. Keeping the tables for the currents was estimated and is not worth it: 3 to 6 GB for 12000 points and two distinct species.
 
@@ -837,8 +839,6 @@ Errors 2 to 8 and the smaller errors are corrected (section 7.3). Error 1 is cor
 
 ### Decisions that are yours
 
-- Merge `symmetric-operator` into `turbo`.
-- `delta0 = 0` with the symmetric operator (item 8).
 - The symmetric operator as the default, and when.
 - The model near the axis (item 11): a modelling choice.
 

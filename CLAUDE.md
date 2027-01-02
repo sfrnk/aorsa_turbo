@@ -162,15 +162,16 @@ order, is at the end of `doc/symmetric_operator.md`. More points, not only for t
   powers then depend on details.
 - There is no mirror case for convergence studies yet. It needs stronger damping than WHAM-mirror.
 - `examples/JET-minority` (D(H) in JET, `run.py` and `plot.py`, not a test) is a tokamak case that converges: each
-  species within about 1 point from 48x48 to 96x96 modes. Its D absorbs at the second harmonic: 8 to 9 % with level B,
-  but 5 % in E*.J and 11 % in `wdot` with level A.
+  species within 1 point from 64x64 to 96x96 modes. Its D absorbs at the second harmonic: 8 to 9 % with level B, but
+  5 to 6 % in E*.J and 12 to 15 % in `wdot` with level A.
 
 ### Open questions
 
 - `delta0` (artificial absorption) is added once for every species in the plasma, so its effect grows with the number of
   species. In WHAM-mirror, splitting the deuterium in six at the same `delta0` changed the fields by 10 to 20 %; with
   `delta0 = 0` they agree to 1e-12.
-  With `symmetric_op` 1 or 2 it is not needed: see item 8 in section 10 of `doc/summary_mirror_symmetric_operator.md`.
+  With `symmetric_op` 1 or 2 leave it at 0, the default: item 8 in section 10 of `doc/summary_mirror_symmetric_operator.md`.
+  The regression cases with the symmetric operator keep a value so that the term is tested.
 - The Z table of the electrons is interpolated linearly. At k_par = 0, z2 should be 0 but comes out as up to 1e-6
   (529-JET), and sigma_zz is z2 / k_par. Its error is 1 % at k_par = 1e-3 / m, 100 % at 1e-5 / m, and a factor of 50 for
   the one mode in 529-JET with k_par = 2e-7 / m. Because of this mode, E parallel changes by 4e-4 at a few points when

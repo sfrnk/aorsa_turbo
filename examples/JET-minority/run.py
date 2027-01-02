@@ -28,7 +28,7 @@ def cores():
 
 def powers(text):
     """E*.J and wdot of e, D and H in % of the emitted power, artificial absorption, sum"""
-    if 'Power balance' in text:                              # symmetric_op = 1
+    if 'Power balance' in text:                              # symmetric_op > 0
         t = text[text.index('Power balance'):][:1000]
         p = [(float(a), float(b)) for a, b in re.findall(r'(?:electrons|ion) +(\S+) +(\S+)', t)[:3]]
         return p, float(re.search(r'artificial +(\S+)', t)[1]), float(re.search(r'artificial +(\S+)\n* *\n', t[t.index('E*.J +'):])[1])

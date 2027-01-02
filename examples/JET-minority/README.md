@@ -23,26 +23,26 @@ Each run has its own directory `run_<name>`, with all output files and the input
 itself are in `aorsa2d.ps` there.
 
 The table has the absorbed power in % of the emitted power, for each species from E\*·J and from `wdot`. `balance` is
-E\*·J plus the artificial absorption. It has to be 100.000 with the symmetric operator.
+E\*·J plus the artificial absorption (`delta0`, zero here). It has to be 100.000 with the symmetric operator.
 
 ## Things to try
 
 | Change | e | D | H |
 |---|---:|---:|---:|
-| none | 6.4 / 6.0 | 8.5 / 8.5 | 83.0 / 82.9 |
-| 1 % H: `xn2=0.4e18 xn2lim=0.08e18` | 10.5 / 10.2 | 28.1 / 27.9 | 57.3 / 57.2 |
-| 2 % H: `xn2=0.8e18 xn2lim=0.16e18` | 8.2 / 7.9 | 18.1 / 17.9 | 70.9 / 70.8 |
-| 10 % H: `xn2=4e18 xn2lim=0.8e18` | 7.5 / 7.2 | 5.8 / 5.7 | 84.3 / 84.2 |
-| 20 % H: `xn2=8e18 xn2lim=1.6e18` | 18.0 / 17.0 | 3.9 / 3.9 | 74.0 / 73.9 |
-| Resonance on the low-field side: `freqcy=45e6` | 3.7 / 3.5 | 10.3 / 10.3 | 84.6 / 84.5 |
-| Resonance on the high-field side: `freqcy=53e6` | 8.6 / 8.1 | 8.1 / 8.1 | 80.1 / 79.9 |
-| Hot electrons: `te0=10e3` | 13.6 / 13.2 | 7.8 / 7.7 | 76.6 / 76.5 |
-| Hot minority: `ti02=50e3` | 5.0 / 4.6 | 6.6 / 6.6 | 86.7 / 86.5 |
-| `nphi_array=-35` | 7.7 / 7.5 | 7.7 / 7.6 | 82.6 / 82.5 |
-| `nphi_array=-20` | 4.8 / 4.1 | 10.8 / 10.7 | 82.1 / 82.0 |
-| `nphi_array=-14` (not converged, see below) | 3.0 / 2.4 | 20.3 / 20.1 | 72.9 / 72.8 |
-| Faster operator: `symmetric_op=1`, 8 seconds | 6.4 / 6.0 | 5.4 / 11.2 | 86.1 / 85.5 |
-| Old operator: `symmetric_op=0`, 4 seconds | 6.7 / 6.2 | 4.3 / 11.6 | 89.1 / 92.2 |
+| none | 6.5 / 6.1 | 8.8 / 8.7 | 84.7 / 84.6 |
+| 1 % H: `xn2=0.4e18 xn2lim=0.08e18` | 10.8 / 10.5 | 29.4 / 29.2 | 59.8 / 59.7 |
+| 2 % H: `xn2=0.8e18 xn2lim=0.16e18` | 8.4 / 8.1 | 18.6 / 18.5 | 73.0 / 72.9 |
+| 10 % H: `xn2=4e18 xn2lim=0.8e18` | 7.7 / 7.3 | 6.1 / 6.1 | 86.2 / 86.1 |
+| 20 % H: `xn2=8e18 xn2lim=1.6e18` | 18.7 / 17.6 | 4.5 / 4.5 | 76.8 / 76.7 |
+| Resonance on the low-field side: `freqcy=45e6` | 3.8 / 3.6 | 10.5 / 10.4 | 85.7 / 85.6 |
+| Resonance on the high-field side: `freqcy=53e6` | 8.8 / 8.3 | 8.5 / 8.5 | 82.7 / 82.5 |
+| Hot electrons: `te0=10e3` | 13.8 / 13.4 | 8.0 / 8.0 | 78.2 / 78.1 |
+| Hot minority: `ti02=50e3` | 5.0 / 4.7 | 6.8 / 6.7 | 88.2 / 88.1 |
+| `nphi_array=-35` | 7.8 / 7.6 | 7.9 / 7.8 | 84.3 / 84.2 |
+| `nphi_array=-20` | 4.8 / 4.2 | 11.2 / 11.1 | 84.0 / 83.8 |
+| `nphi_array=-14` (not converged, see below) | 3.1 / 2.5 | 21.4 / 21.3 | 75.5 / 75.4 |
+| Faster operator: `symmetric_op=1`, 8 seconds | 6.5 / 6.1 | 5.5 / 11.6 | 88.0 / 87.4 |
+| Old operator: `symmetric_op=0 delta0=4e-5`, 4 seconds | 6.7 / 6.2 | 4.3 / 11.6 | 89.1 / 92.2 |
 
 (E\*·J / `wdot`. January 2027, 64x64 modes.) Above 5 to 10 % H the power moves to the electrons, because more of the
 fast wave converts to short waves on the high-field side of the resonance.
@@ -56,17 +56,17 @@ E\*·J in % of the emitted power on different grids:
 
 | Modes | e | D | H |
 |---|---:|---:|---:|
-| 32x32 | 7.4 | 10.8 | 79.6 |
-| 48x48 | 6.4 | 9.6 | 81.8 |
-| 64x64 | 6.4 | 8.5 | 83.0 |
-| 80x80 | 6.5 | 8.3 | 83.2 |
-| 96x96 | 6.4 | 8.9 | 82.5 |
+| 32x32 | 7.5 | 11.1 | 81.4 |
+| 48x48 | 6.5 | 9.9 | 83.6 |
+| 64x64 | 6.5 | 8.8 | 84.7 |
+| 80x80 | 6.6 | 8.5 | 84.9 |
+| 96x96 | 6.5 | 9.1 | 84.4 |
 
 - **From 64x64 on** each species changes by less than 1 point, and both ways to calculate the power agree.
 - **The operator matters for deuterium,** which absorbs at its second harmonic. With `symmetric_op = 1` (the Bessel
-  functions of one mode) its E\*·J is 5 to 6 % and its `wdot` 11 to 14 %, on all grids. The old operator has the same
-  problem. With `symmetric_op = 2` both are 8 to 9 % (`doc/symmetric_operator.md`, "Level B against level A").
+  functions of one mode) its E\*·J is 5 to 6 % and its `wdot` 12 to 15 %, on all grids. The old operator has the same
+  problem. With `symmetric_op = 2` both are 8 to 9 % from 64x64 on (`doc/symmetric_operator.md`, "Level B against level A").
 - **At low `nphi`** the hydrogen resonance is narrow, and short waves appear at the high-field side of it. At
-  `nphi = -14` D has 16, 20 and 15 % at 48x48, 64x64 and 80x80 modes. So this is not converged.
+  `nphi = -14` D has 17, 21 and 15 % at 48x48, 64x64 and 80x80 modes. So this is not converged.
 - The antenna is a given current just inside the plasma edge (`psiant`), and the wall is at the plasma edge. So nothing
   here says how much power the antenna couples.

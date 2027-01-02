@@ -72,8 +72,8 @@
  upshift = 1,
  use_new_wdot = .false.,
 
- ! ---- Artificial damping of waves that the grid does not resolve
- delta0 = 4.0e-05,
+ ! ---- Waves that the grid does not resolve
+ delta0 = 0.0,                ! artificial absorption: not needed with symmetric_op > 0, 4e-5 with 0
  damping = 500.0,
  xkperp_cutoff = 0.9,
 
