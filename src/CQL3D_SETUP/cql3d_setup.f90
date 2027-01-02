@@ -5,10 +5,12 @@
 
       USE read_CQL3D
       use text_io
+      use nc_out
 
       IMPLICIT NONE
       integer, intent(in) :: isp      ! ion species in the netCDF file, 1 or 2
       integer :: iunit                ! of out237 (species 1) or out238
+      character(5) :: nc              ! begin of the names in aorsa2d.nc
       character(4) :: suffix
 
       INTEGER :: j, k, n, n_expand, ncount, number_points
@@ -480,6 +482,7 @@
 !     interpolate onto AORSA u grid:
 !     ------------------------------
 
+      f_aorsa = 0.0
       do i_psi = 1, n_psi
           do i_theta = 1, n_theta_(i_psi)
 
@@ -707,6 +710,21 @@
       close (iunit)
 
 
+
+!     names in aorsa2d.nc: cql1_ or cql2_ for the distribution of ion species 1 or 2
+      nc = 'cql'//achar(48 + isp)//'_'
+      call put(nc//'rho', rho_a(1:n_psi), nc//'rho', 'rho of the flux surfaces of CQL3D', ' ')
+      call put(nc//'vc', vc_mks_cql3d, ' ', 'velocity at u = 1 in CQL3D', 'm/s')
+      call put(nc//'u', u(1:n_u), nc//'u', 'velocity over vc of this species in AORSA', ' ')
+      call put(nc//'ntheta', n_theta_(1:n_psi), nc//'rho', 'number of pitch angles', ' ')
+      call put(nc//'theta', theta(1:n_theta_max, 1:n_psi), nc//'theta,'//nc//'rho', &
+           'pitch angle at the midplane, the first ntheta are used', 'rad')
+      call put(nc//'f', f_aorsa(1:n_theta_max, 1:n_u, 1:n_psi), nc//'theta,'//nc//'u,'//nc//'rho', &
+           'distribution function, density 1', ' ')
+      call put(nc//'fcart', f_cql_cart(1:nuper, 1:nupar, 1:n_psi), 'uperp,upara,'//nc//'rho', &
+           'distribution function on the grid of AORSA, density 1', ' ')
+      call put(nc//'wperp', wperp_cql(1:n_psi, n_t), nc//'rho', 'mean energy across B', 'keV')
+      call put(nc//'wpar', wpar_cql(1:n_psi, n_t), nc//'rho', 'mean energy along B', 'keV')
 
 !     ----------------------
 !     take log of f_cql_cart

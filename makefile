@@ -57,6 +57,7 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/check.o \
  $(OBJ_DIR)/rf2x_setup2.o \
  $(OBJ_DIR)/profile_setup.o \
+ $(OBJ_DIR)/nc_out.o \
  $(OBJ_DIR)/eqdsk_setup.o \
  $(OBJ_DIR)/orbit.o \
  $(OBJ_DIR)/eqdsk_plot.o \
@@ -219,7 +220,14 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o
 $(OBJ_DIR)/aorsa2dSum.o:       $(OBJ_DIR)/text_io.o $(OBJ_DIR)/species_io.o
 $(OBJ_DIR)/species_io.o:       $(OBJ_DIR)/text_io.o
 
+$(OBJ_DIR)/prof_mod.o:         $(OBJ_DIR)/nc_out.o
 $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
+
+# output file aorsa2d.nc
+$(OBJ_DIR)/aorsa2dMain.o \
+$(OBJ_DIR)/eqdsk_setup.o \
+$(OBJ_DIR)/rf2x_setup2.o \
+$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/nc_out.o
 
 # fast text files
 $(OBJ_DIR)/aorsa2dMain.o \

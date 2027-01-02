@@ -1,14 +1,17 @@
       subroutine run_rf2x(nmodesx, nmodesy, rwleft, rwright,
      &   ytop, ybottom, myid, nxdim, nydim,
      &   rt, b0, rho,
-     &   redotj_sp, redotji, xjprl, wdot_sp, rhomax)
+     &   redotj_sp, redotji, xjprl, wdot_sp, rhomax, sp, nsp)
 
       use text_io
+      use nc_out
       use size_mod
 
       implicit none
 
       integer::  nxdim, nydim, myid
+*     species in the output file
+      integer :: nsp, sp(nsp)
       integer n
 
       integer :: nxmx, nymx
@@ -203,6 +206,19 @@ c      rhomax = 1.0
 *     Open and write SWIM output file:
 *     --------------------------------
       if (myid.eq.0) then
+
+         call put('dvol_fine', dvol(1:nnoderho), 'rhon',
+     &      'volume between rhon(n) and rhon(n+1), fine grid', 'm3')
+         call put('darea_fine', darea(1:nnoderho), 'rhon',
+     &      'area between rhon(n) and rhon(n+1), fine grid', 'm2')
+         call put('redotjavg_fine', redotjavg(1:nnoderho, sp),
+     &      'rhon,species,mode',
+     &      'average of redotj, fine grid', 'W/m3')
+         call put('wdotavg_fine', wdotavg(1:nnoderho, sp),
+     &      'rhon,species,mode',
+     &      'average of wdot, fine grid', 'W/m3')
+         call put('xjprlavg_fine', xjprlavg(1:nnoderho), 'rhon,mode',
+     &      'average of the driven current, fine grid', 'A/m2')
 
          open(unit=99, file='out_swim', status='unknown',
      &                                              form='formatted')

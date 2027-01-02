@@ -10,15 +10,16 @@
 ! is what no other timer covers ("untimed").
 !
 ! profstat prints the timers sorted by self time with the minimum, mean and
-! maximum over the ranks, and writes them to profstat.dat, separated by |:
-!   T|name|calls|self min|mean|max|total min|mean|max       (seconds)
-!   C|name|sum over ranks|max over ranks
+! maximum over the ranks, and writes them to aorsa2d.nc: timer_name, timer_calls,
+! timer_self and timer_total (min, mean, max), counter_name, and counter_value
+! (sum, maximum per rank).
 !
 ! Not thread safe: call it outside of OpenMP parallel regions.
 
 module prof_mod
 
   use mpi
+  use nc_out, only: put
   use, intrinsic :: iso_fortran_env, only: r8 => real64, i8 => int64
 
   implicit none
@@ -142,7 +143,7 @@ contains
   subroutine profstat
     ! Every timer still running is included up to now, except in its number of calls.
     integer, parameter :: tag = 7301
-    integer :: rank, nproc, ierr, irank, i, j, nknown, n(2), lun, status(mpi_status_size)
+    integer :: rank, nproc, ierr, irank, i, j, nknown, n(2), status(mpi_status_size)
     real(r8) :: now, dt, child
     real(r8) :: t(6, maxtimer), c(2, maxtimer), rtime(2, maxtimer), rcvalue(maxtimer)
     integer :: nseen(maxtimer), order(maxtimer)
@@ -242,20 +243,23 @@ contains
     write(6, '(/,a,i0,a)') ' Time profile in seconds, ', nproc, ' rank(s)'
     write(6, '(1x,a40,a9,3a10,a11,2a10)') 'timer', 'calls', 'self min', 'mean', 'max', &
          'total min', 'mean', 'max'
-    open(newunit=lun, file='profstat.dat', status='replace')
     do j = 1, ntimer
        i = order(j)
        label = timers(i)%name
        if (i == 1) label = trim(label) // ' (untimed)'
        write(6, '(1x,a40,i9,3f10.4,f11.4,2f10.4)') label, calls(i), t(:, i)
-       write(lun, '(3a,i0,6(a,f0.6))') 'T|', trim(timers(i)%name), '|', calls(i), &
-            ('|', t(irank, i), irank = 1, 6)
     end do
     do i = 1, ncounter
        write(6, '(1x,a40,a,es12.4,a,es12.4)') cname(i), ' sum', c(1, i), '   max per rank', c(2, i)
-       write(lun, '(3a,es22.14,a,es22.14)') 'C|', trim(cname(i)), '|', c(1, i), '|', c(2, i)
     end do
-    close(lun)
+
+    call put('timer_name', timers(order(:ntimer))%name, 'name,timer', 'parts of the code', ' ')
+    call put('timer_calls', int(calls(order(:ntimer))), 'timer', 'number of calls', ' ')
+    call put('timer_self', t(1:3, order(:ntimer)), 'min_mean_max,timer', &
+         'time without the timers inside, over the ranks', 's')
+    call put('timer_total', t(4:6, order(:ntimer)), 'min_mean_max,timer', 'time, over the ranks', 's')
+    call put('counter_name', cname(:ncounter), 'name,counter', 'counters', ' ')
+    call put('counter_value', c(:, :ncounter), 'sum_max,counter', 'sum and maximum over the ranks', ' ')
   end subroutine profstat
 
 end module prof_mod

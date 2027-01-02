@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Time the regression cases. Needs only the Python standard library.
+"""Time the regression cases. Needs numpy and scipy, to read the timers in aorsa2d.nc.
 
   test/bench.py 529-JET-ql 529-JET                   one run of each with ./xaorsa2d
   test/bench.py 529-JET --ref ../old/xaorsa2d --repeat 3     alternate with a reference executable
@@ -10,11 +10,15 @@
 
 Runs go one after the other, since parallel runs disturb each other. They use test/work/<label>/<case>/ and are
 appended to test/work/<label>.json. Times are wall-clock seconds around mpirun, so they include the start and end of
-MPI; the timers are those of profstat.dat (src/prof_mod.f90). At most one thread per core: 10 on the laptop.
+MPI; the timers are those of src/prof_mod.f90. At most one thread per core: 10 on the laptop.
 """
 import argparse, collections, filecmp, glob, json, os, re, shutil, statistics, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'python'))
+import numpy as np
+from aorsa_io import Run
+
 WORK = os.path.join(HERE, 'work')
 
 
@@ -39,15 +43,21 @@ def prepare(case, d, grid, settings):
     return pr * pc
 
 
-def read_prof(fn):
-    out = {}
-    if not os.path.exists(fn): return out
-    for line in open(fn):
-        f = line.rstrip('\n').split('|')
-        if f[0] == 'T':
-            keys = ('calls', 'self_min', 'self', 'self_max', 'total_min', 'total', 'total_max')
-            out[f[1]] = dict(zip(keys, map(float, f[2:])))
-        elif f[0] == 'C': out['#' + f[1]] = {'sum': float(f[2]), 'max': float(f[3])}
+def read_prof(d):
+    """Timers and counters of the run in directory d: from aorsa2d.nc, or profstat.dat of older executables"""
+    out, keys = {}, ('calls', 'self_min', 'self', 'self_max', 'total_min', 'total', 'total_max')
+    if os.path.exists(d + '/aorsa2d.nc'):
+        r = Run(d)
+        if 'timer_name' not in r: return out
+        for i, n in enumerate(r['timer_name']):
+            out[n] = dict(zip(keys, map(float, [r['timer_calls'][i], *r['timer_self'][:, i], *r['timer_total'][:, i]])))
+        for i, n in enumerate(r['counter_name']):
+            out['#' + n] = dict(zip(('sum', 'max'), map(float, r['counter_value'][:, i])))
+    elif os.path.exists(d + '/profstat.dat'):
+        for line in open(d + '/profstat.dat'):
+            f = line.rstrip('\n').split('|')
+            if f[0] == 'T': out[f[1]] = dict(zip(keys, map(float, f[2:])))
+            elif f[0] == 'C': out['#' + f[1]] = {'sum': float(f[2]), 'max': float(f[3])}
     return out
 
 
@@ -69,7 +79,7 @@ def run(case, exe, label, opt):
         if opt.same: return rc
         sys.exit(1)
     rec = dict(case=case, ranks=n, threads=opt.threads, set=opt.set, wall=wall, exe=os.path.abspath(exe),
-               date=time.strftime('%F %T'), prof=read_prof(d + '/profstat.dat'))
+               date=time.strftime('%F %T'), prof=read_prof(d))
     fn = os.path.join(WORK, label + '.json')
     data = json.load(open(fn)) if os.path.exists(fn) else []
     json.dump(data + [rec], open(fn, 'w'), indent=1)
@@ -83,6 +93,13 @@ def content(fn):
     """A file without what differs from run to run: the date of plots"""
     with open(fn, 'rb') as f: data = f.read()
     return re.sub(rb'%%CreationDate.*|/CreationDate.*', b'', data) if fn.endswith(('.ps', '.pdf')) else data
+
+
+def different(x, y):
+    """Names of the variables that are not the same in two netCDF files. Timers and the commit do not count"""
+    a, b = Run(x), Run(y)
+    names = {n for r in (a, b) for n in r.variables() if not n.startswith(('timer_', 'counter_'))}
+    return sorted(n for n in names if n not in a or n not in b or not np.array_equal(a[n], b[n]))
 
 
 def messages(fn):
@@ -103,6 +120,7 @@ def same(case, label, ref, fail):
         x, y = os.path.join(a, f), os.path.join(b, f)
         if f == 'profstat.dat': continue
         if not (os.path.exists(x) and os.path.exists(y)): bad.append(f + ' (only in one)')
+        elif f.endswith('.nc'): bad += ['%s: %s' % (f, n) for n in different(x, y)]
         elif f in ('logfile', 'out15'):
             new, old = (collections.Counter(messages(z)) for z in (x, y))
             if new != old:

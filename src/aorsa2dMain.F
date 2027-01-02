@@ -31,6 +31,7 @@
       use text_io
 
       use prof_mod
+      use nc_out
 
       use dump_mod
 
@@ -74,7 +75,8 @@
       real :: ntilda_e_max
       real :: kz_range(4)
       real  :: akprl
-      real  :: xk_cutoff, rmaxis, zmaxis, z0, ptot_wdot, xj
+      real  :: xk_cutoff, rmaxis, zmaxis, z0, ptot_wdot, xj,
+     &   p_artificial
       real  :: akprl_min
 
       integer :: jmid, nxdim, nydim, l, n_ono, m_ono
@@ -186,6 +188,8 @@
 *     By species: 0 electrons, 1 to 6 ions
 *     ------------------------------------------------------------------
       integer :: ndist_sp(0:6), is
+*     numbers of the species in the plasma, for the output
+      integer, allocatable :: sp(:)
 *     mass, charge, temperature on the axis and at the edge in J, density
 *     on the axis, and the same relative to that of the electrons
       real :: xm_sp(0:6), q_sp(0:6), t0_sp(0:6), tlimj_sp(0:6),
@@ -654,7 +658,14 @@ c     only set at interior points with rho below rhomax
 *     -------------------------------------------------------------
 *     Leave all modes out of the sum except the pre-determined ones
 *     -------------------------------------------------------------
+      if (myid==0) then
+         call nc_create('aorsa2d.nc', nphi_number)
+         call write_inputs
+      end if
+
       nsum_loop: do nsum = 1, nphi_number
+
+         if (myid==0) call nc_mode(nsum)
 
          capd = 0.0
          xkb = 0.0
@@ -1777,6 +1788,10 @@ c     write (6, *) "xmi1 = ", xmi1
       kperprhoi_sp = 0.0
       where (eta_sp(1:6) >= eps100)
      &   kperprhoi_sp = kalfven * rhoi0_sp
+
+*     electrons always, ions if they have a density on the axis
+      sp = pack([(is, is = 0, 6)],
+     &   eta_sp .ge. eps100 .or. [(is .eq. 0, is = 0, 6)])
 
 *     ----------------------------------------------
 *     Calculate the differential volume on half mesh:
@@ -2978,6 +2993,7 @@ c                 c_ehst = 1.0
 
       call profend('E* dot J and Poynting flux', .true.)
 
+      p_artificial = 0.0
       if (sym_op .ne. 0) call power_balance
 
       call profstart('power scaling')
@@ -3937,7 +3953,7 @@ c--      Calculate species fractions from Wdot:
       call run_rf2x(nmodesx, nmodesy, rwleft, rwright,
      &   ytop, ybottom, myid, nxdim, nydim,
      &   rt, b0, rho,
-     &   redotj_sp, redotji, xjprl, wdot_sp, rhomax)
+     &   redotj_sp, redotji, xjprl, wdot_sp, rhomax, sp, size(sp))
 
       call profend('run_rf2x', .true.)
 
@@ -4003,6 +4019,10 @@ c--      Calculate species fractions from Wdot:
       call profend('wait at barriers')
 
 #include "dump_results.inc"
+
+      call profstart('aorsa2d.nc')
+      if (myid==0) call write_results
+      call profend('aorsa2d.nc')
 
       call profstart('output')
 *     -------------------
@@ -4349,6 +4369,7 @@ c      write(6,*) "finished plots; starting deallocation"
       end if
 
       call profstat
+      if (myid==0) call nc_close
 
       if (myid==0 .and. .not. plot_only) then
          close (15)
@@ -4404,6 +4425,303 @@ c      write(6,*) "finished plots; starting deallocation"
       end do
       xn_sp(i,j,1) = rest / z_sp(1)
       end subroutine neutralize
+
+*     ------------------------------------------------------------------
+*     Head of aorsa2d.nc: the inputs as text, and the species
+*     ------------------------------------------------------------------
+      subroutine write_inputs
+      character(200), allocatable :: lines(:)
+      integer :: lun, n, io
+
+      call put_attribute('title', 'AORSA2D, RF field and absorption')
+      call put_attribute('git_commit', trim(git_version()))
+      call put_attribute('eqtype', trim(eqtype))
+
+*     the input file, and all inputs with their defaults
+      allocate(lines(100000))
+      open(newunit=lun, file='aorsa2d.in', status='old', action='read')
+      n = 0
+      do
+         read(lun, '(a)', iostat=io) lines(n + 1)
+         if (io .ne. 0 .or. n .ge. size(lines) - 1) exit
+         n = n + 1
+      end do
+      close(lun)
+      call put('input_file', lines(1:n), 'text,input_line',
+     &   'the file aorsa2d.in', ' ')
+      lines = ' '
+      write(lines, aorsa2din)
+      n = findloc(lines .ne. ' ', .true., dim=1, back=.true.)
+      call put('namelist', lines(1:n), 'text,namelist_line',
+     &   'all inputs, with the defaults', ' ')
+      end subroutine write_inputs
+
+*     ------------------------------------------------------------------
+*     Results of one toroidal mode, and what is the same for all modes.
+*     Only species in the plasma: sp has their numbers
+*     ------------------------------------------------------------------
+      subroutine write_results
+      integer :: nx, ny, nr
+      real :: to_total
+
+      nx = nnodex
+      ny = nnodey
+      nr = nnoderho
+
+*     --- grids, species, scalars ---
+
+      call put('species', sp, 'species',
+     &   'species: 0 electrons, 1 to 6 ions', ' ')
+      call put('charge', q_sp(sp), 'species', 'charge', 'C')
+      call put('mass', xm_sp(sp), 'species', 'mass', 'kg')
+      call put('cql3d', ndist_sp(sp), 'species',
+     &   '1: distribution function from CQL3D, 0: Maxwellian', ' ')
+      call put('R', capr(1:nx), 'R', 'major radius', 'm')
+      call put('Z', y(1:ny), 'Z', 'height', 'm')
+      call put('kx', xkxsav(nkx1:nkx2), 'kx', 'wave number along R',
+     &   '1/m')
+      call put('ky', xkysav(nky1:nky2), 'ky', 'wave number along Z',
+     &   '1/m')
+      call put('rhon', rhon(1:nr), 'rhon',
+     &   'flux surfaces. An average with index n is that between '//
+     &   'rhon(n) and rhon(n+1)', ' ')
+      call put('thetam', thetam(1:mnodetheta), 'thetam',
+     &   'poloidal angle', 'rad')
+      call put('uperp', uperp, 'uperp',
+     &   'velocity across B over vc', ' ')
+      call put('upara', upara, 'upara',
+     &   'velocity along B over vc', ' ')
+      call put('vc', vc_mks_sp(sp), 'species',
+     &   'velocity at uperp = 1', 'm/s')
+
+      call put('freq', freqcy, ' ', 'frequency', 'Hz')
+      call put('omgrf', omgrf, ' ', 'angular frequency', '1/s')
+      call put('prfin', prfin, ' ',
+     &   'power to which the results are scaled, 0: not scaled', 'W')
+      call put('psilim', psilim, ' ', 'psi at the plasma edge', ' ')
+      call put('R_axis', rt, ' ', 'R of the magnetic axis', 'm')
+      call put('Z_axis', zmaxis, ' ', 'Z of the magnetic axis', 'm')
+      call put('b0', b0, ' ', 'reference field: on the axis', 'T')
+      call put('jmid', jmid, ' ', 'index in Z of the midplane, from 1',
+     &   ' ')
+      call put('xk_cutoff', xk_cutoff, ' ',
+     &   'limit of k_perp: xkperp_cutoff times its largest value',
+     &   '1/m')
+      call put('ranks', nproc, ' ', 'number of MPI ranks', ' ')
+      call put('box', [rwleft, rwright, ybottom, ytop], 'box',
+     &   'limits of the grid: left, right, bottom, top', 'm')
+
+*     --- equilibrium ---
+
+      call put('rho', rho(1:nx,1:ny), 'R,Z',
+     &   'flux surface label of the profiles', ' ')
+      call put('rho_pol', rho_pol2d(1:nx,1:ny), 'R,Z',
+     &   'square root of the normalized poloidal flux', ' ')
+      call put('rho_tor', rho_tor2d(1:nx,1:ny), 'R,Z',
+     &   'square root of the normalized toroidal flux', ' ')
+      call put('theta', theta(1:nx,1:ny), 'R,Z', 'poloidal angle',
+     &   'rad')
+      call put('bmod', bmod(1:nx,1:ny), 'R,Z', 'magnitude of B', 'T')
+      call put('bxn', bxn(1:nx,1:ny), 'R,Z', 'B_R over B', ' ')
+      call put('byn', byn(1:nx,1:ny), 'R,Z', 'B_Z over B', ' ')
+      call put('bzn', bzn(1:nx,1:ny), 'R,Z', 'B_phi over B', ' ')
+      call put('bmod_mid', bmod_mid(1:nx,1:ny), 'R,Z',
+     &   'B at the midplane on the same flux surface', 'T')
+      call put('qsafety', qsafety(1:nx,1:ny), 'R,Z', 'safety factor',
+     &   ' ')
+      call put('gradprlb', gradprlb(1:nx,1:ny), 'R,Z',
+     &   'gradient of B along B', 'T/m')
+      call put('dldb', dldb_tot12(1:nx,1:ny), 'R,Z',
+     &   'integral of B_mid/B dl along the field line', 'm')
+      call put('R_flux', capr_flux(1:nr,1:mnodetheta), 'rhon,thetam',
+     &   'R of the grid of rhon and thetam', 'm')
+      call put('Z_flux', capz_flux(1:nr,1:mnodetheta), 'rhon,thetam',
+     &   'Z of the grid of rhon and thetam', 'm')
+
+*     --- profiles ---
+
+      call put('density', xn_sp(1:nx,1:ny,sp), 'R,Z,species',
+     &   'density', '1/m3')
+      call put('temperature', xkt_sp(1:nx,1:ny,sp)/q, 'R,Z,species',
+     &   'temperature', 'eV')
+      call put('nu_star', nu_star(1:nx,1:ny), 'R,Z',
+     &   'collisionality of ion 1', ' ')
+      call put('xjx', xjx(1:nx,1:ny), 'R,Z', 'antenna current along R',
+     &   'A/m2')
+      call put('xjy', xjy(1:nx,1:ny), 'R,Z', 'antenna current along Z',
+     &   'A/m2')
+      call put('xjz', xjz(1:nx,1:ny), 'R,Z',
+     &   'antenna current along phi', 'A/m2')
+
+*     --- flux averages of the equilibrium ---
+
+      call put('dvol', dvol(1:nr), 'rhon',
+     &   'volume between rhon(n) and rhon(n+1)', 'm3')
+      call put('darea', darea(1:nr), 'rhon',
+     &   'area between rhon(n) and rhon(n+1)', 'm2')
+      call put('dldbavg', dldbavg(1:nr), 'rhon', 'average of dldb',
+     &   'm')
+      call put('bmod_midavg', bmod_midavg(1:nr), 'rhon',
+     &   'average of bmod_mid', 'T')
+      call put('capr_bpol_mid', capr_bpol_mid(1:nr), 'rhon',
+     &   'average of R times the poloidal field at the midplane', 'T m')
+      call put('gradprlb_avg', gradprlb_avg(1:nr), 'rhon',
+     &   'average of gradprlb', 'T/m')
+      call put('ipsi_avg', ipsi_avg(1:nr), 'rhon',
+     &   'average of R times the toroidal field', 'T m')
+      call put('muhat_avg', muhat_avg(1:nr), 'rhon',
+     &   'average of the poloidal viscosity', '1/s')
+      call put('nu_star_avg', nu_star_avg(1:nr), 'rhon',
+     &   'average of nu_star', ' ')
+      call put('density_avg', xnavg_sp(1:nr,sp), 'rhon,species',
+     &   'average of the density', '1/m3')
+      call put('temperature_avg', xktavg_sp(1:nr,sp)/q, 'rhon,species',
+     &   'average of the temperature', 'eV')
+
+*     --- cold plasma ---
+
+      call put('nphi', nphi, 'mode', 'toroidal mode number', ' ')
+      call put('kphi', xkphi(1:nx), 'R,mode', 'nphi over R', '1/m')
+      call put('acold', acold(1:nx,1:ny), 'R,Z,mode',
+     &   'cold plasma: S - n_par**2, zero at the resonance', ' ')
+      call put('bcold', bcold(1:nx,1:ny), 'R,Z,mode',
+     &   'cold plasma: L - n_par**2, zero at a cutoff', ' ')
+      call put('ccold', ccold(1:nx,1:ny), 'R,Z,mode',
+     &   'cold plasma: R - n_par**2, zero at a cutoff', ' ')
+      call put('xkperp_cold2', xkperp_cold2(1:nx,1:ny), 'R,Z,mode',
+     &   'cold plasma: square of k_perp of the fast wave', '1/m2')
+
+*     --- wave ---
+
+      call put('pscale', pscale, 'mode',
+     &   'factor of the powers, from the input antenna current', ' ')
+      call put('ealphak', ealphak(nkx1:nkx2,nky1:nky2) * sqrt(pscale),
+     &   'kx,ky,mode', 'modes of E_alpha', 'V/m')
+      call put('ebetak', ebetak(nkx1:nkx2,nky1:nky2) * sqrt(pscale),
+     &   'kx,ky,mode', 'modes of E_beta', 'V/m')
+      call put('ebk', ebk(nkx1:nkx2,nky1:nky2) * sqrt(pscale),
+     &   'kx,ky,mode', 'modes of E parallel', 'V/m')
+      call put('ealpha', ealpha(1:nx,1:ny), 'R,Z,mode',
+     &   'E across B, mostly along R', 'V/m')
+      call put('ebeta', ebeta(1:nx,1:ny), 'R,Z,mode',
+     &   'E across B and alpha', 'V/m')
+      call put('eb', eb(1:nx,1:ny), 'R,Z,mode', 'E parallel to B',
+     &   'V/m')
+      call put('ex', ex(1:nx,1:ny), 'R,Z,mode', 'E along R', 'V/m')
+      call put('ey', ey(1:nx,1:ny), 'R,Z,mode', 'E along Z', 'V/m')
+      call put('ez', ez(1:nx,1:ny), 'R,Z,mode', 'E along phi', 'V/m')
+      call put('bxwave', bxwave(1:nx,1:ny), 'R,Z,mode',
+     &   'B of the wave along R', 'T')
+      call put('bywave', bywave(1:nx,1:ny), 'R,Z,mode',
+     &   'B of the wave along Z', 'T')
+      call put('bzwave', bzwave(1:nx,1:ny), 'R,Z,mode',
+     &   'B of the wave along phi', 'T')
+      call put('ntilda_e', ntilda_e(1:nx,1:ny), 'R,Z,mode',
+     &   'electron density of the wave', '1/m3')
+      call put('xjpx', sum(xjp_sp(1:nx,1:ny,1,:), 3), 'R,Z,mode',
+     &   'plasma current along alpha', 'A/m2')
+      call put('xjpy', sum(xjp_sp(1:nx,1:ny,2,:), 3), 'R,Z,mode',
+     &   'plasma current along beta', 'A/m2')
+      call put('xjpz', sum(xjp_sp(1:nx,1:ny,3,:), 3), 'R,Z,mode',
+     &   'plasma current along B', 'A/m2')
+      call put('xjpxe', xjp_sp(1:nx,1:ny,1,0), 'R,Z,mode',
+     &   'electron current along alpha', 'A/m2')
+      call put('xjpye', xjp_sp(1:nx,1:ny,2,0), 'R,Z,mode',
+     &   'electron current along beta', 'A/m2')
+      call put('xjpze', xjp_sp(1:nx,1:ny,3,0), 'R,Z,mode',
+     &   'electron current along B', 'A/m2')
+
+*     --- absorption and forces ---
+
+      call put('redotj', redotj_sp(1:nx,1:ny,sp), 'R,Z,species,mode',
+     &   'absorbed power from the currents, 1/2 Re E*.J', 'W/m3')
+      call put('wdot', wdot_sp(1:nx,1:ny,sp), 'R,Z,species,mode',
+     &   'absorbed power from the quasilinear theory', 'W/m3')
+      call put('fz0', fz0_sp(1:nx,1:ny,sp), 'R,Z,species,mode',
+     &   'force along phi', 'N/m3')
+      call put('fpsi0', fpsi0(1:nx,1:ny), 'R,Z,mode',
+     &   'force on ion 2 across the flux surfaces', 'N/m3')
+      call put('ftheta0', ftheta0(1:nx,1:ny), 'R,Z,mode',
+     &   'force on ion 2 along theta', 'N/m3')
+      call put('redotjavg', redotjavg_sp(1:nr,sp), 'rhon,species,mode',
+     &   'average of redotj', 'W/m3')
+      call put('wdotavg', wdotavg_sp(1:nr,sp), 'rhon,species,mode',
+     &   'average of wdot', 'W/m3')
+      call put('wdot_ql', wdot_ql_sp(1:nr,sp), 'rhon,species,mode',
+     &   'absorbed power from the quasilinear coefficients B and C',
+     &   'W/m3')
+      call put('fz0avg', fz0avg_sp(1:nr,sp), 'rhon,species,mode',
+     &   'average of fz0', 'N/m3')
+      call put('xjprlavg', xjprlavg(1:nr), 'rhon,mode',
+     &   'average of the driven current', 'A/m2')
+
+*     --- flows ---
+
+      call put('xjhat', xjhat(1:nr), 'rhon,mode',
+     &   'toroidal momentum J', 'kg/(m2 s)')
+      call put('xkhat', xkhat(1:nr), 'rhon,mode',
+     &   'poloidal momentum K', 'kg/(m2 s)')
+      call put('gpsi_avg', gpsi_avg(1:nr), 'rhon,mode',
+     &   'toroidal angular speed', '1/s')
+      call put('kpsi_avg', kpsi_avg(1:nr), 'rhon,mode',
+     &   'poloidal speed over the poloidal field', 'm/(s T)')
+      call put('omgexb', omgexb(1:nx,1:ny), 'R,Z,mode',
+     &   'shearing rate of ExB', '1/s')
+      call put('uzeta', uzeta(1:nx,1:ny), 'R,Z,mode',
+     &   'toroidal velocity', 'm/s')
+      call put('utheta', utheta(1:nx,1:ny), 'R,Z,mode',
+     &   'poloidal velocity', 'm/s')
+
+*     --- dispersion: matrix at y = ydisp, and roots for one mode ---
+
+      call put('capd', capd(1:nx,nkx1:nkx2), 'R,kx,mode',
+     &   'determinant of the dispersion relation at Z = ydisp', ' ')
+      call put('xkb', xkb(1:nx,nkx1:nkx2), 'R,kx,mode',
+     &   'k parallel at Z = ydisp', '1/m')
+      if (n_ono .ge. nkx1 .and. n_ono .le. nkx2 .and.
+     &    m_ono .ge. nky1 .and. m_ono .le. nky2) then
+         call put('xkperp2_slow', xkperp2_slow(1:nx,1:ny), 'R,Z,mode',
+     &      'square of k_perp of the slow wave', '1/m2')
+         call put('xkperp2_fast', xkperp2_fast(1:nx,1:ny), 'R,Z,mode',
+     &      'square of k_perp of the fast wave', '1/m2')
+         call put('xkprl_ono', xkprl_a(1:nx,1:ny), 'R,Z,mode',
+     &      'k parallel of these waves', '1/m')
+         call put('p_ono', P_a(1:nx,1:ny), 'R,Z,mode',
+     &      'P of these waves', ' ')
+      end if
+
+*     --- total powers and currents. total() has no factor 2 pi ---
+
+      to_total = twopi
+      call put('p_redotj', pedotj_sp(sp), 'species,mode',
+     &   'absorbed power, from redotj', 'W')
+      call put('p_wdot', p_sp(sp), 'species,mode',
+     &   'absorbed power, from wdot', 'W')
+      call put('p_wdot_ql', p_ql_sp(sp), 'species,mode',
+     &   'absorbed power, from wdot_ql', 'W')
+      call put('p_antenna', cmplx(pcrto2, pcito2) * to_total, 'mode',
+     &   'power of the antenna', 'W')
+      call put('p_redotj_edge', ptot_edge * to_total, 'mode',
+     &   'absorbed power at rho > 1, from redotj', 'W')
+      call put('p_wdot_edge', wdot_edge * pscale * to_total, 'mode',
+     &   'absorbed power at rho > 1, from wdot', 'W')
+      call put('p_artificial', p_artificial * pscale, 'mode',
+     &   'absorbed power, from the artificial terms', 'W')
+      call put('i_antenna', i_ant, 'mode',
+     &   'antenna current, whole torus', 'A')
+      call put('i_driven', xjtot, 'mode', 'driven current', 'A')
+      call put('unknowns', nrow, 'mode',
+     &   'size of the matrix', ' ')
+      call put('rcond', rcond, 'mode',
+     &   'reciprocal condition number of the matrix', ' ')
+      call put('anorm', anorm, 'mode', '1-norm of the matrix', ' ')
+      call put('spa_cold', spa_cold, 'mode',
+     &   'single pass absorption, cold plasma', ' ')
+      call put('spa_slow', spa_slow, 'mode',
+     &   'single pass absorption, slow wave', ' ')
+      call put('spa_fast', spa_fast, 'mode',
+     &   'single pass absorption, fast wave', ' ')
+      end subroutine write_results
 
 *     ------------------------------------------------------------------
 *     Print an input profile to standard output and out15
@@ -4543,6 +4861,7 @@ c      write(6,*) "finished plots; starting deallocation"
       epoint(:, 2) = cmplx(points(real(ebeta)), points(aimag(ebeta)))
       epoint(:, 3) = cmplx(points(real(eb)), points(aimag(eb)))
       pa = wave_artificial(epoint)
+      p_artificial = pa * twopi * dx * dy
       if (myid .ne. 0 .or. pe .eq. 0.0) return
       do iu = 1, 2
          write (out_units(iu), 2101) pe * twopi * dx * dy,

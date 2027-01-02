@@ -10,6 +10,7 @@ c
      &   i_psi, dldb_tot12, dldbavg, n_prof_flux, rhomax)
      
       use text_io
+      use nc_out
       use size_mod
       use aorsa2din_mod, only:eqtype
       use prof_mod, only: profstart, profend
@@ -1458,6 +1459,16 @@ c             tau_bounce(i, j, n_theta) = dtau_tot12
  1214 format(1p,4e12.4, 3i5)
  
       if(myid .eq. 0)then
+
+      call put('psi_eqdsk', psigrid(1:nxeqd), 'eqdsk',
+     &   'normalized poloidal flux of the g-file', ' ')
+      call put('rho_tor_eqdsk', rhoeqdsk(1:nxeqd), 'eqdsk',
+     &   'square root of the normalized toroidal flux', ' ')
+      call put('q_eqdsk', qpsi(1:nxeqd), 'eqdsk', 'safety factor', ' ')
+      call put('R_line', capr_x(1:n_phi_max), 'line',
+     &   'R of the last field line that was followed', 'm')
+      call put('Z_line', capz_x(1:n_phi_max), 'line',
+     &   'Z of the last field line that was followed', 'm')
 
       call profstart('out138')
       write(138, 309) nnodex, nnodey, nxeqd
