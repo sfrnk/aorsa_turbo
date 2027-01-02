@@ -16,6 +16,7 @@ ROOT = os.path.join(HERE, '..', '..')
 sys.path[:0] = [os.path.join(ROOT, 'test'), os.path.join(ROOT, 'python')]
 from aorsa_io import Run
 from bench import set_input
+from update_input import items
 
 HEAD = '%-12s %15s %15s %15s %8s %9s   %s' % ('E*.J / wdot, %', 'e', 'D', 'H', 'artif.', 'balance', 'changed')
 
@@ -35,13 +36,19 @@ def powers(d):
     return [(f*a, f*b) for a, b in zip(m['p_redotj'], m['p_wdot'])][:3], f*m['p_artificial'], f*(m['p_redotj'].sum() + m['p_artificial'])
 
 
+def changed(d):
+    """The inputs of the run in d that are not as in aorsa2d.in of this directory"""
+    run, here = ({i.name + i.index: i for i in items(open(f + '/aorsa2d.in').read())} for f in (d, HERE))
+    new = [k + '=' + ''.join(i.value.split()) for k, i in run.items() if k not in here or i.words() != here[k].words()]
+    return ' '.join(new + [k + '=default' for k in here if k not in run])
+
+
 def row(label):
     """One line of the table"""
     d = os.path.join(HERE, 'run_' + label)
     p, artificial, balance = powers(d)
-    with open(d + '/changed') as f: changed = f.read()
     return '%-14s %15s %15s %15s %8s %9.3f   %s' % (label, *('%.1f / %.1f' % q for q in p),
-        '%.1f' % artificial, balance, changed)
+        '%.1f' % artificial, balance, changed(d))
 
 
 def main():
@@ -50,7 +57,7 @@ def main():
     if '--list' in args:
         print(HEAD)
         for d in sorted(os.listdir(HERE)):
-            if not d.startswith('run_') or not os.path.exists(os.path.join(HERE, d, 'changed')): continue
+            if not d.startswith('run_') or not os.path.exists(os.path.join(HERE, d, 'aorsa2d.in')): continue
             print(row(d[4:]) if os.path.exists(os.path.join(HERE, d, 'aorsa2d.nc')) else d[4:] + ': no aorsa2d.nc, run it again')
         return
     threads = str(cores())
@@ -77,7 +84,6 @@ def main():
     if rc:
         with open(d + '/logfile') as f: print(f.read()[-1500:])
         sys.exit('failed with status %d, see %s/logfile' % (rc, os.path.relpath(d)))
-    with open(d + '/changed', 'w') as f: f.write(' '.join('='.join(s) for s in settings))
     print(HEAD); print(row(label))
 
 
