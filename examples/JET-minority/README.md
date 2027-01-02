@@ -2,7 +2,8 @@
 
 An example to play with. 5 % hydrogen in deuterium, 3.2 T, 2 MA, 49 MHz, dipole phasing (`nphi = -27`), 4 MW. The fast
 wave comes from the antenna on the right, and the hydrogen absorbs it at its cyclotron resonance next to the magnetic
-axis. It uses the symmetric operator with the gradient terms (`symmetric_op = 1`, `nzfun = 1`).
+axis. It uses the symmetric operator with the Bessel functions of both modes and the gradient terms
+(`symmetric_op = 2`, `nzfun = 1`).
 
 The equilibrium is that of the JET test cases. The profiles are simple formulas and not those of a discharge.
 
@@ -11,7 +12,7 @@ The equilibrium is that of the JET test cases. The profiles are simple formulas 
 Build first (`make` in the top directory). Then, in this directory:
 
 ```
-./run.py                                 # as in aorsa2d.in: 8 seconds on 16 cores
+./run.py                                 # as in aorsa2d.in: half a minute on 16 cores
 ./plot.py                                # run_base/summary.png, needs numpy and matplotlib
 ./run.py H10 xn2=4e18 xn2lim=0.8e18      # any input of aorsa2d.in can be changed, this is 10 % hydrogen
 ./plot.py H10
@@ -28,19 +29,20 @@ E\*·J plus the artificial absorption. It has to be 100.000 with the symmetric o
 
 | Change | e | D | H |
 |---|---:|---:|---:|
-| none | 6.4 / 6.0 | 5.4 / 11.2 | 86.1 / 85.5 |
-| 1 % H: `xn2=0.4e18 xn2lim=0.08e18` | 11.3 / 10.9 | 18.6 / 65.0 | 65.5 / 65.5 |
-| 2 % H: `xn2=0.8e18 xn2lim=0.16e18` | 8.3 / 8.0 | 14.5 / 26.9 | 74.2 / 74.0 |
-| 10 % H: `xn2=4e18 xn2lim=0.8e18` | 8.6 / 8.1 | 0.1 / 29.1 | 87.4 / 86.5 |
-| 20 % H: `xn2=8e18 xn2lim=1.6e18` | 18.4 / 17.3 | 1.1 / 8.0 | 75.5 / 75.8 |
-| Resonance on the low-field side: `freqcy=45e6` | 3.8 / 3.6 | 5.4 / 15.0 | 89.4 / 88.7 |
-| Resonance on the high-field side: `freqcy=53e6` | 8.7 / 8.1 | 2.2 / 16.5 | 85.7 / 85.1 |
-| Hot electrons: `te0=10e3` | 13.7 / 13.3 | 5.0 / 10.1 | 79.3 / 78.8 |
-| Hot minority: `ti02=50e3` | 5.0 / 4.6 | 5.8 / 7.2 | 87.5 / 87.1 |
-| `nphi_array=-35` | 7.7 / 7.6 | 5.0 / 10.1 | 85.2 / 84.9 |
-| `nphi_array=-20` | 4.9 / 4.2 | 3.6 / 19.9 | 88.9 / 88.1 |
-| `nphi_array=-14` (**D is wrong**, see below) | 4.1 / 3.4 | -20.8 / 97.1 | 109.2 / 106.0 |
-| Old operator: `symmetric_op=0` | 6.7 / 6.2 | 4.3 / 11.6 | 89.1 / 92.2 |
+| none | 6.4 / 6.0 | 8.5 / 8.5 | 83.0 / 82.9 |
+| 1 % H: `xn2=0.4e18 xn2lim=0.08e18` | 10.5 / 10.2 | 28.1 / 27.9 | 57.3 / 57.2 |
+| 2 % H: `xn2=0.8e18 xn2lim=0.16e18` | 8.2 / 7.9 | 18.1 / 17.9 | 70.9 / 70.8 |
+| 10 % H: `xn2=4e18 xn2lim=0.8e18` | 7.5 / 7.2 | 5.8 / 5.7 | 84.3 / 84.2 |
+| 20 % H: `xn2=8e18 xn2lim=1.6e18` | 18.0 / 17.0 | 3.9 / 3.9 | 74.0 / 73.9 |
+| Resonance on the low-field side: `freqcy=45e6` | 3.7 / 3.5 | 10.3 / 10.3 | 84.6 / 84.5 |
+| Resonance on the high-field side: `freqcy=53e6` | 8.6 / 8.1 | 8.1 / 8.1 | 80.1 / 79.9 |
+| Hot electrons: `te0=10e3` | 13.6 / 13.2 | 7.8 / 7.7 | 76.6 / 76.5 |
+| Hot minority: `ti02=50e3` | 5.0 / 4.6 | 6.6 / 6.6 | 86.7 / 86.5 |
+| `nphi_array=-35` | 7.7 / 7.5 | 7.7 / 7.6 | 82.6 / 82.5 |
+| `nphi_array=-20` | 4.8 / 4.1 | 10.8 / 10.7 | 82.1 / 82.0 |
+| `nphi_array=-14` (not converged, see below) | 3.0 / 2.4 | 20.3 / 20.1 | 72.9 / 72.8 |
+| Faster operator: `symmetric_op=1`, 8 seconds | 6.4 / 6.0 | 5.4 / 11.2 | 86.1 / 85.5 |
+| Old operator: `symmetric_op=0`, 4 seconds | 6.7 / 6.2 | 4.3 / 11.6 | 89.1 / 92.2 |
 
 (E\*·J / `wdot`. January 2027, 64x64 modes.) Above 5 to 10 % H the power moves to the electrons, because more of the
 fast wave converts to short waves on the high-field side of the resonance.
@@ -54,18 +56,17 @@ E\*·J in % of the emitted power on different grids:
 
 | Modes | e | D | H |
 |---|---:|---:|---:|
-| 32x32 | 7.5 | 5.3 | 84.9 |
-| 48x48 | 6.4 | 5.2 | 86.2 |
-| 64x64 | 6.4 | 5.4 | 86.1 |
-| 80x80 | 6.5 | 5.7 | 85.7 |
-| 96x96 | 6.4 | 5.6 | 85.5 |
+| 32x32 | 7.4 | 10.8 | 79.6 |
+| 48x48 | 6.4 | 9.6 | 81.8 |
+| 64x64 | 6.4 | 8.5 | 83.0 |
+| 80x80 | 6.5 | 8.3 | 83.2 |
+| 96x96 | 6.4 | 8.9 | 82.5 |
 
-- **Hydrogen and electrons** do not depend on the grid, and both ways to calculate their power agree.
-- **Deuterium, at its second harmonic, is uncertain by a factor of 2.** E\*·J converges to 5 to 6 % and `wdot` has 11 to
-  14 %. The same happens without gradient terms and with the old operator. The likely reason is that the operator has the
-  Bessel functions of one mode where `wdot` has those of two (level A, `doc/symmetric_operator.md`). So do not use the
-  quasilinear coefficients of D.
-- **At low `nphi`** the hydrogen resonance is narrow, and short waves that the grid does not resolve appear at the
-  high-field side of it. At `nphi = -14` D gets negative power in E\*·J and 30 to 100 % in `wdot`, depending on the grid.
+- **From 64x64 on** each species changes by less than 1 point, and both ways to calculate the power agree.
+- **The operator matters for deuterium,** which absorbs at its second harmonic. With `symmetric_op = 1` (the Bessel
+  functions of one mode) its E\*·J is 5 to 6 % and its `wdot` 11 to 14 %, on all grids. The old operator has the same
+  problem. With `symmetric_op = 2` both are 8 to 9 % (`doc/symmetric_operator.md`, "Level B against level A").
+- **At low `nphi`** the hydrogen resonance is narrow, and short waves appear at the high-field side of it. At
+  `nphi = -14` D has 16, 20 and 15 % at 48x48, 64x64 and 80x80 modes. So this is not converged.
 - The antenna is a given current just inside the plasma edge (`psiant`), and the wall is at the plasma edge. So nothing
   here says how much power the antenna couples.

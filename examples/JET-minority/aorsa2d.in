@@ -5,7 +5,7 @@
 
  ! ---- Wave
  freqcy = 49.0e+06,           ! Hz. Resonance of H at R = 2.97 m, next to the magnetic axis (2.98 m)
- nphi_array = -27,            ! toroidal mode number (dipole phasing). Below |nphi| = 20 D is wrong, see README.md
+ nphi_array = -27,            ! toroidal mode number (dipole phasing). Below |nphi| = 20 not converged, see README.md
  nphi_number = 1,
  prfin = 4.0e+06,             ! W, all powers and fields are scaled to this
 
@@ -65,7 +65,7 @@
  antlc = 1.67,
 
  ! ---- Operator
- symmetric_op = 1,            ! 0: the old operator
+ symmetric_op = 2,            ! 1: 3 times faster, but D (second harmonic) is wrong, 0: the old operator
  nzfun = 1,                   ! gradients of B along the field lines, 0: without them
  z2_electron = 1,
  lmax = 3,                    ! harmonics of the ions
@@ -83,7 +83,7 @@
  nuper = 33,
  nupar = 65,
 
- ! ---- One process with threads (needed for symmetric_op = 1)
+ ! ---- One process with threads (fastest on one machine)
  nprow = 1,
  npcol = 1,
  /
