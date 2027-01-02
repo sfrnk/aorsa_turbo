@@ -27,7 +27,7 @@ UNUSED = set("""
 # removed in src/aorsa2din_mod.f90 has the same names, with a hint
 REPLACED = set("""
     nphi_number signbz igeom isolve ndiste use_no_damp root write_for_azzam odd_order eta_slo
-    xnslo xnslolim
+    xnslo xnslolim nphi_sum_only
 """.split())
 
 # Values that need no comment, and what to say about others
@@ -48,6 +48,7 @@ FINE = {
     'eta_slo': ((0,), 'slowing-down ions were removed'),
     'xnslo': ((0,), 'slowing-down ions were removed'),
     'xnslolim': ((0,), 'slowing-down ions were removed'),
+    'nphi_sum_only': ((False,), 'every run with several toroidal modes makes the sum'),
 }
 # The same for inputs that are still there
 POSSIBLE = {

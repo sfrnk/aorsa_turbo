@@ -52,7 +52,7 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/aorsaSubs.o \
  $(OBJ_DIR)/rotation_mod.o \
  $(OBJ_DIR)/species_io.o \
- $(OBJ_DIR)/fourier.o \
+ $(OBJ_DIR)/mode_sum.o \
  $(OBJ_DIR)/check.o \
  $(OBJ_DIR)/rf2x_setup2.o \
  $(OBJ_DIR)/profile_setup.o \
@@ -64,10 +64,7 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/eqdsk_plot.o \
  $(OBJ_DIR)/fieldws.o \
  $(OBJ_DIR)/scale.o \
- $(OBJ_DIR)/dql_write.o \
- $(OBJ_DIR)/aorsa2dMain.o \
- $(OBJ_DIR)/plot.o \
- $(OBJ_DIR)/aorsa2dSum.o 
+ $(OBJ_DIR)/aorsa2dMain.o
 
 # Determine machine
 # -----------------
@@ -200,7 +197,7 @@ $(OBJ_DIR)/dist_kernel.o:      $(OBJ_DIR)/sigma_kernel.o
 $(OBJ_DIR)/wave_solver.o:      $(OBJ_DIR)/sigma_kernel.o $(OBJ_DIR)/level_b.o $(OBJ_DIR)/gradient_z.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/fft_mod.o $(OBJ_DIR)/lu_mod.o $(OBJ_DIR)/prof_mod.o
 
 # users of aorsa2din_mod and size_mod
-$(OBJ_DIR)/aorsa2dSum.o \
+$(OBJ_DIR)/mode_sum.o \
 $(OBJ_DIR)/eqdsk_plot.o \
 $(OBJ_DIR)/eqdsk_setup.o \
 $(OBJ_DIR)/fieldws.o \
@@ -210,9 +207,8 @@ $(OBJ_DIR)/rf2x_setup2.o:      $(OBJ_DIR)/size_mod.o
 
 # main program and sum over the modes
 $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/rotation_mod.o $(OBJ_DIR)/species_io.o \
-                               $(OBJ_DIR)/fieldws.o $(OBJ_DIR)/aorsa2dSum.o
-$(OBJ_DIR)/aorsa2dSum.o:       $(OBJ_DIR)/text_io.o $(OBJ_DIR)/species_io.o
-$(OBJ_DIR)/species_io.o:       $(OBJ_DIR)/text_io.o
+                               $(OBJ_DIR)/fieldws.o $(OBJ_DIR)/mode_sum.o
+$(OBJ_DIR)/mode_sum.o:         $(OBJ_DIR)/nc_out.o $(OBJ_DIR)/species_io.o
 
 $(OBJ_DIR)/prof_mod.o:         $(OBJ_DIR)/nc_out.o
 $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
@@ -228,14 +224,12 @@ $(OBJ_DIR)/aorsa2dMain.o \
 $(OBJ_DIR)/eqdsk_setup.o \
 $(OBJ_DIR)/eqdsk_plot.o \
 $(OBJ_DIR)/rf2x_setup2.o \
-$(OBJ_DIR)/dql_write.o \
 $(OBJ_DIR)/scale.o \
 $(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/text_io.o $(OBJ_DIR)/prof_mod.o
 
 # plots
 $(OBJ_DIR)/eqdsk_plot.o \
 $(OBJ_DIR)/scale.o \
-$(OBJ_DIR)/plot.o \
 $(OBJ_DIR)/fieldws.o:          $(OBJ_DIR)/plot_lib.o $(OBJ_DIR)/text_io.o
 
 # main program
@@ -312,15 +306,6 @@ $(OBJ_DIR)/fieldws.o:        $(SRC_DIR)/fieldws.f90
 $(OBJ_DIR)/scale.o:          $(SRC_DIR)/scale.f
 	                     $(COMPILE_r4) -o $(OBJ_DIR)/scale.o \
                              $(SRC_DIR)/scale.f $(INCLUDE_DIRS)			     
-
-$(OBJ_DIR)/dql_write.o:      $(SRC_DIR)/dql_write.f 
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/dql_write.o \
-                             $(SRC_DIR)/dql_write.f $(INCLUDE_DIRS) ${WARNING_FLAGS}
-
-$(OBJ_DIR)/plot.o:           $(SRC_DIR)/plot.f
-	                     $(COMPILE_r4) -o $(OBJ_DIR)/plot.o \
-                             $(SRC_DIR)/plot.f $(INCLUDE_DIRS)				     
-
 
 $(OBJ_DIR)/ceez.o:           $(SRC_DIR)/ceez.f
 	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/ceez.o \

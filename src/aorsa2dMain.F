@@ -14,7 +14,7 @@
 
       use rotation_mod
       use fieldws_mod, only: fieldws
-      use mode_sum_mod, only: aorsa2dSum
+      use mode_sum, only: sum_mode, sum_ql, sum_finish, write_ql
       use species_io
       use size_mod
 
@@ -49,12 +49,10 @@
      &       twopi = 2.0 * pi,
      &       xmu0 = 1.26e-06, clight = 1.0 / sqrt(eps0 * xmu0)
 
-      integer :: nt, k
+      integer :: k
       integer  :: n_upper, n_lower, m_upper, m_lower
       integer :: jdisp, mdisp
 
-      integer :: nphi1 =   0 !should be namelist JCW
-      integer :: nphi2 =  50
 
       real  :: zetai_max, zetai_min, zetai, dKdL_max, dKdL_min
 
@@ -617,10 +615,6 @@ c     only set at interior points with rho below rhomax
 
          open(unit=166,file='bharvey_3d',status='unknown', !also aorsa_flds_xyz.dat in mcgo for nphi>1
      &                                                 form='formatted')
-         if(nphi_sum_only .neqv. .true.) then
-            open(unit=34, file='fpm',status='unknown', form='formatted')
-            write(34,309) nphi1, nphi2
-         end if
 *        ------------------------
 *        Write namelist input data
 *        ------------------------
@@ -639,23 +633,16 @@ c     only set at interior points with rho below rhomax
 *     -------------------------------------------------------
       if (myid==0) then
          write(6,*) "setting up processor grid"
-         write(6, *) "nphi_sum_only = ", nphi_sum_only
       end if
 
       call blacs_gridinit( icontxt, 'column-major', nprow,npcol)
       call blacs_gridinfo( icontxt, nprow, npcol, myrow, mycol)
 
       call profend('initialization')
-      if(nphi_sum_only .eqv. .true.)go to 9001
 
 *     ----------------
 *     loop over nphis
 *     ----------------
-      nt = 0
-
-*     -------------------------------------------------------------
-*     Leave all modes out of the sum except the pre-determined ones
-*     -------------------------------------------------------------
       if (myid==0) then
          call nc_create('aorsa2d.nc', nphi_number)
          call write_inputs
@@ -669,7 +656,6 @@ c     only set at interior points with rho below rhomax
          xkb = 0.0
 
          nphi = nphi_array(nsum)
-         nt = nt + 1
 
          signkz =  1.0
          if(nphi .lt. 0) signkz = -1.0
@@ -721,11 +707,6 @@ c      write(6, *) 'myid = ', myid
      &        form='formatted')
          open(unit=28, file='fields_local',   status='unknown',
      &      form='formatted')
-
-         do is = 0, 4
-            if (ndist_sp(is) .eq. 1) open(unit=40+is, status='unknown',
-     &         file='out_cql3d.coef'//sp_name(is), form='formatted')
-         end do
       endif
 
       nrhs = 1
@@ -3181,8 +3162,8 @@ c                 c_ehst = 1.0
       call profstart('QL operator in cgs units')
 
 *     -------------------------------------------------------------------
-*     Convert quasilinear diffusion coefficients to CGS units for
-*     Bob Harvey and CQL3D:
+*     Quasilinear coefficients for CQL3D in cgs units, of ions with a
+*     distribution from CQL3D
 *
 *     1. divide out the density since CQL includes density in f
 *     2. multiply by 100 to change xlamda to cm
@@ -3192,7 +3173,7 @@ c                 c_ehst = 1.0
       vc_cgs_sp = vc_mks_sp * 100.
 
       do is = 0, 6
-         if (.not. allocated(ql(is)%c)) cycle
+         if (ndist_sp(is) .ne. 1 .or. .not. allocated(ql(is)%c)) cycle
          do n = 1, nnoderho
             if (xnavg_sp(n, is) >= eps100) then
                ql(is)%c(:,:,n,1) = ql(is)%c(:,:,n,1) / xnavg_sp(n, is)
@@ -3207,23 +3188,15 @@ c                 c_ehst = 1.0
                ql(is)%c(:,:,n,:) = 0.
             end if
          end do
-      end do
 
-*     ------------------------------------------------------------------
-*     Write the coefficients to out_cql3d.coefe and out_cql3d.coef1 to 4,
-*     units 40 to 44 (ions 5 and 6 have no file)
-*     ------------------------------------------------------------------
-      if (myid==0) then
-         do is = 0, 4
-            if (.not. allocated(ql(is)%c) .or. ndist_sp(is) .ne. 1)
-     &         cycle
-            call write_ql_grid(40 + is, vc_cgs_sp(is:is), UminPara,
-     &         UmaxPara, rhon(1:nnoderho), uperp, upara)
-            call write_ql(40 + is, ql(is)%c, xm_sp(is))
-            close (40 + is)
-            call dql_write_nc('out_cql3d.coef'//sp_name(is))
-         end do
-      end if
+         if (myid .eq. 0 .and. nphi_number .eq. 1) then
+            call write_ql(is, vc_cgs_sp(is), rhon(1:nnoderho), uperp,
+     &         upara, ql(is)%c)
+         else if (myid .eq. 0) then
+            call sum_ql(nphi, is, vc_cgs_sp(is), rhon(1:nnoderho),
+     &         uperp, upara, ql(is)%c)
+         end if
+      end do
 
       call profend('QL operator in cgs units', .true.)
 
@@ -3986,23 +3959,15 @@ c--      Calculate species fractions from Wdot:
 
       call profstart('aorsa2d.nc')
       if (myid==0) call write_results
+      if (myid==0 .and. nphi_number .gt. 1) call sum_mode(nsum, nphi,
+     &   reshape([pedotj_sp, p_sp, p_ql_sp], [7, 3]), ptot * twopi,
+     &   xjtot, spa_fast)
       call profend('aorsa2d.nc')
 
       call profstart('output')
-*     -------------------
-*     write fpm (34) file
-*     -------------------
       if (myid.eq.0) then
 
-         if(nphi .eq. nphi1 .or. nt .eq. 1)then
-
-            write(34,309) nmodesx, nmodesy
-            write(34,310) rwleft, rwright, ytop, ybottom
-
-            write(34,309) nnodex, nnodey
-            call put_reals(34, capr(1:nnodex))
-            call put_reals(34, y(1:nnodey))
-
+         if (nsum .eq. 1) then
             write(166, 309) nnodex, nnodey
             call put_reals(166, capr(1:nnodex))
             call put_reals(166, y(1:nnodey))
@@ -4012,20 +3977,7 @@ c--      Calculate species fractions from Wdot:
             write(166, 309) nphi_number
             write(166, 309) (nphi_array(n), n = 1, nphi_number)
 
-            write(34,310) psilim, rt, b0
-            call put_reals(34, rho(1:nnodex, 1:nnodey))
-            call put_reals(34, xn_sp(1:nnodex, 1:nnodey, 0))
-
-            call write_ql_grid(34, pack(vc_cgs_sp(1:2),
-     &         ndist_sp(1:2) .eq. 1), UminPara, UmaxPara,
-     &         rhon(1:nnoderho), uperp, upara)
          end if
-
-         write(34,309) nphi
-
-         call put_reals(34, ealpha(1:nnodex, 1:nnodey))
-         call put_reals(34, ebeta(1:nnodex, 1:nnodey))
-         call put_reals(34, eb(1:nnodex, 1:nnodey))
 
          call put_reals(166, eplus(1:nnodex, 1:nnodey))
          call put_reals(166, eminus(1:nnodex, 1:nnodey))
@@ -4042,54 +3994,6 @@ c--      Calculate species fractions from Wdot:
          call put_reals(166, xjpx(1:nnodex, 1:nnodey))
          call put_reals(166, xjpy(1:nnodex, 1:nnodey))
          call put_reals(166, xjpz(1:nnodex, 1:nnodey))
-
-         call put_reals(34, xjpx(1:nnodex, 1:nnodey))
-         call put_reals(34, xjpy(1:nnodex, 1:nnodey))
-         call put_reals(34, xjpz(1:nnodex, 1:nnodey))
-
-         call put_reals(34, real(xjx(1:nnodex, 1:nnodey)))
-         call put_reals(34, real(xjy(1:nnodex, 1:nnodey)))
-         call put_reals(34, real(xjz(1:nnodex, 1:nnodey)))
-
-         call put_reals(34, xjpxe_lab(1:nnodex, 1:nnodey))
-         call put_reals(34, xjpye_lab(1:nnodex, 1:nnodey))
-         call put_reals(34, xjpze_lab(1:nnodex, 1:nnodey))
-
-         call put_reals(34, bxwave(1:nnodex, 1:nnodey))
-         call put_reals(34, bywave(1:nnodex, 1:nnodey))
-         call put_reals(34, bzwave(1:nnodex, 1:nnodey))
-
-         call put_reals(34, ex(1:nnodex, 1:nnodey))
-         call put_reals(34, ey(1:nnodex, 1:nnodey))
-         call put_reals(34, ez(1:nnodex, 1:nnodey))
-
-         call put_reals(34, ntilda_e(1:nnodex, 1:nnodey))
-
-         write(34,310) ptot, pcrto2, pcito2, xjtot, spa_fast
-
-         write(34, 309) nnoderho
-         call put_reals(34, rhon(1:nnoderho))
-
-         do is = 0, 6
-            call put_reals(34, redotjavg_sp(1:nnoderho, is))
-         end do
-
-         do is = 0, 6
-            call put_reals(34, wdotavg_sp(1:nnoderho, is))
-         end do
-
-         do is = 0, 5
-            call put_reals(34, wdot_ql_sp(1:nnoderho, is))
-         end do
-
-         call put_reals(34, xjprlavg(1:nnoderho))
-
-         do is = 1, 2
-            if (ndist_sp(is) .eq. 1)
-     &         call write_ql(34, ql(is)%c, xm_sp(is))
-         end do
-
-         write(6,*) "finished writing fpm; starting plots"
 
       end if
 
@@ -4245,7 +4149,6 @@ c      write(6,*) "finished plots; starting deallocation"
 !     End of loop over nphis
 !     -----------------------
 
- 9001 continue
 
       ! cleanup and shutdown
 
@@ -4317,20 +4220,12 @@ c      write(6,*) "finished plots; starting deallocation"
 
       if (myid==0) then
          close (963)
-         close (34)
          close (166)
       endif
 
       call profend('cleanup')
 
-      if(myid==0 .and. nphi_number .gt. 1)then
-         call profstart('sum over toroidal modes')
-
-         call aorsa2dSum
-
-         call profend('sum over toroidal modes', .true.)
-
-      end if
+      if (myid==0 .and. nphi_number .gt. 1) call sum_finish
 
       call profstat
       if (myid==0) call nc_close
@@ -4455,8 +4350,9 @@ c      write(6,*) "finished plots; starting deallocation"
      &   'velocity across B over vc', ' ')
       call put('upara', upara, 'upara',
      &   'velocity along B over vc', ' ')
-      call put('vc', vc_mks_sp(sp), 'species',
-     &   'velocity at uperp = 1', 'm/s')
+      call put('vc', merge(vc_mks_sp(sp), 0.0, ndist_sp(sp) .eq. 1),
+     &   'species', 'velocity at uperp = 1 with a distribution of '//
+     &   'CQL3D. 0: follows the local temperature', 'm/s')
 
       call put('freq', freqcy, ' ', 'frequency', 'Hz')
       call put('omgrf', omgrf, ' ', 'angular frequency', '1/s')

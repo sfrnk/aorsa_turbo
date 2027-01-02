@@ -1,153 +1,134 @@
 #!/usr/bin/env python3
-"""Compare two text output files with a numeric tolerance.
+"""Compare the results of a run with a gold file, variable by variable.
 
-usage: compare.py [--layout FILE] [--rtol R] [--atol A] [-q] new gold
+  compare.py run/aorsa2d.nc gold.nc                        results
+  compare.py run/out_cql3d.coef1 gold-out_cql3d.coef1      quasilinear coefficients for CQL3D
+  compare.py --make run/aorsa2d.nc gold.nc                 write a gold file (real*4, without timers)
 
-Without --layout, numbers must satisfy
-    |new - gold| <= atol + rtol*|gold|
-and all other tokens must match exactly.
-
-With --layout, the file is split into the named quantities listed in FILE
-(see out38.layout) and a number is accepted if it is
-    within one unit of the last printed digit, or
-    within noise * max|gold array|  (values that are zero up to rounding).
-Differences are reported per quantity.
-
-Fortran D exponents and exponents without 'E' are accepted. NaN matches only
-NaN. Exit status is 0 if the files agree, 1 if they differ, 2 on usage/IO
-error. Standard library only, so it runs on the CI images without numpy.
+A value passes if its error is less than
+    3e-5 * |gold|  or  1e-5 * max|gold|
+with the maximum over the array of one species and toroidal mode, and over the real and the imaginary
+part. LOOSE has other factors for the maximum. Variables that are only in one of the files are errors.
+Exit status: 0 the files agree, 1 they differ, 2 a file cannot be read. Needs numpy and scipy.
 """
 import argparse
-import math
-import re
+import os
 import sys
 
-NUMBER = re.compile(r'^([-+]?)(\d+\.?\d*|\.\d+)(?:[EeDd]?([-+]\d+)|[EeDd](\d+))?$')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'python'))
+try:
+    import numpy as np
+    from scipy.io import netcdf_file
+except ImportError:
+    sys.exit('compare.py needs numpy and scipy. This python has not got them: ' + sys.executable)
+from aorsa_io import Coefficients
+
+RTOL, NOISE = 3e-5, 1e-5
+
+# Not compared: they differ from run to run, or with the number of ranks
+SKIP = ('timer_', 'counter_', 'input_file', 'namelist', 'ranks')
+
+# Factor for the maximum instead of NOISE. The fine averages sort points of a 500x500 grid into bins,
+# and a few points next to the limit of a bin change sides with the compiler. wdot of He3 in 529-JET-ql
+# is small and changes sign. wdot_ql depends on the velocity bin of each resonance, which for n = 0 in a
+# mirror is often on the limit of a bin. E parallel comes from a large cancellation. rcond is an estimate
+LOOSE = {'dvol_fine': 2e-2, 'darea_fine': 2e-2, 'redotjavg_fine': 2e-2, 'wdotavg_fine': 5e-2, 'xjprlavg_fine': 2e-2,
+         'eb': 1e-4, 'xjpze': 1e-4, 'wdot_ql': 2e-4, 'p_wdot_ql': 2e-4,
+         'rcond': 1e-2}
 
 
-def tokens(path):
-    with open(path) as f:
-        return f.read().split()
+def read(path):
+    """{name: (dimensions, array)} of a netCDF file or a file with coefficients"""
+    try:
+        with open(path, 'rb') as f:
+            head = f.read(8)
+    except OSError as e:
+        print('compare:', e, file=sys.stderr)
+        sys.exit(2)
+    if head == b'CQLRDC01':
+        c = Coefficients(path)
+        out = {n: ((), np.atleast_1d(getattr(c, n))) for n in ('vc', 'upar_min', 'upar_max', 'rho', 'uperp', 'upar')}
+        return out | {n: (('u_perp', 'u_par', 'rho'), getattr(c, n)) for n in 'BCEF'}
+    if head[:3] != b'CDF':
+        print(f'compare: {path} is not a netCDF file', file=sys.stderr)
+        sys.exit(2)
+    with netcdf_file(path, 'r', mmap=False) as nc:
+        v = {n: (a.dimensions[::-1], np.array(a[...], copy=True).T) for n, a in nc.variables.items()
+             if not n.startswith(SKIP)}
+    return {n: (d, a if a.dtype.kind == 'S' else a.astype(float)) for n, (d, a) in v.items()}
 
 
-def parse(tok):
-    """Return (value, size of one unit in the last printed digit), or None."""
-    m = NUMBER.match(tok)
-    if not m:
-        try:
-            return float(tok), 0.0      # NaN, Infinity
-        except ValueError:
-            return None
-    sign, mant, e1, e2 = m.groups()
-    exp = int(e1 or e2 or 0)
-    ndec = len(mant.partition('.')[2])
-    return float(f'{sign}{mant}e{exp}'), float(f'1e{exp - ndec}')
+def make(path, gold):
+    with netcdf_file(path, 'r', mmap=False) as nc, netcdf_file(gold, 'w', version=2) as out:
+        names = [n for n in nc.variables if not n.startswith(SKIP)]
+        for n in names:
+            for d in nc.variables[n].dimensions:
+                if d not in out.dimensions:
+                    out.createDimension(d, nc.dimensions[d])
+        for n in names:
+            a = nc.variables[n]
+            kind = {'d': 'f'}.get(a.typecode(), a.typecode())
+            out.createVariable(n, kind, a.dimensions)[...] = a[...]
+            out.variables[n].long_name = a.long_name
+    print(f'{gold}: {len(names)} variables, {os.path.getsize(gold)/1e6:.1f} MB')
 
 
-def error(tn, tg):
-    """Return (|new - gold|, unit, |gold|); the error is inf if not comparable."""
-    n, g = parse(tn), parse(tg)
-    if n is None or g is None:
-        return (0.0 if tn == tg else math.inf), 0.0, 0.0
-    if not (math.isfinite(n[0]) and math.isfinite(g[0])):
-        same = n[0] == g[0] or (math.isnan(n[0]) and math.isnan(g[0]))
-        return (0.0 if same else math.inf), 0.0, 0.0
-    return abs(n[0] - g[0]), max(n[1], g[1]), abs(g[0])
+def scales(new, gold):
+    """{name: largest value of its array, by species and mode}, the same for both parts of a complex variable"""
+    out = {}
+    for n, (dims, a) in gold.items():
+        keep = [i for i, d in enumerate(dims) if d in ('species', 'mode')]
+        axes = tuple(i for i in range(a.ndim) if i not in keep)
+        out[n] = np.max(np.abs(np.nan_to_num(a)), axis=axes, keepdims=True, initial=0.)
+    for n in gold:
+        other = n[:-3] + {'_re': '_im', '_im': '_re'}.get(n[-3:], '')
+        if n[-3:] in ('_re', '_im') and other in gold:
+            out[n] = np.maximum(out[n], np.max(np.abs(np.nan_to_num(gold[other][1])),
+                                axis=tuple(i for i in range(gold[other][1].ndim) if out[n].shape[i] == 1), keepdims=True))
+    return out
 
 
-def compare_plain(new, gold, a):
-    """Token by token; returns the number of mismatches."""
-    nbad, worst = 0, 0.0
-    for i, (tn, tg) in enumerate(zip(new, gold)):
-        d, _, g = error(tn, tg)
-        if d > a.atol + a.rtol * g:
-            nbad += 1
-            worst = max(worst, d / max(g, a.atol))
-            if not a.quiet and nbad <= a.max_report:
-                print(f'  token {i}: {tn} vs gold {tg}')
-    if nbad and not a.quiet:
-        print(f'  worst relative error {worst:.3g}')
-    return nbad
-
-
-def read_layout(path):
-    with open(path) as f:
-        for line in f:
-            words = line.split('#')[0].split()
-            if words:
-                yield words
-
-
-def compare_layout(new, gold, a):
-    """Quantity by quantity; returns the number of mismatches."""
-    dims, pos, nbad, nquant = {}, 0, 0, 0
-    for name, *rest in read_layout(a.layout):
-        if name == 'int':
-            tn, tg = new[pos:pos + len(rest)], gold[pos:pos + len(rest)]
-            if tn != tg:
-                print(f'  {" ".join(rest)}: {" ".join(tn)} vs gold {" ".join(tg)}')
-                print('  sizes differ, or a quantity before this point was added or'
-                      f' removed; if so, update {a.layout} and the gold file')
-                return nbad + 1
-            try:
-                dims.update(zip(rest, map(int, tg)))
-            except ValueError:
-                sys.exit(f'compare: {a.layout} does not fit {a.gold} at "{" ".join(rest)}"')
-            pos += len(rest)
+def compare(new, gold, show):
+    """Number of variables that differ"""
+    bad = [f'{n}: not in the gold file. Write a new one if this variable is new' for n in new if n not in gold]
+    bad += [f'{n}: not in the output' for n in gold if n not in new]
+    top = scales(new, gold)
+    for n, (dims, g) in gold.items():
+        if n not in new:
             continue
-
-        size = math.prod(int(f) if f.isdigit() else dims[f] for f in rest[0].split('*'))
-        tol = next((float(w[4:]) for w in rest[1:] if w.startswith('tol=')), None)
-        errs = [error(tn, tg) for tn, tg in zip(new[pos:pos + size], gold[pos:pos + size])]
-        scale = max((g for _, _, g in errs), default=0.0)
-        floor = (a.noise if tol is None else tol) * scale
-        bad = [(d, k) for k, (d, unit, _) in enumerate(errs)
-               if d > max(1.001 * unit, floor)]
-        if bad:
-            nbad += len(bad)
-            nquant += 1
-            if not a.quiet and nquant <= a.max_report:
-                d, k = max(bad)
-                rel = d / scale if scale else math.inf
-                print(f'  {name}: {len(bad)} of {size} differ, worst at element {k + 1}:'
-                      f' {new[pos + k]} vs gold {gold[pos + k]} ({rel:.2g} of max)')
-        pos += size
-    if nquant > a.max_report and not a.quiet:
-        print(f'  ... and {nquant - a.max_report} more quantities (--max-report N shows more)')
-    if pos != len(gold):
-        print(f'  {a.layout} describes {pos} values but gold has {len(gold)}; update the layout')
-        return nbad + 1
-    return nbad
+        a = new[n][1]
+        if a.shape != g.shape:
+            bad.append(f'{n}: shape {a.shape}, gold {g.shape}')
+            continue
+        base = n[:-3] if n.endswith(('_re', '_im')) else n
+        with np.errstate(invalid='ignore'):
+            error = np.where((a == g) | (np.isnan(a) & np.isnan(g)), 0., np.abs(a - g))
+        error = np.where(np.isnan(error), np.inf, error)
+        limit = np.maximum(RTOL*np.abs(g), LOOSE.get(base, NOISE)*top[n])
+        wrong = error > limit
+        if wrong.any():
+            part = error/np.maximum(np.broadcast_to(top[n], g.shape), 1e-300)
+            k = np.unravel_index(np.argmax(np.where(wrong, part, -1.)), g.shape)
+            where = ', '.join(f'{d} {i}' for d, i in zip(dims, k)) if dims else str(k)
+            bad.append(f'{n}: {wrong.sum()} of {g.size} values differ, worst at {where}: {a[k]:.6g}, gold {g[k]:.6g}'
+                       f' ({part[k]:.2g} of max)')
+    for line in bad[:show]:
+        print('  ' + line)
+    if len(bad) > show:
+        print(f'  ... and {len(bad) - show} more (--show N)')
+    return len(bad)
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('new')
     p.add_argument('gold')
-    p.add_argument('--layout', help='file naming the quantities in the output')
-    p.add_argument('--rtol', type=float, default=1e-6, help='without --layout')
-    p.add_argument('--atol', type=float, default=1e-12, help='without --layout')
-    p.add_argument('--noise', type=float, default=1e-5,
-                   help='with --layout: accepted error relative to the largest value')
-    p.add_argument('-q', '--quiet', action='store_true')
-    p.add_argument('--max-report', type=int, default=10,
-                   help='number of individual mismatches or quantities to print')
+    p.add_argument('--make', action='store_true', help='write the gold file')
+    p.add_argument('--show', type=int, default=15, help='number of variables to print (default 15)')
     a = p.parse_args()
-
-    try:
-        new, gold = tokens(a.new), tokens(a.gold)
-        nbad = compare_layout(new, gold, a) if a.layout else compare_plain(new, gold, a)
-    except OSError as e:
-        print(f'compare: {e}', file=sys.stderr)
-        return 2
-
-    ok = not nbad and len(new) == len(gold)
-    if not ok or not a.quiet:
-        msg = f'{"OK" if ok else "FAIL"} {a.new}: {len(new)} values, {nbad} differ'
-        if len(new) != len(gold):
-            msg += f', LENGTH MISMATCH (gold has {len(gold)})'
-        print(msg)
-    return 0 if ok else 1
+    if a.make:
+        return make(a.new, a.gold)
+    return 1 if compare(read(a.new), read(a.gold), a.show) else 0
 
 
 if __name__ == '__main__':

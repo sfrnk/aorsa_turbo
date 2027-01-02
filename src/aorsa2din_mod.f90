@@ -196,7 +196,6 @@ module aorsa2din_mod
 
   ! --- plots and restarts ---
   logical :: plot_only = .false.
-  logical :: nphi_sum_only = .false.
   logical :: read_ztable = .false.
   integer :: ql_plot_interp = 1
   real :: dfquotient = 0.0
@@ -226,11 +225,11 @@ module aorsa2din_mod
        nzeta_wdote, nzeta_wdoti, use_new_wdot, nuper, nupar, &
        zeffcd, ftrap, taue, &
        ydisp, xkydisp, xkx_ono, xky_ono, &
-       plot_only, nphi_sum_only, read_ztable, ql_plot_interp, dfquotient, rmin_zoom, rmax_zoom, yplot
+       plot_only, read_ztable, ql_plot_interp, dfquotient, rmin_zoom, rmax_zoom, yplot
   namelist /state/ S_nrho_n, S_rho_n_grid, S_n_s, S_T_s
 
   ! Removed inputs that have a replacement
-  character(72), parameter, private :: removed(2, 12) = reshape([character(72) :: &
+  character(72), parameter, private :: removed(2, 13) = reshape([character(72) :: &
        'nphi_number', 'the number of values in nphi_array counts', &
        'signbz', 'the sign of B is taken from the g-file', &
        'igeom', 'the equilibrium is always a g-file', &
@@ -242,7 +241,8 @@ module aorsa2din_mod
        'odd_order', 'the terms of odd order are gone; symmetric_op has the gradients', &
        'eta_slo', 'there are no slowing-down ions any more', &
        'xnslo', 'there are no slowing-down ions any more', &
-       'xnslolim', 'there are no slowing-down ions any more'], [2, 12])
+       'xnslolim', 'there are no slowing-down ions any more', &
+       'nphi_sum_only', 'every run with several toroidal modes makes the sum'], [2, 13])
   ! and those that had no effect, or only one possible value
   character(*), parameter, private :: unused = ' ' // &
        'adip alim alphan_slo amu_slo aplasm b0 b1rat b2rat betan_slo dfreq dkz dthetant0 efold ekappa epszet ' // &
@@ -307,6 +307,7 @@ contains
     call need(i_antenna == 0 .or. i_antenna == 1, 'i_antenna has to be 0 or 1')
     call need(nant >= 1 .and. nant <= maxant, 'nant has to be 1 to 8')
     call need(nstrap >= 1 .and. nstrap <= nphasemx, 'nstrap has to be 1 to 12')
+    call need(nphi_number == 1 .or. rant > 0.0, 'the sum over several toroidal modes needs rant > 0')
     call need(any(norm == [1, 2, 3]), 'norm has to be 1, 2 or 3')
     call need(all([ndisti1, ndisti2] == 0 .or. [ndisti1, ndisti2] == 1), 'ndisti1 and ndisti2 have to be 0 or 1')
     call need(enorm_factor >= 0.0, 'enorm_factor is negative')

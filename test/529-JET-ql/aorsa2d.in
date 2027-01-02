@@ -55,7 +55,6 @@
  nprow =  2,
  npcol =  2,
  
- nphi_sum_only = .false.
  nphi_array = -14, 
  
  prfin = 4.0e+06,

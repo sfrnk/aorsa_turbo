@@ -115,13 +115,6 @@
       call get_reals(bz)
       call get_close
 
-      open(unit=638, file='fpm2', status='unknown', form='formatted')
-      write(638, '(10i10)') nnodex, nnodey
-      call put_reals(638, bx)
-      call put_reals(638, by)
-      call put_reals(638, bz)
-      close (638)
-
       open(unit=145, file='Bfield_2D.vtk', status='unknown', form='formatted')
       call vtk_head(145, '2D vector B field', capr, y)
       call vtk_scalar(145, 'Bx', bx)
