@@ -14,7 +14,6 @@ MACHINE_DIR = machines
 SRC_DIR = src
 OBJ_DIR = obj
 
-CQL3D_SETUP_DIR = $(SRC_DIR)/CQL3D_SETUP
 
 MOD_DIR = mod
 OBJ_DIR = obj
@@ -58,6 +57,8 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/rf2x_setup2.o \
  $(OBJ_DIR)/profile_setup.o \
  $(OBJ_DIR)/nc_out.o \
+ $(OBJ_DIR)/cql3d_input.o \
+ $(OBJ_DIR)/ceez.o \
  $(OBJ_DIR)/eqdsk_setup.o \
  $(OBJ_DIR)/orbit.o \
  $(OBJ_DIR)/eqdsk_plot.o \
@@ -67,13 +68,6 @@ $(OBJ_DIR)/plot_lib.o \
  $(OBJ_DIR)/aorsa2dMain.o \
  $(OBJ_DIR)/plot.o \
  $(OBJ_DIR)/aorsa2dSum.o 
-
-OBJ_CQL3D_SETUP = \
- $(OBJ_DIR)/CQL_kinds_m.o \
- $(OBJ_DIR)/read_cql3d.o \
- $(OBJ_DIR)/ceez.o \
- $(OBJ_DIR)/cql3d_setup.o
-
 
 # Determine machine
 # -----------------
@@ -175,9 +169,9 @@ LOAD = $(F90_LOAD) $(OPTIMIZATION) $(OPENMP_FLAG)
 # remove the "SECONDARY" line and life will be very weird
 .SECONDARY:
 
-$(EXEC):  make_directories $(OBJ_FILES) $(OBJ_CQL3D_SETUP)
+$(EXEC):  make_directories $(OBJ_FILES)
 	$(info LIBS are $(LIBS))
-	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(OBJ_CQL3D_SETUP) $(LIBS) -ldl
+	$(LOAD) -o $(EXEC) $(OBJ_FILES) $(LIBS) -ldl
 
 # Dependencies
 #
@@ -191,7 +185,7 @@ $(EXEC):  make_directories $(OBJ_FILES) $(OBJ_CQL3D_SETUP)
 
 # obj/ and mod/ must exist before anything compiles (order-only: their
 # timestamps never trigger a rebuild)
-$(OBJ_FILES) $(OBJ_CQL3D_SETUP): | $(OBJ_DIR)/ $(MOD_DIR)/
+$(OBJ_FILES): | $(OBJ_DIR)/ $(MOD_DIR)/
 
 # module-defining files that use other modules
 $(OBJ_DIR)/aorsa2din_mod.o:    $(OBJ_DIR)/size_mod.o
@@ -227,7 +221,7 @@ $(OBJ_DIR)/eqdsk_setup.o:      $(OBJ_DIR)/prof_mod.o
 $(OBJ_DIR)/aorsa2dMain.o \
 $(OBJ_DIR)/eqdsk_setup.o \
 $(OBJ_DIR)/rf2x_setup2.o \
-$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/nc_out.o
+$(OBJ_DIR)/cql3d_input.o:      $(OBJ_DIR)/nc_out.o
 
 # fast text files
 $(OBJ_DIR)/aorsa2dMain.o \
@@ -251,9 +245,8 @@ $(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/aorsa2din_mod.o $(OBJ_DIR)/ono_dispers
                                $(OBJ_DIR)/wdot_check.o $(OBJ_DIR)/size_mod.o \
                                $(OBJ_DIR)/ql_operator.o $(OBJ_DIR)/wave_solver.o $(OBJ_DIR)/dist_kernel.o $(OBJ_DIR)/electron_ztable.o
 
-# CQL3D setup
-$(OBJ_DIR)/read_cql3d.o:       $(OBJ_DIR)/CQL_kinds_m.o
-$(OBJ_DIR)/cql3d_setup.o:      $(OBJ_DIR)/read_cql3d.o $(OBJ_DIR)/size_mod.o $(OBJ_DIR)/text_io.o
+$(OBJ_DIR)/cql3d_input.o:      $(OBJ_DIR)/text_io.o
+$(OBJ_DIR)/aorsa2dMain.o:      $(OBJ_DIR)/cql3d_input.o
 
 
 ${OBJ_DIR}/%.o: ${SRC_DIR}/%.f90
@@ -329,23 +322,13 @@ $(OBJ_DIR)/plot.o:           $(SRC_DIR)/plot.f
                              $(SRC_DIR)/plot.f $(INCLUDE_DIRS)				     
 
 
-### CQL3D_SETUP files:
+$(OBJ_DIR)/ceez.o:           $(SRC_DIR)/ceez.f
+	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/ceez.o \
+                             $(SRC_DIR)/ceez.f $(INCLUDE_DIRS)
 
-$(OBJ_DIR)/CQL_kinds_m.o:       $(CQL3D_SETUP_DIR)/CQL_kinds_m.f90
-	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/CQL_kinds_m.o \
-                                $(CQL3D_SETUP_DIR)/CQL_kinds_m.f90 $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/read_cql3d.o:        $(CQL3D_SETUP_DIR)/read_cql3d.f90
-	                        $(COMPILE90_4) -o $(OBJ_DIR)/read_cql3d.o \
-                                $(CQL3D_SETUP_DIR)/read_cql3d.f90 $(INCLUDE_DIRS) ${WARNING_FLAGS}
-
-$(OBJ_DIR)/ceez.o:              $(CQL3D_SETUP_DIR)/ceez.f
-	                        $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/ceez.o \
-                                $(CQL3D_SETUP_DIR)/ceez.f $(INCLUDE_DIRS)
-
-$(OBJ_DIR)/cql3d_setup.o:       $(CQL3D_SETUP_DIR)/cql3d_setup.f90
-	                        $(COMPILE90_4) -o $(OBJ_DIR)/cql3d_setup.o \
-                                $(CQL3D_SETUP_DIR)/cql3d_setup.f90 $(INCLUDE_DIRS)
+$(OBJ_DIR)/cql3d_input.o:    $(SRC_DIR)/cql3d_input.f90
+	                     $(COMPILE90_NOSAVE) -o $(OBJ_DIR)/cql3d_input.o \
+                             $(SRC_DIR)/cql3d_input.f90 $(INCLUDE_DIRS) ${WARNING_FLAGS}
 
 .phony: make_directories
 make_directories: $(OBJ_DIR)/ $(MOD_DIR)/

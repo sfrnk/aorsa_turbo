@@ -361,56 +361,6 @@ c
 c
 c***************************************************************************
 c
-      subroutine intplt_to_cql3d(x, y, fout, nx, ny, nz, f, 
-     &   nxmax, nymax, nzmax, xa, ya, k)
-      ! 2D linear interpolation
-      implicit none
-
-      integer, intent(in)::  nx, ny, nz, nxmax, nymax, nzmax, k
-      real, intent(in):: x, y, f(nxmax, nymax, nzmax)
-      real, intent(in):: xa(nxmax), ya(nymax)
-      real, intent(out):: fout
-
-      integer:: n, m
-      real :: zeta, eta, dx, dy, xmax, ymax, xmin, ymin
-      real:: a, b, c, d
-      
-      fout = 0.0      !default return
-      a = 0. ; b=0. ; c=0. ; d=0.
-      xmin = xa(1)
-      xmax = xa(nx)      
-      ymin = ya(1)
-      ymax = ya(ny)
-      
-      if(x <= xmax .and. x >= xmin .and. y <= ymax .and. y >= ymin) then
-      
-         dx = (xmax - xmin) / (nx - 1)
-         dy = (ymax - ymin) / (ny - 1)
-
-         n = int((x - xmin) / dx) + 1
-         m = int((y - ymin) / dy) + 1
-               
-         zeta = (x - (xmin + (n - 1) * dx)) / dx
-         eta  = (y - (ymin + (m - 1) * dy)) / dy
-
-         a = f(n, m, k)
-         if (n<nx) b = f(n+1 ,m, k) - f(n, m, k)
-         if (m<ny) c = f(n, m+1, k) - f(n, m, k)
-         if (n<nx .and. m<ny) then
-            d = f(n+1, m+1, k) + f(n, m, k) -f(n+1, m, k) - f(n, m+1, k)
-         end if
-         fout = a + b * zeta + c * eta + d * zeta * eta
-         
-      end if
-
-      return
-
-      end
-      
-c
-c***************************************************************************
-c
-
       subroutine flux_weights(rho, nxdim, nydim, nnodex, nnodey, dx, dy,
      &   xleft, xmax, ymax, nxf, nyf, nnoderho, drho, nrhodim,
      &   maxpair, npair, ipair, wpair, dvol, darea)

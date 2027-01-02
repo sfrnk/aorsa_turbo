@@ -32,6 +32,7 @@
 
       use prof_mod
       use nc_out
+      use cql3d_input, only: cql3d_read
 
       use dump_mod
 
@@ -155,11 +156,9 @@
       real  :: rho_a(n_psi_dim)
 
       real, dimension(:),     allocatable :: UPERP, UPARA
-      real, dimension(:),     allocatable :: VPERP, VPARA
 
-      real, allocatable :: ql_work(:,:,:)
 
-      integer  :: i_uperp, i_upara, i_psi_eq
+      integer  :: i_psi_eq
 
       integer :: info
 
@@ -239,8 +238,7 @@
 *     only set for species that have one; velocity for u = 1
       real, dimension(:,:,:,:), allocatable :: df_cql_uprp_sp,
      &   df_cql_uprl_sp
-      real, dimension(0:6) :: vc_mks_sp, vc_cgs_sp, vc_mks_cql3d_sp,
-     &   vc_cgs_cql3d_sp
+      real, dimension(0:6) :: vc_mks_sp, vc_cgs_sp
 
 *     ---------------------
 *     2D allocatable arrays
@@ -1060,7 +1058,7 @@ c      jequat  = nnodey / 2
 *     Distribution function from CQL3D
 *     --------------------------------
 
-      allocate(UPERP(nuper), UPARA(nupar), VPERP(nuper), VPARA(nupar))
+      allocate(UPERP(nuper), UPARA(nupar))
       UPERP = 0.0
       UPARA = 0.0
 
@@ -1090,7 +1088,7 @@ c      jequat  = nnodey / 2
                write(u, *)
                do is = 0, 6
                   write(u, *) "vc"//sp_name(is)//"_mks = ",
-     &               vc_mks_sp(is), vc_mks_cql3d_sp(is)
+     &               vc_mks_sp(is)
                end do
                write(u, *)
                write(u, *) "rho/a(i_psi)"
@@ -3211,50 +3209,16 @@ c                 c_ehst = 1.0
          end do
       end do
 
-*     --------------------------------------------------------
-*     Interpolate quasilinear coefficients onto the CQL3D grid
-*     --------------------------------------------------------
-
-      if(enorm_factor >= -eps100 .and. eqtype/='mirror') then
-!     JCW disable, we want to output on aorsa grid now for better resolution, cql will properly interpolate
-         !Have to interpolate if enorm_factor is used
-         allocate(ql_work(nuper, nupar, nnoderho))
-         do is = 1, 2
-            if (eta_sp(is) < eps100 .or. ndist_sp(is) .ne. 1) cycle
-            vperp = uperp * vc_mks_sp(is)
-            vpara = upara * vc_mks_sp(is)
-
-            do k = 1, 4
-               do n = 1, nnoderho
-                  do i_upara = 1, nupar
-                     do i_uperp = 1, nuper
-                        call intplt_to_cql3d(
-     &                     uperp(i_uperp) * vc_mks_cql3d_sp(is),
-     &                     upara(i_upara) * vc_mks_cql3d_sp(is),
-     &                     ql_work(i_uperp, i_upara, n),
-     &                     nuper, nupar, nnoderho, ql(is)%c(:,:,:,k),
-     &                     nuper, nupar, nnoderho, vperp, vpara, n)
-                     end do
-                  end do
-               end do
-               ql(is)%c(:,:,:,k) = ql_work
-            end do
-         end do
-         deallocate(ql_work)
-      end if
-
 *     ------------------------------------------------------------------
 *     Write the coefficients to out_cql3d.coefe and out_cql3d.coef1 to 4,
-*     units 40 to 44 (ions 5 and 6 have no file). The velocity in the
-*     file of ions 2 to 4 is that of CQL3D.
+*     units 40 to 44 (ions 5 and 6 have no file)
 *     ------------------------------------------------------------------
       if (myid==0) then
          do is = 0, 4
             if (.not. allocated(ql(is)%c) .or. ndist_sp(is) .ne. 1)
      &         cycle
-            call write_ql_grid(40 + is, [merge(vc_cgs_sp(is),
-     &         vc_cgs_cql3d_sp(is), is .le. 1)], UminPara, UmaxPara,
-     &         rhon(1:nnoderho), uperp, upara)
+            call write_ql_grid(40 + is, vc_cgs_sp(is:is), UminPara,
+     &         UmaxPara, rhon(1:nnoderho), uperp, upara)
             call write_ql(40 + is, ql(is)%c, xm_sp(is))
             close (40 + is)
             call dql_write_nc('out_cql3d.coef'//sp_name(is))
@@ -4136,7 +4100,7 @@ c--      Calculate species fractions from Wdot:
 !     deallocate arrays
 !     -----------------
 
-      deallocate(UPERP, UPARA, VPERP, VPARA, df_cql_uprp_sp,
+      deallocate(UPERP, UPARA, df_cql_uprp_sp,
      &   df_cql_uprl_sp)
       do is = 0, 6
          if (allocated(ql(is)%c)) deallocate(ql(is)%c)
@@ -5051,40 +5015,34 @@ c      write(6,*) "finished plots; starting deallocation"
       end subroutine check_row
 
 *     ==================================================================
-*     CQL3D distribution of ion species isp: f and its derivatives in
-*     u_perp and u_par on every flux surface, from the netCDF file.
-*     Rank 0 converts it to text, which all ranks read.
+*     CQL3D distribution of ion species is: derivatives of f in u_perp and
+*     u_par on every flux surface, from the netCDF file
 *     ==================================================================
       subroutine read_distribution(is)
       integer, intent(in) :: is
-      real, allocatable :: fdist(:,:,:)
-      character(*), parameter :: cqlfile(2) = [character(12) ::
-     &   'cql3d.out', 'cql3d_f2.out']
+      integer :: ierr
 
-      if (myid == 0) call cql3d_setup(is, merge(netcdf_file1,
-     &   netcdf_file2, is .eq. 1), nuper, nupar, xm_sp(is),
-     &   enorm_factor, vc_mks_cql3d_sp(is))
-      vc_cgs_cql3d_sp(is) = vc_mks_cql3d_sp(is) * 100.
-      call blacs_barrier(icontxt, 'All')
-
-      call get_open(trim(cqlfile(is)))
-      call get_integers(nuper)
-      call get_integers(nupar)
-      call get_integers(n_psi)
-      call get_reals(vc_mks_sp(is), digits=10)
-      call get_reals(UminPara, UmaxPara, digits=10)
-      call get_reals(rho_a(1:n_psi), 10)
-      call get_reals(uperp(1:nuper), 10)
-      call get_reals(upara(1:nupar), 10)
-*     the distribution itself is not used
-      allocate(fdist(nuper, nupar, n_psi))
-      call get_reals(fdist, 10)
-      deallocate(fdist)
-      call get_reals(df_cql_uprp_sp(1:nuper, 1:nupar, 1:n_psi, is), 10)
-      call get_reals(df_cql_uprl_sp(1:nuper, 1:nupar, 1:n_psi, is), 10)
-      call get_close
-      call blacs_barrier(icontxt, 'All')
+      if (myid == 0) call cql3d_read(is, merge(netcdf_file1,
+     &   netcdf_file2, is .eq. 1), xm_sp(is), enorm_factor, uperp,
+     &   upara, n_psi, rho_a, vc_mks_sp(is), df_cql_uprp_sp(:,:,:,is),
+     &   df_cql_uprl_sp(:,:,:,is))
+      call mpi_bcast(n_psi, 1, mpi_integer, 0, mpi_comm_world, ierr)
+      call send(rho_a, size(rho_a))
+      call send(vc_mks_sp(is), 1)
+      call send(uperp, nuper)
+      call send(upara, nupar)
+      call send(df_cql_uprp_sp(:,:,1:n_psi,is), nuper * nupar * n_psi)
+      call send(df_cql_uprl_sp(:,:,1:n_psi,is), nuper * nupar * n_psi)
       end subroutine read_distribution
+
+*     from rank 0 to all ranks
+      subroutine send(a, n)
+      integer, intent(in) :: n
+      real, intent(inout) :: a(n)
+      integer :: ierr
+
+      call mpi_bcast(a, n, mpi_real8, 0, mpi_comm_world, ierr)
+      end subroutine send
 
 *     ==================================================================
 *     Data of the conductivity kernels: geometry, species, Z table

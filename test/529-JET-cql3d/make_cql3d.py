@@ -5,7 +5,7 @@ It holds an isotropic Maxwellian for species 1 (deuterium) with the ion
 temperature profile of aorsa2d.in, so the run can be checked against
 529-JET-ql, where the same species is an analytic Maxwellian.
 
-Only the variables that src/CQL3D_SETUP/read_cql3d.f90 reads are written. The
+Only the variables that src/cql3d_input.f90 reads are written. The
 file is tracked in git, so this script (numpy and scipy) is needed only to
 change it; the test itself does not run it.
 """
