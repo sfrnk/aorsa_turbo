@@ -1,802 +1,185 @@
-Take from src/aorsa2din_mod.f90
-
-```fortran
-!     --------------------------------------------------------
-
-!     Declarations and defaults for aorsa2d.in input variables
-
-!     --------------------------------------------------------
-
-
-
-      CHARACTER*128 :: eqdsk = 'g1080408021.txt'               ! eqdsk name
-
-      CHARACTER*128 :: netCDF_file1 = 'phillips_nstx3.5.2.nc'  !cql3d distribution file name 1
-
-      CHARACTER*128 :: netCDF_file2 = 'phillips_nstx3.5.2.nc'  !cql3d distribution file name 2
-
-      
-
-      CHARACTER*128 :: root =  'none'  ! if (root = 'none') sum all modes
-
-                                       ! if (root = 'fast') sum only modes within 20% of fast wave 
-
-                                       ! if (root = 'slow') sum only modes within 20% of slow wave  				       				            
-
-      
-
-      real :: xkx_ono = -30.          !kx (m-1) for which Ono's dispersion relations is plotted
-
-      real :: xky_ono = 0.0           !ky (m-1) for which Ono's dispersion relations is plotted      
-
-      
-
-      integer :: nstrap = 4           ! number of current straps in antenna
-
-      
-
-      real :: scrape = 100.           ! scrape-off length in rho for iprofile = 5 (numerical profiles) 
-
-      real :: nmin = 1.0e+18          ! minimum density allowed in scrape-off layer for iprofile = 5 (numerical profiles)
-
-      real :: Temin = .015            ! minimum temperature (keV) allowed in scrape-off layer for iprofile = 5
-
-      real :: rhomax = 1.0            ! maximum value of the rho grid
-
-
-
-            
-
-      real :: xlt = 20.0E-02          ! width of current strap (m)
-
-      real :: wd = 50.0E-02           ! separation between centers of antenna elements
-
-      
-
-      real :: enorm_factor = 0.0      ! if (enorm_factor .eq. 0.0) AORSA & CQL3D use same enorm (default)
-
-                                      ! if (enorm_factor .gt. 0.0) AORSA enorm = enorm_factor x the maximum energy 
-
-				       
-
-      real :: xkperp_cutoff = 0.75    ! fraction of xkperp above which the electron conductivity (sig3) 
-
-                                      !  is enhanced to short out noise in E_parallel (default = 0.75)
-
-				      
-
-      real :: damping = 0.0           !  enhancement factor (default = 0.0) for the electron conductivity (sig3) 
-
-                                      !  applied above the fractional value of xkperp (xkperp_cutoff) to 
-
-                                      !  short out noise in E_parallel 
-
-      
-
-      real :: taue = 50.0e-03         ! energy diffusion time used in flow drive calculation
-
-      real :: theta_ant = 0.0
-
-      real :: eslowev = 3.5e+06
-
-      real :: amu_slo = 4.0
-
-      real :: z_slo = 2.0
-
-      real :: eta_slo = 0.0
-
-      real :: xnuomi = 0.0             !-----xnuomi is the ion collison rate used in hot and cold plasma dielectrics
-
-      real :: xnuome = 0.0             !-----xnuome is the electron collison rate used in hot and cold plasma dielectrics
-
-      real :: xnuead = 0.0000E+00      !-----xnuead = ad hoc collision frequency for electron in sec-1
-
-      real :: xnu1ad = 0.0000E+00      !-----nu1ad=ad hoc collision frequency for majority ions in sec-1                                      
-
-      real :: xnu2ad = 0.0000E+00      !-----nu2ad=ad hoc collision frequency for minority ions in sec-1
-
-      real :: rant = 0.0               !-----rant = major radius of antenna in meters (default is 0.0 in which case, psiant = .95)
-
-      real :: antang = 0.0             !-----antang = angle that the antenna straps make with the vertical 
-
-                                       !-----in degrees (default is 0 deg. - vertical straps)
-
-
-
-      real :: dthetant0 = 40.
-
-      real :: dpsiant0 = .05
-
-      real :: antlen = 1.0
-
-      real :: antlc = .0001            !-----antlc = propagation constant along the antenna = c / vphase
-
-      real :: psilim = .99
-
-      real :: psimask = 1.05
-
-      real :: psiant = 0.95
-
-      real :: psimol = 1.00            !-----psimol: if (psimol .eq. 1.0) molifier is NOT used for plasma profiles (default)
-
-                                       !-----        if (psimol .ne. 1.0) molifier is used for profiles, centered at psimol
-
-      real :: psipne = 0.50
-
-      real :: psipte = .30
-
-      real :: psipti1 = .30
-
-      real :: psipti2 = .30
-
-      real :: psipti3 = .30
-
-      real :: psipti4 = .30
-
-      real :: psipti5 = .30
-
-      real :: psipti6 = .30
-
-      real :: yant = 0.0               !-----yant = location of antenna center in Z (m)
-
-      real :: te0  = 4.2900E+03        !-----te0=central value of eletron temperature in eV
-
-      real :: ti0  = 7.0700E+03        !-----ti0=central value of ion temperature in eV
-
-      real :: ti02 = 7.0700E+03
-
-      real :: ti03 = 7.0700E+03
-
-      real :: ti04 = 7.0700E+03
-
-      real :: ti05 = 7.0700E+03
-
-      real :: ti06 = 7.0700E+03
-
-      real :: epszet = 1.0000E-07      !-----epszet=error criterion for Z function calculation if disp is used
-
-      real :: delta0 = 0.0000E+00      !-----delta0=numerical damping for Bernstein wave:  about 1.e-04 (dimensionless)
-
-                                       !            with symmetric_op = 0. Not needed with symmetric_op > 0: leave it at 0
-
-      real :: xwall = 0.0000E+00       !-----xwall = not used
-
-      real :: xnwall = 0.0000E+00      !-----xnwall = density of metal put on last mesh point
-
-      real :: amu1 = 2.0000E+00        !-----amu1= ratio of majority ion to hydrogen ion mass
-
-      real :: amu2 = 1.0000E+00        !-----amu2= ratio of minority ion to hydrogen ion mass
-
-      real :: z1 = 1.0000E+00          !-----z1=ratio of majority ion charge to hydrogen ion charge
-
-      real :: z2 = 1.0000E+00          !-----z2=ratio of minority ion charge to hydrogen ion charge
-
-      real :: eta = 0.0                !-----eta=ratio of minority ion density to electron density
-
-      real :: b0 = 2.08                !-----b0=value of magnetic field at x=0 in Tesla
-
-      real :: q0 = 1.0                 !-----q0=value of inverse rotational transform on axis
-
-      real :: rt = 1.68                !-----rt= major radius of torus
-
-      real :: ekappa = 2.0             !-----ekappa = elongation
-
-      real :: rwleft  = 0.0            !-----rwleft = major radius of the left conducting wall
-
-      real :: rwright = 0.0            !-----rwright = major radius of the right conducting wall
-
-      real :: ytop    = 0.0            !-----ytop = location of the upper conducting wall
-
-      real :: ybottom = 0.0            !-----ybottom = location of the lower conducting wall
-
-      real :: ymax = 0.0               !-----ymax = radius in vertical (y) direction- in default it is set to awallx
-
-      real :: freqcy = 3.2000E+07      !-----freqcy= rf frequency in Hertz
-
-      real :: aplasm = 7.0000E-01      !-----aplasm = not used
-
-      real :: alim = 100.0             !-----alim = location of limiter
-
-      real :: grad = 0.0               !-----grad = 0.0 ignors gradients in Wdot (default)
-
-                                       !-----grad = 1.0 includes gradients in Wdot      
-
-      real :: signbz = 1.0000E+00
-
-      real :: xn0 = 3.1100E+19         !-----xn0=electron density at x=0
-
-      real :: xn2 = 0.0
-
-      real :: xn3 = 0.0
-
-      real :: xn4 = 0.0
-
-      real :: xn5 = 0.0
-
-      real :: xn6 = 0.0
-
-      real :: xnslo = 0.0
-
-      real :: flat = 0.0000E+00         !-----flat = not used
-
-      real :: b1rat = 7.0000E-01        !-----b1rat = not used
-
-      real :: b2rat = 1.3000E+00        !-----b2rat = not used
-
-      real :: curdnx = 1.0              !-----curdnx=Amps/meter of toroidal length of antenna in the x direction
-
-      real :: curdny = 1.0              !-----curdny=Amps/meter of toroidal length of antenna in the y direction
-
-      real :: curdnz = 1.0              !-----curdnz=Amps/meter of toroidal length of antenna in the z direction
-
-      real :: prfin = 0.0               !-----prfin = total applied RF power
-
-      real :: xnuabs = 0.0000E+00       !-----xnuabs not used
-
-      real :: xbnch = 0.0000E+00        !-----xbnch not used
-
-      real :: xleft = -7.000E-01        !-----xleft=left boundary for energy integrals and outgoing energy flux
-
-      real :: xright = 7.0000E-01       !-----xright=right boundary for energy integrals and incoming energy flux
-
-      real :: qavg0 = 1.0               !-----qavg0 is the rotational transform on axis
-
-      real :: xnlim  = 0.0              !-----xnlim=electron density in scrape-off region (x>aplasm)
-
-      real :: xn2lim = 0.0
-
-      real :: xn3lim = 0.0
-
-      real :: xn4lim = 0.0
-
-      real :: xn5lim = 0.0
-
-      real :: xn6lim = 0.0
-
-      real :: xnslolim = 0.0
-
-      real :: telim  = 0.0000E+00       !-----telim = electron temperature in scrape-off region (x>aplasm)
-
-      real :: tilim  = 0.0000E+00       !-----tilim = ion temperature in scrape-off region (x>aplasm)
-
-      real :: ti2lim = 0.0000E+00
-
-      real :: ti3lim = 0.0000E+00
-
-      real :: ti4lim  = 0.0000E+00
-
-      real :: ti5lim = 0.0000E+00
-
-      real :: ti6lim = 0.0000E+00      
-
-      real :: dfreq = 0.0000E+00        !-----dfreq not used   
-
-      real :: dkz = 0.0000E+00          !-----dkz not used
-
-      real :: xnudip = 2.5000E+00       !-----xnudip is not used
-
-      real :: adip = 0.0000E+00         !-----adip is not used                          
-
-      real :: efold = 0.0000E+00        !-----efold is not used
-
-      real :: amu3 = 12.0               !-----amu3=ratio of third ion mass to hydrogen ion mass
-
-      real :: z3 = 6.0                  !-----z3=ratio of third ion charge to hydrogen ion charge
-
-      real :: eta3 = 0.0                !-----eta3=ratio of third ion density to electron density
-
-      real :: xnu3ad = 0.0              !-----xnu3ad not used
-
-      real :: amu4 = 12.0               !-----amu4=ratio of 4th ion mass to hydrogen ion mass
-
-      real :: z4 = 6.0                  !-----z4=ratio of 4th ion charge to hydrogen ion charge
-
-      real :: eta4 = 0.0                !-----eta4=ratio of 4th ion density to electron density
-
-      real :: xnu4ad = 0.0              !-----xnu4ad not used
-
-      real :: amu5 = 12.0               !-----amu5=ratio of 5th ion mass to hydrogen ion mass
-
-      real :: z5 = 6.0                  !-----z5=ratio of 5th ion charge to hydrogen ion charge
-
-      real :: eta5 = 0.0                !-----eta5=ratio of 5th ion density to electron density
-
-      real :: xnu5ad = 0.0              !-----xnu5ad not used
-
-      real :: amu6 = 12.0               !-----amu6=ratio of 6th ion mass to hydrogen ion mass
-
-      real :: z6 = 6.0                  !-----z6=ratio of 6th ion charge to hydrogen ion charge
-
-      real :: eta6 = 0.0                !-----eta6=ratio of 6th ion density to electron density
-
-      real :: xnu6ad = 0.0              !-----xnu6ad not used
-
-      real :: xdelta = 5.5000E-01       !-----xdelta not used
-
-      real :: wdelta = 0.0000E+00       !-----wdelta not used
-
-      real :: xdelt2 = -7.000E-02       !-----xdelt2 not used
-
-      real :: wdelt2 = 0.0000E+00       !-----wdelt2 not used
-
-      real :: zeffcd = 2.5000E+00       !-----zeffcd=Zeff for Ehst-Karney current drive calculation
-
-      real :: rzoom1 = 0.0              !-----rzoom1 = R on left side of wdot calculation
-
-      real :: rzoom2 = 0.0              !-----rzoom2 = R on right side of wdot calculation
-
-      real :: yzoom1 = 0.0              !-----yzoom1 = Y on bottom of wdot calculation
-
-      real :: yzoom2 = 0.0              !-----yzoom2 = Y on top of wdot calculation
-
-      
-
-      real :: ydisp = 0.0               !-----ydisp = y value (m) at which contours of D(x, kx) are drawn
-
-      real :: xkydisp = 0.0             !-----xkydisp = ky value (m-1) for which contours of D(x, kx) are drawn
-
-      
-
-      real*4 :: dfquotient = 0.0        !-----dfquotient = divisor of df for which a single contour of D(x, kx) is drawn
-
-                                        !     if (dfquotient .eq.  0.0) all 20 contours are drawn (default)
-
-                                        !     if (dfquotient .ne.  0.0) only one coutour is drawn with df/dfquotient
-
-				
-      real*4 :: rmin_zoom = 2.15        !-----R_min for edge density plot
-
-      real*4 :: rmax_zoom = 2.35        !-----R_max for edge density plot
-
-      real*4 :: yplot = .05             !-----yplot = cut in y for slow wave dipersion plots
-
-      real :: alphan = 1.0
-
-      real :: alphan2 = 1.0
-
-      real :: alphan3 = 1.0
-
-      real :: alphan4 = 1.0
-
-      real :: alphan5 = 1.0
-
-      real :: alphan6 = 1.0
-
-      real :: alphan_slo = 1.0
-
-      real :: alphate = 1.0
-
-      real :: alphati = 1.0
-
-      real :: alphati2 = 1.0
-
-      real :: alphati3 = 1.0
-
-      real :: alphati4 = 1.0
-
-      real :: alphati5 = 1.0
-
-      real :: alphati6 = 1.0
-
-      real :: betan = 2.0
-
-      real :: betan2 = 2.0
-
-      real :: betan3 = 2.0
-
-      real :: betan4 = 2.0
-
-      real :: betan5 = 2.0
-
-      real :: betan6 = 2.0
-
-      real :: betan_slo = 2.0
-
-      real :: betate = 2.0
-
-      real :: betati = 2.0
-
-      real :: betati2 = 2.0
-
-      real :: betati3 = 2.0
-
-      real :: betati4 = 2.0
-
-      real :: betati5 = 2.0
-
-      real :: betati6 = 2.0
-
-
-
-           
-
-      
-
-      integer :: version_number = 24      !-----version_number: version of AORSA         
-
-      integer :: n_prof_flux = 0          !-----n_prof_flux = flag determining whether profiles are wrt toroidal or poloidal flux
-
-                                          !           if(n_prof_flux .eq. 0) profiles are wrt sqrt(poloidal) flux (default)
-
-                                          !           if(n_prof_flux .ne. 0) profiles are wrt sqrt(toroidal) flux 
-
-				       
-
-      integer :: upshift = 1              !-----upshift: if (upshift .ne.  0) upshift is turned on (default)
-
-                                          !-----if (upshift .eq. -1) upshift is turned off for xkperp > xkperp_cutoff
-
-					  !-----if (upshift .eq. -2) don't allow k_parallel too close to zero
-
-                                          !-----if (upshift .eq.  0) upshift is turned off always
-
-					  
-
-      integer :: odd_order = 0            !-----odd_order: 
-
-                                          !     if (odd_order .eq.  0) odd_order derivatives are NOT included (default)
-
-                                          !     if (odd_order .ne.  0) odd_order derivatives are included (Maxwellians ONLY) 
-
-					  
-
-      integer :: nsmooth = 4              !-----nsmooth: 
-
-                                          !     if (nsmooth .eq. 0) derivatives are NOT smoothed
-
-                                          !     if (nsmooth .ne. 0) derivatives are smoothed nsmooth times (default: 4 times)					  
-
-					  
-
-      integer :: eqdsk_special = 0        !     no longer used: must be 0. The special equilibrium for Alcator-C lower
-                                          !     hybrid was removed; it is in commit bb2b3f9 (eqdsk_setup2)
-
-					  
-
-      logical :: nphi_sum_only = .false.  !-----if (nphi_sum_only .eq. .true.) skip aorsa and just sum the modes for nphi_number > 1                                 
-
-                                          !-----if (nphi_sum_only .eq. .false.) run aorsa and sum modes if nphi_number > 1 (default)
-
-
-
-      logical :: anti_alias = .false.     !-----if (anti_alias .eq. .false.) no filter:  keep all modes (default)                                 
-
-                                          !-----if (anti_alias .eq. .true. ) anti-aliasing filter (two-thirds rule)
-
-					  
-
-      logical :: use_new_wdot = .false.   !-----if (use_new_wdot .eq. .false.) use original wdote - resonant terms only (default)                                 
-
-                                          !-----if (use_new_wdot .eq. .true. ) use new wdote - both resonant and non-resonant terms (Maxwellian species only)
-
-					 
-
-      integer :: symmetric_op = 0         !-----if (symmetric_op .eq. 0) conductivity at the observation point only (default)
-
-                                          !-----if (symmetric_op .eq. 1) average with the conductivity at the point of the field: the
-
-                                          !                              reactive part absorbs no power. Also the curl part and the
-
-                                          !                              artificial terms (delta0, damping) in a form that conserves power.
-
-                                          !                              With nzfun = 1 (default) the gradients of B along
-
-                                          !                              the field lines are included, with nzfun = 0 they are not. No
-
-                                          !                              broadening. See symmetric_operator.md
-
-                                          !-----if (symmetric_op .eq. 2) as 1, with the Bessel functions of both modes for Maxwellian ions.
-
-                                          !                              E*.J and wdot then agree for each ion species. Solved by iteration:
-
-                                          !                              3 to 10 times as long as 1. Use it where ions absorb at the second
-
-                                          !                              or a higher harmonic
-
-                                          !-----3 is reserved (the run stops)
-
-      logical :: use_no_damp = .false.    !-----if (use_no_damp .eq. .true.) turn off artificial damping for power calculation                                  
-
-                                          !-----if (use_no_damp .eq. .false.) keep artificial damping for power calculation calculation (default)  					  
-
-					  						  
-
-      logical :: read_solution = .false.  !-----if (read_solution .eq. .true.) skip scalapack solution and read fields from out_fields                                 
-
-                                          !-----if (read_solution .eq. .false.) solve for field with scalapack (default)					  					   
-
-     logical :: read_ztable = .false.     !-----Z2 table for electrons (used when z2_electron .ne. 0):
-                                          !-----if (read_ztable .eq. .true.)  read the 2D table from file 'Ztable'
-                                          !-----if (read_ztable .eq. .false.) build the table (electron_ztable.f90) over the
-                                          !-----   range of zetai and dKdL found in the run, with a 30% buffer on the
-                                          !-----   zetai range (default)
-
-				          
-
-
-
-      logical :: plot_only = .false.      !-----if (plot_only .eq. .true.) skip aorsa and just do plots                                 
-
-                                          !-----if (plot_only .eq. .false.) run aorsa and do plots (default)
-
-      integer :: ql_plot_interp = 1       !-----ql_plot_interp: how the plots of bqlavg, cqlavg and the energy kicks get their values at the
-
-                                          !-----   CQL3D flux surfaces from the AORSA radial grid (used when ndisti1 or ndisti2 = 1):
-
-                                          !-----if (ql_plot_interp .eq. 1) linear interpolation in rho (default)
-
-                                          !-----if (ql_plot_interp .eq. 0) nearest AORSA radius
-
-					  
-
-      logical :: curved_ant = .true.      !-----if (curved_ant .eq. .true.) antenna follows flux surface (default)                                 
-
-                                          !-----if (curved_ant .eq. .false.) antenna is vertical
-
-					  
-
-      integer :: norm = 1                 !-----if (norm .eq. 1) normalize to jdote (default)	
-
-                                          !-----if (norm .eq. 2) normalize to wdot 
-
-					  !-----if (norm .eq. 3) normalize to wdot_ql 				  		 					   
-
-					  
-
-
-
-      integer :: z2_electron = 0          !-----if (z2_electron .eq. 0) use the original Z2 function for electrons (default)	
-
-                                          !-----if (z2_electron .eq. 1) use the Z2 table for electrons with l = 0 (Taylor expansion along field line)
-
-					  !-----if (z2_electron .eq. 2) use Fourier expansion along field line for electrons with l = 0 (full orbits)
-
-				  					  					  				   					  					  					  					   
-
-				            
-
-      integer :: i_write = 0              !-----i_write: if (i_write .eq. 0) 4-D ORBIT_RF file is NOT written (default)
-
-                                          !-----         if (i_write .ne. 0) 4-D ORBIT_RF file IS written
-
-
-
-      integer :: n_bin = 2
-
-      integer :: iql = 1
-
-      integer :: i_antenna = 1            ! i_antenna = flag determining which antenna model is used
-
-                                          ! if(i_antenna .eq. 0) antenna current is Gaussian 
-
-                                          ! if(i_antenna .eq. 1) antenna current is cos(ky * y)  (default)
-
-                                          ! where ky = omgrf / vphase = (omgrf / clight) * antlc = k0 * antlc
-
-                                          ! For constant current, set antlc = 0.0
-
-      integer :: nuper = 65
-
-      integer :: nupar = 129
-
-      integer :: nkperp = 201             !-----nkperp: number of kperp values used in Lee's interpolation version of the 
-
-                                          !     non-Maxwellian sigma (default = 201: interpolates on 201 points)
-
-                                          !     if (nkperp .eq. 0) there is no interpolation
-
-				     
-
-      integer :: nzeta_wdote = 51         !-----nzeta_wdote: if (nzeta_wdote .eq. 0) no wdot calculation for electrons
-
-                                          !-----             if (nzeta_wdote .eq. 1) wdote is calculated without interpolation
-
-                                          !-----             if (nzeta_wdote .ge. 2) wdote is calculated with interpolation
-
-                                          !-----                 over nzeta_wdote grid points (default is 51) 
-
-					     
-
-      integer :: nzeta_wdoti = 51         !-----nzeta_wdoti: if (nzeta_wdoti .eq. 0) no wdot calculation for ions
-
-                                          !-----             if (nzeta_wdoti .eq. 1) wdoti is calculated without interpolation
-
-                                          !-----             if (nzeta_wdoti .ge. 2) wdoti is calculated with interpolation
-
-                                          !-----                 over nzeta_wdoti grid points (default is 51)    					  
-
-					  
-
-      integer :: i_sav = 0
-
-      integer :: j_sav = 0      
-
-      integer :: i_sav1 = 0
-
-      integer :: j_sav1 = 0      
-
-      integer :: i_sav2 = 0
-
-      integer :: j_sav2 = 0      
-
-      integer :: isolve = 1               !-----isolve = flag determining whether wave solution is calculated or not
-
-                                          !     if(isolve .ne. 0) wave solution is calculated (default)
-
-                                          !     if(isolve .eq. 0) wave solutions is read from file='fields_fourier'
-
-
-
-      integer :: ftrap = 1                !-----ftrap = integer flag determining whether trapped particles effect current drive
-
-                                          !        if(ftrap.eq.0) no trapped particles
-
-                                          !        if(ftrap.ne.0) include trapped particles (default)
-
-				     
-
-      integer :: nnode_local = 0          !-----nnode_local = number of local Fourier modes used to calculate local Wdot
-
-                                          !-----      if (nnode_local .le. 0)Wdot is NOT calculated (default)
-
-                                          !-----      if (nnode_local .gt. 0)Wdot is calculated
-
-
-
-      integer :: nnode_overlap = 0        !-----nnode_overlap is the number of overlapped points
-
-      integer :: iprofile = 3             !-----iprofile:  if (iprofile .eq. 1) generic profiles (Gaussian)
-
-                                          !-----           if (iprofile .eq. 2) generic profiles (parabolas)
-
-                                          !-----           if (iprofile .eq. 3) fits of form (1 - rho**beta)**alpha (default)
-
-                                          !-----           if (iprofile .eq. 5) numerical profiles from namelist
-
-      integer :: nboundary = 1            !-----nboundary: if(nboundary .eq. 1)flux surface boundary (default)
-
-                                          !-----           if(nboundary .eq. 0)square boundary
-
-      integer :: nprow = 8                ! shape of processor grid. nprow*npcol == nproc from mpi communicator
-
-      integer :: npcol = 8
-
-
-
-      integer :: nwdot = 0                !-----nwdot=number of radial modes used in wdot and flow (fy) calculation
-
-
-
-      integer :: lmax = 5                 !-----lmax = highest order Bessel function kept in ion plasma conductivity wdot
-
-      integer :: lmaxe = 1                !-----lmaxe = highest order Bessel function kept in electron plasma conductivity and wdot     
-
-      
-
-      
-
-      integer :: ibessel = 1              !-----ibessel = flag determining which Bessel functions are used in Wdot
-
-                                          !        if(ibessel.eq.0) Complex Bessel functions are used from besic
-
-                                          !        if(ibessel.eq.1) Real Bessel functions used from ribesl (default)
-
-                                          !        if(ibessel.eq.2) 2nd order expanded Bessel functions are used in Wdot only
-
-      integer :: inu = 0                  !-----inu:   if(inu.eq.0)real collisions are left out
-
-      
-
-      integer :: iprint = 1               !-----iprint:  if (iprint .eq. 28) print fields_local
-
-                                          !-----         if (iprint .eq. 1) don't print fields_local (default)
-
-				     
-
-      integer :: iexact = 1               !-----iexact:  not used
-
-      integer :: iroot = 2                !-----iroot: not used
-
-      integer :: iequat = 1
-
-      integer :: igeom = 5                !-----igeom: if(igeom.eq.2)Solovev flux surfaces
-
-                                          !-----       if(igeom.eq.5)EQDSK (GA) flux surfaces (default)
-
-      integer :: iqx = 4                  !-----iqx:  not used
-
-      
-
-      integer :: iqprof = 1               !-----iqprof: if(iqprof.eq.1) q proportional to density (default)
-
-                                          !-----        if(iqprof.eq.2) q proportional to sqrt(density) for TAE runs
-
-      integer :: iez = 0                  !-----iez:  not used
-
-      integer :: nstep  = 16              !-----nstep: not used
-
-      integer :: nabs = 2                 !-----nabs not used
-
-      integer :: isigma = 1               !-----if(isigma.eq.0) cold plasma conductivity is used.
-
-                                          !-----if(isigma.eq.1) hot  plasma conductivity is used (default)
-
-      integer :: nzfun = 1                !-----nzfun:  if(nzfun.eq.0) Simple Z function is used from ZFUN 
-
-                                          !-----        if(nzfun.eq.1) Generalized Z function of Brambilla is used (default)
-
-                                          !-----        if(nzfun.eq.2) Z function of Smithe is used by doing numerical integrals.
-
-                                          !-----        if(nzfun.eq.3) Z function table lookup of Smithe is used 				  
-
-					  
-
-				     
-
-      integer :: iabsorb = 2              !-----iabsorb not used
-
-      integer :: itemp = 0                !-----itemp not used
-
-      integer :: nfreqm = 1               !-----nfreqm not used
-
-      integer :: nkzm = 1                 !-----nkzm not used
-
-      integer :: idens = 0                !-----idens not used
-
-      integer :: ibackground = 1          !-----ibackground is not used
-
-      integer :: idiag = 5
-
-      integer :: jdiag = 4
-
-      integer :: ndiste = 0               !-----ndist:  if (ndist .eq. 0) Maxwellian is used in sigmad_stix
-
-                                          !-----        if (ndist .eq. 1) non-Maxwellian is used in sigmad_stix
-
-      integer :: ndisti1 = 0
-
-      integer :: ndisti2 = 0
-
-      integer :: ndisti3 = 0
-
-      integer :: ndisti4 = 0
-
-      integer :: ndisti5 = 0
-
-      integer :: ndisti6 = 0      
-
-
-
-      integer :: nphimx, nphasemx 
-
-      integer :: nmodesx = 128            !-----nmodesx=number of modes used in the x direction
-
-      integer :: nmodesy = 128            !-----nmodesy=number of modes used in the y direction
-
-      integer :: nmodeslb = 256           !-----nmodeslb =number of modes used along the field line
-
-      
-
-      integer :: izfunc                   !-----not used 
-
-
-
-      integer :: nphi_number = 10         !-----number of nphi's in the nphi_array 
-
-           
-
-      parameter (nphimx = 200)            !-----dimension of nphi_array 
-
-      integer :: nphi_array(nphimx) = 0   !-----list of nphi's in the nphi_array
-
-      
-
-      parameter (nphasemx = 12) 
-
-      real :: phase_array(nphasemx) = 0.0   !-----list of phase on each antenna strap     
-
-      
-```
-
-
-      
+# Inputs of AORSA2D
+
+The file `aorsa2d.in` has the namelist group `&aorsa2din`, and for `iprofile = 5` or `6` also the group `&state`. Inputs
+that are not given have the default value. `src/aorsa2din_mod.f90` declares and checks all of them. The run stops with a
+list of all mistakes, for example inputs that do not exist any more.
+
+Files for older versions: `python/update_input.py OLD NEW` takes out the inputs that were removed, keeps comments and
+layout, and says what needs a look. `test/check_inputs.py` checks that this page, the source and that script agree.
+
+The smallest useful input has `nmodesx`, `nmodesy`, `eqdsk`, `freqcy`, `nphi_array`, the species and their profiles, and
+the position of the antenna. The cases in `test/` and `examples/` are good starting points: `examples/JET-minority`
+(tokamak), `test/WHAM-mirror-sym` (mirror), `test/529-JET-cql3d` (distribution from CQL3D).
+
+Contents: [Grid](#grid-and-processes) · [Equilibrium](#equilibrium) · [Wave and antenna](#wave-and-antenna) ·
+[Strap array](#toroidal-array-of-straps) · [Species](#species) · [Profiles](#profiles) · [Group state](#group-state) ·
+[Conductivity](#conductivity) · [Power and coefficients](#absorbed-power-and-quasilinear-coefficients) ·
+[Current and flow](#driven-current-and-flow) · [Dispersion relation](#dispersion-relation)
+
+## Grid and processes
+
+| Input | Default | Meaning |
+|---|---|---|
+| `nmodesx` | 128 | Number of Fourier modes in R, and of grid points. Fast for products of small primes. At most `nmodesmax` in `src/size_mod.f90` |
+| `nmodesy` | 128 | The same in Z (`mmodesmax`) |
+| `nprow` | 0 | Rows of the process grid. `nprow*npcol` has to be the number of MPI ranks. 0: the most square grid is chosen |
+| `npcol` | 0 | Columns of the process grid |
+| `rwleft` | 0.0 | R of the left side of the box (m). Without `rwleft`, `rwright`, `ybottom` or `ytop` (0), that side is put just outside of the last closed flux surface. In a mirror `rwleft = 0` is the axis |
+| `rwright` | 0.0 | R of the right side (m) |
+| `ybottom` | 0.0 | Z of the lower side (m). In a mirror the box must not extend beyond the throats: the field lines are followed to its edge |
+| `ytop` | 0.0 | Z of the upper side (m) |
+| `nboundary` | 1 | 1: E = 0 outside of the flux surface `psilim`. 0: E = 0 at the edge of the box |
+| `psilim` | 0.99 | Normalized poloidal flux (of rho² if `n_prof_flux = 1`) of the boundary for `nboundary = 1` |
+| `rhomax` | 1.0 | End of the rho mesh of the flux surface averages. The mesh has `nmodesx/2` points |
+
+## Equilibrium
+
+| Input | Default | Meaning |
+|---|---|---|
+| `eqtype` | 'tokamak' | `'tokamak'` or `'mirror'`. A mirror has no toroidal field, R = 0 is the left side of the box, and rho = sqrt(psi) |
+| `eqdsk` | 'g1080408021.txt' | Name of the g-file, in the run directory. The signs of the current and of the toroidal field are taken from it |
+| `n_prof_flux` | 0 | Radial coordinate rho: square root of the normalized poloidal flux (0), or of the toroidal flux for rho < 1 (1) |
+| `nsmooth` | 4 | Number of times that the derivatives of B are smoothed. 0: not smoothed |
+| `qavg0` | 1.0 | Safety factor of the collisional poloidal viscosity. Only for the flow calculation |
+
+## Wave and antenna
+
+The antenna is a sheet of current in the poloidal plane. Its amplitude along phi is exp(i n phi). The fields are
+calculated for the current given here and then scaled to `prfin`.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `freqcy` | 3.2e7 | Frequency (Hz) |
+| `nphi_array` | (none) | Toroidal mode numbers n. Each one is a full calculation, all go to `aorsa2d.nc`. With several modes the run also makes the sum over them, with the weights of the [strap array](#toroidal-array-of-straps) |
+| `prfin` | 0.0 | Absorbed power to which fields, powers and coefficients are scaled (W). 0: not scaled. With several modes the sum is scaled to it |
+| `norm` | 1 | Power that is set equal to `prfin`: E\*.J (1), `wdot` (2), or the one of the quasilinear coefficients B and C (3) |
+| `i_antenna` | 1 | Current along the strap, with the distance d from its middle: the Gaussian exp(-(2 d/`antlen`)²) (0), or cos(k0 `antlc` d) for d < `antlen`/2 (1) |
+| `nant` | 1 | Number of straps in the poloidal plane, at most 8 |
+| `yant` | 0.0 | Z of the middle of each strap (m): `nant` values |
+| `phaseant` | 0.0 | Phase of each strap (radians) |
+| `ampant` | 1.0 | Amplitude of each strap |
+| `antlen` | 1.0 | Length of a strap (m) |
+| `antlc` | 0.0001 | Speed of light over the phase velocity of the current along the strap. 0: constant current |
+| `rant` | 0.0 | R of the antenna (m). 0: it is at `psiant`. With `curved_ant` the antenna is on the flux surface of the grid point next to `rant`, so it moves with the grid by up to half a cell. Several toroidal modes need `rant > 0` |
+| `curved_ant` | .true. | The antenna follows a flux surface. .false.: it is vertical |
+| `psiant` | 0.95 | Normalized flux of the antenna if `rant = 0` |
+| `dpsiant0` | 0.05 | Thickness of the current sheet, in normalized flux, or in m with `curved_ant = .false.`. It may be smaller than a grid cell: the current is averaged over each cell |
+| `antang` | 0.0 | Angle between the current and the poloidal direction (degrees) |
+| `curdnx` | 1.0 | Current in R (A per m of toroidal length). Only the ratios of the three matter if `prfin > 0` |
+| `curdny` | 1.0 | Current in Z |
+| `curdnz` | 1.0 | Current in phi |
+
+## Toroidal array of straps
+
+Weights of the modes in the sum, if `nphi_array` has several values. `aorsa2d.nc` has them as `antenna_weight`.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `nstrap` | 4 | Number of straps along phi, at most 12. They have to fit on the circumference |
+| `xlt` | 0.2 | Width of a strap (m) |
+| `wd` | 0.5 | Distance between the middles of two straps (m) |
+| `phase_array` | 0.0 | Phase of each strap (degrees): `nstrap` values |
+
+## Species
+
+Electrons and up to six ion species. Ion 1 has no density input: its density follows from charge neutrality. Species
+with density 0 are left out.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `amu1` | 2.0 | Mass of ion 1 over the mass of hydrogen. Ion 2: `amu2` = 1.0. Ions 3 to 6: `amu3` `amu4` `amu5` `amu6` = 12.0 |
+| `z1` | 1.0 | Charge number of ion 1. Ion 2: `z2` = 1.0. Ions 3 to 6: `z3` `z4` `z5` `z6` = 6.0 |
+| `ndisti1` | 0 | Distribution of ion 1: Maxwellian (0), or from the CQL3D file `netcdf_file1` (1). Conductivity and `wdot` then use it. Such a species has no gradient terms and level A of `symmetric_op`. Do not use it with an anisotropic distribution in a mirror yet, see the known bugs in `CLAUDE.md` |
+| `ndisti2` | 0 | The same for ion 2 and `netcdf_file2` |
+| `netcdf_file1` | 'phillips_nstx3.5.2.nc' | netCDF file of CQL3D with the distribution `f`. The last time step is used |
+| `netcdf_file2` | 'phillips_nstx3.5.2.nc' | The same for ion 2 |
+| `enorm_factor` | 0.0 | 0: the velocity mesh of CQL3D. > 0: the mesh ends at this factor times the largest energy of CQL3D. Also for the quasilinear coefficients |
+
+## Profiles
+
+| Input | Default | Meaning |
+|---|---|---|
+| `iprofile` | 3 | 1: Gaussian in psi. 2: parabola in psi. 3: edge + (axis - edge) (1 - rho^beta)^alpha. 5: from the group `&state`, with an edge layer outside. 6: from `&state` only |
+| `xn0` | 3.11e19 | Density of the electrons on the axis (1/m³) |
+| `xn2` | 0.0 | Density of ion 2 on the axis (`iprofile = 3`). Ions 3 to 6: `xn3` `xn4` `xn5` `xn6` |
+| `eta` | 0.0 | Density of ion 2 over that of the electrons (`iprofile = 1`, `2`, `5`, `6`) |
+| `eta3` | 0.0 | The same for ions 3 to 6 (`iprofile = 1`, `2`): `eta3` `eta4` `eta5` `eta6` |
+| `xnlim` | 0.0 | Density of the electrons at the edge (1/m³). Ions 2 to 6: `xn2lim` `xn3lim` `xn4lim` `xn5lim` `xn6lim` |
+| `alphan` | 1.0 | Exponent alpha of the electron density (`iprofile = 3`). Ions 2 to 6: `alphan2` `alphan3` `alphan4` `alphan5` `alphan6` |
+| `betan` | 2.0 | Exponent beta of the electron density. Ions 2 to 6: `betan2` `betan3` `betan4` `betan5` `betan6` |
+| `te0` | 4290.0 | Temperature of the electrons on the axis (eV) |
+| `ti0` | 7070.0 | Temperature of ion 1 on the axis (eV). Ions 2 to 6: `ti02` `ti03` `ti04` `ti05` `ti06` |
+| `telim` | 0.0 | Temperature of the electrons at the edge (eV) |
+| `tilim` | 0.0 | Temperature of ion 1 at the edge (eV). Ions 2 to 6: `ti2lim` `ti3lim` `ti4lim` `ti5lim` `ti6lim` |
+| `alphate` | 1.0 | Exponent alpha of the electron temperature |
+| `alphati` | 1.0 | Exponent alpha of the temperature of ion 1. Ions 2 to 6: `alphati2` `alphati3` `alphati4` `alphati5` `alphati6` |
+| `betate` | 2.0 | Exponent beta of the electron temperature |
+| `betati` | 2.0 | Exponent beta of the temperature of ion 1. Ions 2 to 6: `betati2` `betati3` `betati4` `betati5` `betati6` |
+| `psipne` | 0.5 | Width of the Gaussian in psi (`iprofile = 1`) |
+| `psimol` | 1.0 | Not 1: the profiles get the factor 1/(1 + (psi/`psimol`)^16) (`iprofile = 2`, `3`) |
+| `scrape` | 100.0 | Decay length of density and temperature in rho outside of the plasma (`iprofile = 3`, `5`) |
+| `nmin` | 1.0e18 | Density of the electrons far outside (1/m³). The ions have it in proportion to their density at the edge |
+| `Temin` | 0.015 | Temperature of the electrons far outside (keV, `iprofile = 5`) |
+
+## Group state
+
+Profiles for `iprofile = 5` and `6`. The names are those of the plasma state of SWIM, of which only these four are read.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `S_nrho_n` | 0 | Number of points in rho, 2 to 181 |
+| `S_rho_n_grid` | 0.0 | rho, increasing. Density and temperature are on the same points |
+| `S_n_s` | 0.0 | Density (1/m³): `S_n_s(:, 0)` electrons, `S_n_s(:, 1)` to `S_n_s(:, 6)` ions |
+| `S_T_s` | 0.0 | Temperature (keV), in the same way |
+
+## Conductivity
+
+| Input | Default | Meaning |
+|---|---|---|
+| `isigma` | 1 | 1: hot plasma, all orders in the gyroradius. 0: cold plasma |
+| `lmax` | 5 | Largest harmonic of the ions. Also the largest order of the Bessel functions, so it has to be larger than the highest harmonic that absorbs |
+| `lmaxe` | 1 | The same for the electrons |
+| `symmetric_op` | 0 | 0: the conductivity at the point where the current is. 1: average of this with the conductivity at the point of the field. The reactive part then absorbs no power, and the curl and the artificial terms conserve power. 2: as 1, with the Bessel functions of both modes for Maxwellian ions, so that E\*.J and `wdot` agree for each ion species; solved by iteration, 3 to 10 times as long. Recommended: 2 for mirrors and wherever ions absorb at the second or a higher harmonic, 1 for the first harmonic. See `doc/symmetric_operator/symmetric_operator.md` |
+| `nzfun` | 1 | `symmetric_op = 0`: Z function broadened by the gradient of B (Brambilla) (1), or not (0). `symmetric_op > 0`: gradients of B along the field line for Maxwellian ions (1), or not (0) |
+| `z2_electron` | 0 | 1: Landau damping of the electrons (harmonic 0) from a table that includes the change of k_par along the field line |
+| `upshift` | 1 | k_par of a mode. 1: its component along B. 0: n/R for all. -1: n/R above `xkperp_cutoff`. -2: as 1, but not too close to 0 |
+| `nkperp` | 201 | Points in k_perp of the tables for distributions from CQL3D |
+| `xnuome` | 0.0 | Collision frequency of the electrons over omega. Ignored without a message unless the profiles come from `&state`: with `nboundary = 1` it applies to `iprofile = 5` and `6`, with `nboundary = 0` only to `iprofile = 5` outside of the plasma |
+| `xnuomi` | 0.0 | The same for the ions |
+| `delta0` | 0.0 | Artificial absorption of short waves, for `symmetric_op = 0` about 1e-4. It is added for each species. Leave it at 0 with `symmetric_op > 0` |
+| `damping` | 0.0 | Artificial conductivity of the electrons along B for k_perp above `xkperp_cutoff` (order 100) |
+| `xkperp_cutoff` | 0.75 | k_perp of `damping` and of `upshift = -1`, as a fraction of the largest k_perp of the grid |
+| `anti_alias` | .false. | Modes above 2/3 of the largest mode number are removed from the solution |
+| `read_solution` | .false. | Do not solve the wave equation, read the modes from `solution.nc`. This is the `aorsa2d.nc` of an earlier run with the same grid, which has all values of `nphi_array`. To repeat the power or the coefficients with other settings |
+
+## Absorbed power and quasilinear coefficients
+
+E\*.J is always calculated. These inputs are for `wdot`, which has only the resonant particles and is positive, and for
+the quasilinear coefficients B, C, E and F.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `nzeta_wdote` | 51 | Points in the argument of the Bessel functions, for the electrons. 1: no interpolation (slow). 0: no `wdot` and no coefficients |
+| `nzeta_wdoti` | 51 | The same for the ions |
+| `use_new_wdot` | .false. | .true.: `wdot` with the non-resonant terms too. Only for Maxwellian species and `symmetric_op = 0` |
+| `nuper` | 65 | Points in u_perp of the coefficients |
+| `nupar` | 129 | Points in u_par. Odd with a distribution from CQL3D |
+
+## Driven current and flow
+
+| Input | Default | Meaning |
+|---|---|---|
+| `zeffcd` | 2.5 | Zeff in the current drive efficiency of Ehst and Karney |
+| `ftrap` | 1 | Effect of trapped particles on the driven current: yes (1) or no (0) |
+| `taue` | 0.05 | Energy confinement time (s) from which the flow calculation takes the diffusion |
+
+## Dispersion relation
+
+Only for the plots of the dispersion relation.
+
+| Input | Default | Meaning |
+|---|---|---|
+| `ydisp` | 0.0 | Z (m) at which the determinant D(R, k_R) is calculated |
+| `xkydisp` | 0.0 | k_Z (1/m) for it |
+| `xkx_ono` | -30.0 | k_R (1/m) for the electrostatic dispersion relation of Ono |
+| `xky_ono` | 0.0 | k_Z (1/m) for it |

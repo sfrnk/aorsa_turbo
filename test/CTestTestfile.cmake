@@ -1,3 +1,4 @@
+add_test(Inputs python3 check_inputs.py)
 add_test(Helicon test.sh)
 set_tests_properties(Helicon PROPERTIES  WORKING_DIRECTORY DIIID-helicon)
 add_test(Whistler test.sh)
