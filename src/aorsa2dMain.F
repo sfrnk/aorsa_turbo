@@ -56,11 +56,8 @@
       real :: i_ant
       real :: drho1
       real  :: Temin0
-      real  :: spa_cold, spa_slow, spa_fast, c_ehst, bmaxa
-      real :: xmut2,eta0, ceta, damp, r1, xm1, c1, afit, yt, cfit, xnexp
-      real :: xjtild, signkz
-      real :: ydiff, ydiff_min, xkprl
-      real  :: akprl
+      real :: spa_cold, spa_slow, spa_fast
+      real :: ydiff, ydiff_min
       real  :: xk_cutoff, rmaxis, zmaxis, z0, ptot_wdot, xj,
      &   p_artificial
       real  :: akprl_min
@@ -518,15 +515,6 @@ c     only set at interior points with rho below rhomax
          xkb = 0.0
 
          nphi = nphi_array(nsum)
-
-         signkz =  1.0
-         if(nphi .lt. 0) signkz = -1.0
-
-         ceta = 8.27
-         xnexp = 2.48
-         cfit = .0987
-         afit = 12.3
-         damp = 23.83/(0.678 + zeffcd)
 
       call profstart('initialization')
 
@@ -1964,68 +1952,10 @@ c         fmmax = 1. / 2. * real(nky2)
 
             ftheta0(i,j) = fy0_sp(i, j, 2) * rhohatx(i, j)
      &                   - fx0_sp(i, j, 2) * rhohaty(i, j)
-!*           --------------------------------------------------------------
-!*           Calculate driven current from wdote(i,j) for xkprl = nphi / R:
-!*           First calculate C_ehst
-!*           --------------------------------------------------------------
 
-            xkprl = urot(i, j,3,3) * xkphi(i)
-            akprl = abs(xkprl)
-            if(akprl .lt. 1.0e-05)akprl = 1.0e-05
-
-            vphase = omgrf / akprl
-            if (vphase .ge. clight) vphase = clight
-
-            c_ehst = 0.0
-
-            if(xkt_sp(i, j, 0) >= eps100) then
-
-               xlnlam = 24. - alog(sqrt(xn_sp(i, j, 0)
-     &                     /1.e+06) / (xkt_sp(i, j, 0)/ abs(qe)))
-               wphase = vphase / sqrt(xkt_sp(i, j, 0) / xme)
-
-               if (wphase .lt. 10.0 .and. wphase .gt. 0.1)then
-
-!*                 -----------------------------
-!*                 Assume circular flux surfaces
-!*                 -----------------------------
-                     a = sqrt(x(i)**2 + (y(j) - z0)**2)
-                     rmaxa = rt + a
-                     rmina = rt - a
-                     bmaxa = b0 * rt / rmina
-!*                 ------------------------------------
-!*                 End circular flux surface assumption
-!*                 ------------------------------------
-
-                  epsa = (rmaxa - rmina)/(rmaxa + rmina)
-
-                  xmut2 = 1. - bmod(i, j) / bmaxa
-                  eta0 = 8. * wphase**2 / (5. + zeffcd) +
-     &                     ceta / zeffcd**.707 + damp / wphase
-                  r1 = 1. - epsa**.77 * sqrt(3.5**2 + wphase**2)
-     &                     /(3.5 * epsa**.77 + wphase)
-                  xm1 = 1.0
-                  c1 = 1.0
-
-                  if(ftrap .ne. 0)then
-                     if (xmut2 .gt. 1.0E-06) then
-                         xm1 = 1.0 + afit * (xmut2**1.5 / wphase**3)
-                         yt = (1. - xmut2) * wphase**2 / xmut2
-                         if(yt.ge.0.0)c1 = 1. - exp(-(cfit*yt)**xnexp)
-                     endif
-                  endif
-
-                  xjtild = c1 * xm1 * eta0 * r1
-
-                  c_ehst = -19.19E+15 / xlnlam * (xkt_sp(i, j, 0)
-     &                     / abs(qe))/ xn_sp(i, j, 0) * xjtild * signkz
-c                 c_ehst = 1.0
-               end if
-            end if
-
-            if (vphase .ge. clight .or. akprl .lt. 1.e-05) c_ehst = 0.0
-
-            xjprl(i,j) = c_ehst * wdot_sp(i,j, 0)
+*           driven current from the power of the electrons, for
+*           k_par = nphi / R
+            xjprl(i,j) = ehst_efficiency(i, j) * wdot_sp(i,j, 0)
 
          end do !nnodey
       end do    !nnodex
