@@ -308,6 +308,7 @@ contains
     call sort_by_node(md%nk, pt%nnode, w%res, w%last, w%order, w%node)
     call reorder(md%nk, size(w%tmp, 1), size(md%er, 1), w%order, md%kx, md%ky, md%er, md%ei, w%tmp, &
          w%kx, w%ky, w%kpar, w%kperp, w%br, w%bi, w%ir, w%ii, w%xr, w%xi, w%yr, w%yi, w%zr, w%zi)
+    call without_upshift(sp, pt, md%nk, eps, w%kperp, w%kpar)
 
     if (pt%npt == 3) then
        !$omp simd private(s, i)
@@ -399,6 +400,21 @@ contains
     end do
   end subroutine reorder
 
+  ! k_par as in the matrix (mode_geometry in sigma_kernel.f90): without its dependence on the poloidal
+  ! mode numbers, if upshift says so
+  subroutine without_upshift(sp, pt, nk, eps, kperp, kpar)
+    type(species_t), intent(in) :: sp
+    type(point_t), intent(in) :: pt
+    integer, intent(in) :: nk
+    real(r8), intent(in) :: eps, kperp(nk)
+    real(r8), intent(inout) :: kpar(nk)
+    real(r8) :: k0
+    k0 = pt%uzz*pt%kphi
+    if (sp%upshift == 0) kpar = k0
+    if (sp%upshift == -1) kpar = merge(k0, kpar, kperp - eps > sp%xk_cutoff)
+    if (sp%upshift == -2) kpar = merge(sign(sp%akprl_min, kpar), kpar, abs(kpar) < sp%akprl_min)
+  end subroutine without_upshift
+
   ! Parallel refractive index with the broadening of harmonic l by the gradient of B
   subroutine parallel_index(md, sp, pt, w, l)
     type(modes_t), intent(in) :: md
@@ -407,25 +423,17 @@ contains
     type(work_t), intent(inout) :: w
     integer, intent(in) :: l
     real(r8), parameter :: c = 2.99792458e8_r8, y0 = 1.5_r8
-    real(r8) :: kpar, g, g0, d, sgn, eps, k0
+    real(r8) :: kpar, g, g0, d, sgn
     integer :: k
-    eps = merge(0._r8, 1e-8_r8, sp%nzeta == 1)
     g0 = broadening_gradient(sp, pt, l)
-    k0 = pt%uzz*pt%kphi
-    associate (t => w%t(1:md%nk), kp => w%kpar(1:md%nk))
-      t = kp
-      if (sp%upshift == 0) t = k0
-      if (sp%upshift == -1) t = merge(k0, kp, w%kperp(1:md%nk) - eps > sp%xk_cutoff)
-      if (sp%upshift == -2) t = merge(sign(sp%akprl_min, kp), kp, abs(kp) < sp%akprl_min)
-      if (sp%upshift == 0 .or. g0 == 0) then
-         w%npara(1:md%nk) = merge(1e-6_r8, t, t == 0)*c/sp%omega
-         return
-      end if
-    end associate
+    if (sp%upshift == 0 .or. g0 == 0) then
+       w%npara(1:md%nk) = merge(1e-6_r8, w%kpar(1:md%nk), w%kpar(1:md%nk) == 0)*c/sp%omega
+       return
+    end if
     ! effective k_par, see broadening in zfun_vec.f90
     !$omp simd private(kpar, g, sgn, d)
     do k = 1, md%nk
-       kpar = merge(1e-6_r8, w%t(k), w%t(k) == 0)
+       kpar = merge(1e-6_r8, w%kpar(k), w%kpar(k) == 0)
        g = g0/kpar**2
        d = 4*y0*sign(1._r8, kpar)*merge(g, 0._r8, abs(g) > 1e-5_r8)
        sgn = merge(1._r8, -1._r8, d >= -1)
